@@ -1,0 +1,22 @@
+from pathlib import Path
+import sys,os,subprocess
+root=Path(__file__).resolve().parents[1]
+os.chdir(root)
+sys.path.insert(0,str(root/'mod'))
+from quartieri025 import generate,route
+folder=root/'.re/027'
+mode=sys.argv[1] if len(sys.argv)>1 else 'visita'
+seed=int(sys.argv[2]) if len(sys.argv)>2 else 42
+key=sys.argv[3] if len(sys.argv)>3 else '1'
+name=mode+str(seed)+key+('med' if os.getenv('MEL_MEDIC27') else '')
+for i in range(3):
+    _,m,a,d,s=generate((seed+i)%2**32,mode=='visita','it')
+    steps=route(m,a,d,s,i==1)
+    (folder/f'{name}-{i+1}.txt').write_text(''.join(f'{q%64} {q//64} {act}\n' for q,act in steps))
+env=dict(os.environ,MEL_TRACE027='1',AUTO27=key,MEL_TEST010='prova027',ECWOLF_PROFILO='qa027-'+name,SDL_VIDEODRIVER='dummy',SDL_AUDIODRIVER='dummy',SDL_RENDER_DRIVER='software',MEL_ROUTE=str(folder/(name+'-')),MEL_MOBILE026='1')
+log=folder/(name+'.log')
+with log.open('w') as stream:
+    result=subprocess.run(['timeout','-k','3','440','stdbuf','-oL','strumenti/spedizione027.sh','it',str(seed),mode,'avanzata','avanzata','wasd','--res','480','300'],stdout=stream,stderr=subprocess.STDOUT,env=env)
+text=log.read_text()
+print(result.returncode,text.splitlines()[-1])
+assert result.returncode==0 and 'WIN027' in text and text.count('RUN27 enter')==3 and text.count('RUN27 train')>=2

@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Laboratorio VGA · Orchestra 004</title>
+  <link rel="stylesheet" href="css/lab.css">
+</head>
+<body>
+  <a class="salta" href="#viste">Vai alle viste</a>
+  <div class="banco">
+    <header>
+      <h1>Laboratorio VGA</h1>
+      <p>Confronto fra la stessa stanza in modalità classica e con effetti opzionali. Raycasting a indici 320×200, ingrandito senza filtri. La scena è originale e funziona senza la fase 005.</p>
+      <p id="indicatore" class="indicatore" role="status">Asset in caricamento.</p>
+    </header>
+
+    <div class="griglia">
+      <section id="viste" class="viste" aria-label="Confronto">
+        <article class="vista">
+          <h2>A · Classica</h2>
+          <canvas id="canvas-a" class="framebuffer" width="640" height="400" aria-label="Vista classica neutra, 320 per 200 ingrandita"></canvas>
+          <p>Effetti spenti. Identità della palette.</p>
+        </article>
+        <article class="vista">
+          <h2>B · Effetti</h2>
+          <canvas id="canvas-b" class="framebuffer" width="640" height="400" aria-label="Vista con gli effetti selezionati"></canvas>
+          <p id="diff-live">Differenze in calcolo.</p>
+        </article>
+      </section>
+
+      <div>
+        <section class="pannello" aria-labelledby="tit-camera">
+          <h2 id="tit-camera">Camera</h2>
+          <p class="pose" id="pose"></p>
+          <div class="tasti">
+            <button type="button" id="btn-avanti">Avanti</button>
+            <button type="button" id="btn-indietro">Indietro</button>
+            <button type="button" id="btn-sx">Sinistra</button>
+            <button type="button" id="btn-dx">Destra</button>
+            <button type="button" id="btn-rsx">Ruota sinistra</button>
+            <button type="button" id="btn-rdx">Ruota destra</button>
+            <button type="button" id="btn-reset" class="primario">Ripristina posa</button>
+          </div>
+          <p>Tastiera: W e freccia su avanti, S e freccia giù indietro, A sinistra, D destra, Q o freccia sinistra ruota a sinistra, E o freccia destra ruota a destra, R ripristina. A e D traslano, non sterzano.</p>
+        </section>
+
+        <section class="pannello" aria-labelledby="tit-effetti">
+          <h2 id="tit-effetti">Effetti sulla vista B</h2>
+          <div class="tasti" role="group" aria-label="Interruttori indipendenti">
+            <button type="button" id="fx-distanza" aria-pressed="false">Distanza</button>
+            <button type="button" id="fx-luce" aria-pressed="false">Luce locale</button>
+            <button type="button" id="fx-occlusione" aria-pressed="false">Ombra da occlusione</button>
+            <button type="button" id="fx-lampo" aria-pressed="false">Lampo</button>
+          </div>
+          <div class="presets">
+            <button type="button" id="btn-classica">Classica</button>
+            <button type="button" id="btn-solo-luce">Solo luce locale</button>
+            <button type="button" id="btn-tutti">Tutti gli effetti</button>
+            <button type="button" id="btn-ferma" aria-pressed="false">Ferma l'istante</button>
+            <button type="button" id="btn-zero">Istante zero</button>
+          </div>
+          <ol class="ordine" id="ordine"></ol>
+        </section>
+      </div>
+
+      <section class="pannello ampio" aria-labelledby="tit-asset">
+        <h2 id="tit-asset">Palette e pareti</h2>
+        <p>I selettori sono facoltativi e leggono solo file locali. Dimensioni o intervalli errati lasciano invariato lo stato precedente. Niente rete e niente salvataggio.</p>
+        <div class="filetti">
+          <label class="file" for="file-dac">gamepal.dac, 768 byte, terne RGB da 0 a 63
+            <input id="file-dac" type="file" accept=".dac,.pal,application/octet-stream">
+          </label>
+          <label class="file" for="file-idx">pareti.idx, 434176 byte, 106 pagine
+            <input id="file-idx" type="file" accept=".idx,.bin,application/octet-stream">
+          </label>
+        </div>
+        <div class="anteprima-riga">
+          <canvas id="anteprima" class="anteprima" width="128" height="128" aria-label="Anteprima della pagina texture"></canvas>
+          <div>
+            <label class="campo" for="pagina">Pagina, da 0 a 105
+              <input id="pagina" type="number" min="0" max="105" step="1" value="0">
+            </label>
+            <label class="campo" for="slot">Applica la pagina a
+              <select id="slot">
+                <option value="muro">Muro</option>
+                <option value="nicchia">Nicchia</option>
+                <option value="porta">Porta</option>
+                <option value="pilastro">Pilastro</option>
+                <option value="controllo">Parete di controllo</option>
+                <option value="segreto">Segreto</option>
+              </select>
+            </label>
+            <button type="button" id="btn-applica">Applica pagina</button>
+          </div>
+        </div>
+        <p id="stato-asset" class="stato" role="status"></p>
+      </section>
+
+      <section class="pannello ampio" aria-labelledby="tit-pianta">
+        <h2 id="tit-pianta">Pianta</h2>
+        <label>Importa mappa di Astra (.json) <input type="file" id="piano" accept=".json,application/json"></label>
+        <button id="originale" type="button">Torna alla stanza 004</button>
+        <p id="origine-mappa" role="status">Stanza 004 di riferimento</p>
+        <p>Anteprima geometrica. Porte e segreti sono chiusi. Per giocare usa ECWolf.</p>
+        <p>Contratto wolf.piano.v1, vista dalla partenza in grigio e camera attuale in chiaro. Origine in alto a sinistra, x verso destra, y verso il basso.</p>
+        <canvas id="pianta" class="pianta" width="320" height="320" aria-label="Pianta della mappa con la vista dalla partenza"></canvas>
+        <ul class="legenda">
+          <li><i style="background:#2a241c"></i>Muro</li>
+          <li><i style="background:#3c3428"></i>Pavimento</li>
+          <li><i style="background:#e0a04a"></i>Porta</li>
+          <li><i style="background:#8ea36a"></i>Segreto</li>
+          <li><i style="background:#a85a42"></i>Pilastro</li>
+          <li><i style="background:#f0cc62"></i>Chiave</li>
+          <li><i style="background:#efe6a4"></i>Lampada</li>
+          <li><i style="background:#8eb4c6"></i>Obiettivo</li>
+          <li><i style="background:#d07a62"></i>Uscita</li>
+        </ul>
+      </section>
+
+      <section class="pannello ampio" aria-labelledby="tit-prove">
+        <h2 id="tit-prove">Prove</h2>
+        <p>A classica, poi sola luce locale, poi di nuovo classica. Tempi di scena fissi. Il conteggio è sul canvas ingrandito.</p>
+        <div class="tasti">
+          <button type="button" id="btn-prova" class="primario">Prova A → B → A sulla stanza 004</button>
+          <button type="button" id="btn-tempi">Misura mediana e p95</button>
+        </div>
+        <p id="stato-prova" class="stato" role="status"></p>
+        <pre id="report" class="report"></pre>
+      </section>
+    </div>
+
+    <footer>
+      <p class="nota">Questo è un laboratorio nel browser. I numeri non sono misure di ECWolf. L'integrazione nativa resta da collaudare in locale, revisione 8fbaf4e47c2e0314840bed557287bd505c80d7ce.</p>
+    </footer>
+  </div>
+  <script src="js/util.js"></script>
+  <script src="js/palette.js"></script>
+  <script src="js/texture.js"></script>
+  <script src="js/mappa.js"></script>
+  <script src="js/effetti.js"></script>
+  <script src="js/camera.js"></script>
+  <script src="js/presenta.js"></script>
+  <script src="js/hud.js"></script>
+  <script src="js/raycast.js"></script>
+  <script src="js/verifica.js"></script>
+  <script src="js/pianta.js"></script>
+  <script src="js/lab.js"></script>
+</body>
+</html>

@@ -1,0 +1,121 @@
+diff --git a/src/r_sprites.cpp b/src/r_sprites.cpp
+index fd9070d..e9aab3f 100644
+--- a/src/r_sprites.cpp
++++ b/src/r_sprites.cpp
+@@ -50,6 +50,8 @@
+ #include "zstring.h"
+ #include "r_data/colormaps.h"
+ #include "a_inventory.h"
++#include "g_shared/a_keys.h"
++#include "forge_light.h"
+ #include "id_us.h"
+ #include "id_vh.h"
+ 
+@@ -427,11 +429,11 @@ void ScaleSprite(AActor *actor, int xcenter, const Frame *frame, unsigned height
+ 	const fixed yRun = MIN<fixed>(tex->GetHeight()<<FRACBITS, (yStep*((viewheight<<3)-upperedge))>>3);
+ 
+ 	const BYTE *colormap;
+-	if((actor->flags & FL_BRIGHT) || frame->fullbright)
++	if((actor->flags & FL_BRIGHT) || frame->fullbright || (Forge::active && actor->IsKindOf(NATIVE_CLASS(Key))))
+ 		colormap = NormalLight.Maps;
+ 	else
+ 	{
+-		const int shade = LIGHT2SHADE(gLevelLight + r_extralight);
++		const int shade = LIGHT2SHADE(gLevelLight + r_extralight + (Forge::active ? Forge::sample(actor->x,actor->y) : 0));
+ 		const int tz = FixedMul(r_depthvisibility<<8, height);
+ 		colormap = &NormalLight.Maps[GETPALOOKUP(MAX(tz, MINZ), shade)<<8];
+ 	}
+@@ -482,11 +484,11 @@ void Scale3DSpriter(AActor *actor, int x1, int x2, FTexture *tex, bool flip, con
+ 
+ 	// [XA] TODO: shade the sprite per-column?
+ 	const BYTE *colormap;
+-	if((actor->flags & FL_BRIGHT) || frame->fullbright)
++	if((actor->flags & FL_BRIGHT) || frame->fullbright || (Forge::active && actor->IsKindOf(NATIVE_CLASS(Key))))
+ 		colormap = NormalLight.Maps;
+ 	else
+ 	{
+-		const int shade = LIGHT2SHADE(gLevelLight + r_extralight);
++		const int shade = LIGHT2SHADE(gLevelLight + r_extralight + (Forge::active ? Forge::sample(actor->x,actor->y) : 0));
+ 		const int tz = FixedMul(r_depthvisibility<<8, height);
+ 		colormap = &NormalLight.Maps[GETPALOOKUP(MAX(tz, MINZ), shade)<<8];
+ 	}
+diff --git a/src/wl_draw.cpp b/src/wl_draw.cpp
+index af991cc..11676ab 100644
+--- a/src/wl_draw.cpp
++++ b/src/wl_draw.cpp
+@@ -232,8 +232,10 @@ void TransformActor (AActor *ob)
+ ====================
+ */
+ 
++#include "forge_light.inc"
+ int CalcHeight()
+ {
++	Forge::wall();
+ 	fixed z = FixedMul(xintercept - viewx, viewcos)
+ 		- FixedMul(yintercept - viewy, viewsin);
+ 	if(z < MINDIST) z = MINDIST;
+@@ -263,7 +265,7 @@ void ScalePost()
+ 	int ywcount, yoffs, yw, yd, yendoffs;
+ 	byte col;
+ 
+-	const int shade = LIGHT2SHADE(gLevelLight + r_extralight);
++	const int shade = LIGHT2SHADE(gLevelLight + r_extralight + Forge::post);
+ 	const int tz = FixedMul(r_depthvisibility<<8, wallheight[postx]);
+ 	BYTE *curshades = &NormalLight.Maps[GETPALOOKUP(MAX(tz, MINZ), shade)<<8];
+ 
+@@ -1191,6 +1193,9 @@ void ThreeDStartFadeIn()
+ 
+ void R_RenderView()
+ {
++	const int savedLight = gLevelLight;
++	int forgeMode = Forge::begin();
++	if (forgeMode == 1) gLevelLight = 256;
+ 	CalcViewVariables();
+ 
+ //
+@@ -1214,6 +1219,7 @@ void R_RenderView()
+ // draw all the scaled images
+ //
+ 	DrawScaleds();                  // draw scaled stuff
++	gLevelLight = savedLight;
+ 
+ #if 0 // USE_RAIN
+ 	if(GetFeatureFlags() & FF_RAIN)
+diff --git a/src/wl_floorceiling.cpp b/src/wl_floorceiling.cpp
+index 1fa18ca..0e649a2 100644
+--- a/src/wl_floorceiling.cpp
++++ b/src/wl_floorceiling.cpp
+@@ -9,6 +9,7 @@
+ #include "r_data/colormaps.h"
+ 
+ #include <climits>
++#include "forge_light.h"
+ 
+ extern int viewshift;
+ extern fixed viewz;
+@@ -138,14 +139,22 @@ static void R_DrawPlane(byte *vbuf, unsigned vbufPitch, int min_wallheight, int
+ 						texoffs = (u * texheight) + v;
+ 					}
+ 
+-					if(isMasked)
++					const byte *row = curshades;
++                    if (Forge::active) {
++                        int fx = (viewxTile<<16)+(gu>>8);
++                        int fy = (viewyTile<<16)-(gv>>8)-1;
++                        int local = Forge::sample(fx,fy);
++                        int light = gLevelLight + r_extralight + (floor ? local : local/2);
++                        row = &NormalLight.Maps[GETPALOOKUP(tz,LIGHT2SHADE(light))<<8];
++                    }
++                    if(isMasked)
+ 					{
+ 						if(const byte c = tex[texoffs])
+-							*tex_offset = curshades[c];
++							*tex_offset = row[c];
+ 					}
+ 					else
+ 					{
+-						*tex_offset = curshades[tex[texoffs]];
++						*tex_offset = row[tex[texoffs]];
+ 					}
+ 				}
+ 			}

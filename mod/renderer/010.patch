@@ -1,0 +1,65 @@
+--- a/src/wl_state.cpp
++++ b/src/wl_state.cpp
+@@ -857,7 +857,13 @@
+ =
+ =====================
+ */
++bool CheckLineFrom010(fixed ox, fixed oy, const AActor *ob2);
+ bool CheckLine (const AActor *ob, const AActor *ob2)
++{
++    return CheckLineFrom010(ob->x, ob->y, ob2);
++}
++
++bool CheckLineFrom010(fixed ox, fixed oy, const AActor *ob2)
+ {
+ 	int         x1,y1,xt1,yt1,x2,y2,xt2,yt2;
+ 	int         x,y;
+@@ -872,8 +878,8 @@
+ 	if (!ob2)
+ 		return false;
+ 
+-	x1 = ob->x >> UNSIGNEDSHIFT;            // 1/256 tile precision
+-	y1 = ob->y >> UNSIGNEDSHIFT;
++	x1 = ox >> UNSIGNEDSHIFT;            // 1/256 tile precision
++	y1 = oy >> UNSIGNEDSHIFT;
+ 	xt1 = x1 >> 8;
+ 	yt1 = y1 >> 8;
+ 
+--- a/src/wl_act2.cpp
++++ b/src/wl_act2.cpp
+@@ -485,6 +485,8 @@
+ }
+ 
+ FRandom pr_chase("Chase");
++#include "squadra010.inc"
++
+ ACTION_FUNCTION(A_Chase)
+ {
+ 	enum
+@@ -529,9 +531,12 @@
+ 		}
+ 	}
+ 
+-	if (self->dir == nodir)
+-	{
+-		if (pathing)
++	if (!pathing && missile && Squad010::role(self))
++        return Squad010::think(self, missile);
++
++    if (self->dir == nodir)
++    {
++        if (pathing)
+ 			SelectPathDir (self);
+ 		else if (dodge || (flags & CHF_ALWAYSDODGE))
+ 			SelectDodgeDir (self);
+@@ -780,7 +785,9 @@
+ 	int     dx,dy,dist;
+ 	int     hitchance;
+ 
+-	if(sound.Len() == 1 && sound[0] == '*')
++	if(Squad010::role(self) && !Squad010::fire(self)) return true;
++
++    if(sound.Len() == 1 && sound[0] == '*')
+ 		PlaySoundLocActor(self->attacksound, self);
+ 	else
+ 		PlaySoundLocActor(sound, self);

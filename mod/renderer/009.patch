@@ -1,0 +1,146 @@
+--- a/src/r_sprites.cpp
++++ b/src/r_sprites.cpp
+@@ -32,6 +32,7 @@
+ **
+ */
+ 
++#include <cmath>
+ #include "textures/textures.h"
+ #include "c_cvars.h"
+ #include "r_sprites.h"
+@@ -72,7 +73,7 @@
+ {
+ 	static const uint8_t NO_FRAMES = 255; // If rotations == NO_FRAMES
+ 
+-	FTextureID	texture[8];
++	FTextureID	texture[16];
+ 	uint8_t		rotations;
+ 	uint16_t	mirror; // Mirroring bitfield
+ };
+@@ -151,16 +152,24 @@
+ 	}
+ 	else
+ 	{
+-		int rot = (rotangle-actor->angle-(ANGLE_90-ANGLE_45/2))/ANGLE_45;
++		const angle_t step = spr.rotations == 16 ? ANGLE_45/2 : ANGLE_45;
++        int rot = angle_t(rotangle-actor->angle-ANGLE_90+step/2)/step;
+ 		tex = TexMan[spr.texture[rot]];
+ 		flip = (spr.mirror>>rot)&1;
+ 	}
+ 	return tex;
+ }
+ 
++// Local 16-view extension. 0 is undirected, 1..8 A..H follow in order.
++static int SpriteDir(char c)
++{
++    if(c >= 'A' && c <= 'H') return 8+c-'A';
++    return c >= '0' && c <= '8' ? c-'1' : -2;
++}
++
+ void R_InstallSprite(Sprite &frame, FTexture *tex, int dir, bool mirror)
+ {
+-	if(dir < -1 || dir >= 8)
++	if(dir < -1 || dir >= 16)
+ 	{
+ 		printf("Invalid frame data for '%s'.\n", tex->Name.GetChars());
+ 		return;
+@@ -172,7 +181,7 @@
+ 		dir = 0;
+ 	}
+ 	else
+-		frame.rotations = 8;
++		frame.rotations = (dir >= 8 || frame.rotations == 16) ? 16 : 8;
+ 
+ 	frame.texture[dir] = tex->GetID();
+ 	if(mirror)
+@@ -279,7 +288,7 @@
+ 			{
+ 				if(frame > maxframes)
+ 					maxframes = frame;
+-				R_InstallSprite(frames[frame], tex, tex->Name[5] - '1', false);
++				R_InstallSprite(frames[frame], tex, SpriteDir(tex->Name[5]), false);
+ 
+ 				if(strlen(tex->Name) == 8)
+ 				{
+@@ -288,7 +297,7 @@
+ 					{
+ 						if(frame > maxframes)
+ 							maxframes = frame;
+-						R_InstallSprite(frames[frame], tex, tex->Name[7] - '1', true);
++						R_InstallSprite(frames[frame], tex, SpriteDir(tex->Name[7]), true);
+ 					}
+ 				}
+ 			}
+@@ -298,9 +307,9 @@
+ 		for(unsigned int j = 0;j < maxframes;++j)
+ 		{
+ 			// Check rotations
+-			if(frames[j].rotations == 8)
++			if(frames[j].rotations == 8 || frames[j].rotations == 16)
+ 			{
+-				for(unsigned int r = 0;r < 8;++r)
++				for(unsigned int r = 0;r < frames[j].rotations;++r)
+ 				{
+ 					if(!frames[j].texture[r].isValid())
+ 					{
+@@ -377,6 +386,16 @@
+ 
+ // From wl_draw.cpp
+ unsigned int CalcRotate(AActor *ob);
++
++static unsigned int ViewIndex(AActor *actor, const Sprite &spr)
++{
++    if(spr.rotations != 16) return CalcRotate(actor);
++    const AActor *eye = players[ConsolePlayer].camera;
++    // Bearing from object to eye, in turns. Camera yaw alone is incorrect off centre.
++    const double bearing = std::atan2(double(actor->y)-eye->y, double(eye->x)-actor->x);
++    const double turns = bearing/6.283185307179586 - double(actor->angle)/4294967296.;
++    return int(std::floor(16*turns + 0.5)) & 15;
++}
+ extern byte* vbuf;
+ extern unsigned vbufPitch;
+ extern int viewshift;
+@@ -407,7 +426,7 @@
+ 		tex = TexMan[spr.texture[0]];
+ 	else
+ 	{
+-		const unsigned int rot = CalcRotate(actor);
++		const unsigned int rot = ViewIndex(actor, spr);
+ 		tex = TexMan[spr.texture[rot]];
+ 		flip = (spr.mirror>>rot)&1;
+ 	}
+@@ -559,7 +578,7 @@
+ 		tex = TexMan[spr.texture[0]];
+ 	else
+ 	{
+-		const unsigned int rot = CalcRotate(actor);
++		const unsigned int rot = ViewIndex(actor, spr);
+ 		tex = TexMan[spr.texture[rot]];
+ 		flip = (spr.mirror>>rot)&1;
+ 	}
+@@ -643,7 +662,7 @@
+ 	if(spr.rotations == 0)
+ 		tex = TexMan[spr.texture[0]];
+ 	else
+-		tex = TexMan[spr.texture[(CalcRotate(actor)+4)%8]];
++		tex = TexMan[spr.texture[(ViewIndex(actor, spr)+spr.rotations/2)%spr.rotations]];
+ 	if(tex == NULL)
+ 		return;
+ 
+diff --git a/src/gamemap_planes.cpp b/src/gamemap_planes.cpp
+index 0d66f1a..cd85f9e 100644
+--- a/src/gamemap_planes.cpp
++++ b/src/gamemap_planes.cpp
+@@ -321,7 +321,11 @@ public:
+ 
+ 		if(type.angles)
+ 		{
+-			thing.angle = (oldnum - type.oldnum)*(360/type.angles);
++			// Keep the half-degree steps of the 16-view extension until final rounding.
++            if(type.angles == 16 && !playerRotation)
++                thing.angle = ((oldnum - type.oldnum)*360 + 8)/16;
++            else
++                thing.angle = (oldnum - type.oldnum)*(360/type.angles);
+ 			if(playerRotation)
+ 				thing.angle = (360 + 360/type.angles)-thing.angle;
+ 		}
