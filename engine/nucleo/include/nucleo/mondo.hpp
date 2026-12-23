@@ -1,0 +1,277 @@
+#pragma once
+// La partita: giocatore, guardie, oggetti, particelle. Passo fisso a 70 tic al secondo, come la 041.
+// Nessun riferimento a grafica o SDL: chi disegna legge lo stato, chi suona legge gli eventi.
+
+#include <cstdint>
+#include <string>
+#include <vector>
+
+#include "nucleo/armi.hpp"
+#include "nucleo/caso.hpp"
+#include "nucleo/mappa.hpp"
+
+namespace officina {
+
+inline constexpr int TIC = 70;
+
+struct Comandi {
+    float avanti = 0, lato = 0;           // da -1 a 1
+    float gira = 0, alza = 0;             // radianti in questo tic
+    bool corri = false, abbassati = false, salta = false, spara = false, ricarica = false, usa = false;
+    bool cura = false;                    // la prima cassetta in tasca
+    bool coltello = false, granata = false, trascina = false;
+    int impugna = -1, tasca = -1;         // cambia arma (0 corta, 1 e 2 lunghe), usa una tasca
+};
+
+enum class Suono : std::uint8_t {
+    sparo, sparo_nemico, vuoto, ricarica, passo, passo_metallo, passo_nemico, atterra, colpo_muro, colpo_metallo, colpo_carne, fischietto, dolore_nemico,
+    morte_nemico, dolore, morte, raccogli, leva, quadro, saracinesca, scoppio, bossolo, fuoco_vivo, scatto, vittoria, porta, porta_chiude, chiusa, chiave, tesoro, segreto, sparo_pistola, sparo_fucile, sparo_rotante, smorzato, otturatore, impugna, cassa, monta, siero, piene, raro0, raro1, raro2, raro3, raro4,
+    coltello, lama, lancio, rimbalzo, abbaio, ringhio, morso, guaito, ordine, grido, perfetta, inceppata, sfiora, trascina, QUANTI
+};
+const char* nome(Suono s);
+struct Evento { Suono suono; Punto p; float forza = 1; };
+
+// Un segno che resta: foro, macchia, bruciatura. faccia come in Colpito
+struct Segno { int cx, cy, faccia; float u, v; std::uint8_t tipo; std::uint32_t seme; };
+
+enum class Grana : std::uint8_t { scintilla, polvere, sangue, bossolo, brace, pioggia, fumo };
+struct Particella { Punto p, v; Grana tipo; std::int16_t vita, durata; };
+
+// Dove arriva un colpo: testa, braccio e gamba hanno ciascuno il suo effetto
+enum class Parte : std::uint8_t { corpo, testa, braccio, gamba };
+
+struct Tracciante { Punto a, b; std::int16_t vita; bool nemico; };
+
+struct Giocatore : Corredo {
+    Punto p;                 // z = quota dei piedi
+    float vx = 0, vy = 0, vz = 0;
+    float ang = 0, alzo = 0;
+    float occhi = 0.72f, scalino = 0;      // altezza degli occhi, recupero morbido dei gradini
+    bool a_terra = true, basso = false;
+    int cambio = 0, prossima = 1;          // tic che mancano per avere in mano la prossima arma
+    int giri = 0;                          // la rotante prende velocità prima di sparare
+    int siero = 0;                         // tic di effetto che restano
+    int attesa = 0;          // tic prima del prossimo colpo
+    int ricarica = 0, durata = 84;         // tic che mancano alla fine, e quanti erano in tutto
+    float rinculo = 0, deriva = 0;         // rinculo accumulato, usato per mira e disegno
+    int da_sparo = 1000;     // tic dall'ultimo colpo
+    float passo = 0;         // distanza percorsa, per passi e dondolio
+    int da_ferita = 1000;
+    float ferita_da = 0;     // direzione assoluta dell'ultimo colpo subìto
+    int sparati = 0, a_segno = 0, abbattuti = 0, alla_testa = 0;
+    int da_centro = 1000;    // tic dall'ultimo colpo andato a segno
+    Parte parte = Parte::corpo;            // dove è andato
+    int lama = 0, lancio = 0;              // tic che mancano alla fine della coltellata e del lancio
+    int tentata = 0, intoppo = 0;          // ricarica attiva: 1 riuscita, 2 sbagliata; tic persi per lo sbaglio
+    int trascina = -1;                     // il caduto che si sta spostando
+    int silenziose = 0, disarmati = 0;
+    int chiavi = 0;          // 1 oro, 2 argento
+    int tesori = 0, punti = 0;
+    Punto occhio() const { return {p.x, p.y, p.z + occhi - scalino}; }
+};
+
+enum class Fase : std::uint8_t { ronda, sospetto, indaga, sposta, mira, spara, ricarica, dolore, lancia, morto };
+// Che cosa gli ha ordinato l'ufficiale: tenere giù la testa a chi si nasconde, oppure prenderlo di lato
+enum class Compito : std::uint8_t { libero, copre, aggira };
+
+constexpr int CAMBIO = 30, SIERO = 12 * TIC;
+constexpr int LAMA = 34, AFFONDO = 22, LANCIO = 40, STACCO = 22;       // durata dei due gesti e tic che restano quando la lama arriva o la granata parte
+constexpr int MICCIA = 165;                                            // due secondi e un terzo
+constexpr float GIU_LA_TESTA = 60;                                     // pressione oltre la quale si cerca riparo
+
+// Che cosa distingue un nemico dall'altro. mira: tic in piu' o in meno prima del primo colpo; raffica: colpi minimi di seguito
+// piega: su cento colpi leggeri, quanti lo interrompono; saldo: quanto pesa su di lui il fuoco di copertura
+struct Tratti { int vita; float svelto; int mira, raffica, danno, piega; float saldo; };
+const Tratti& tratti(Tipo t);
+std::vector<std::string> inventario(Tipo t, int zona, Caso& c);       // che cosa può avere addosso, oltre all'arma
+float ingombro(const std::string& arredo);                  // raggio in celle; 0 = non ferma nessuno
+
+struct Guardia {
+    Tipo tipo = Tipo::guardia;
+    Punto p;
+    float ang = 0;
+    int vita = 60, colpi = 8;
+    Fase fase = Fase::ronda;
+    int tempo = 0;                 // tic nella fase attuale
+    int attesa = 0;                // durata della fase, quando serve
+    float sospetto = 0;            // da 0 a 100
+    bool allertata = false;
+    int raffica = 0, da_sparo = 1000, da_vista = 10000;
+    Punto ultimo;                  // dove ha visto o sentito il giocatore
+    std::vector<Punto> ronda;
+    std::size_t tappa = 0;
+    std::vector<int> cammino;      // nodi da percorrere, dall'ultimo al primo
+    float passo = 0;               // per l'animazione
+    bool cammina = false, in_riparo = false;
+    Arma arma;                     // quella che lascia cadere
+    std::vector<std::string> addosso;
+    int chiave() const;            // 1 oro, 2 argento, 0 niente
+    bool viva() const { return fase != Fase::morto; }
+    float pressione = 0;           // i colpi che gli passano vicino: da 0 a 100
+    int braccio = 0;               // 1 ferito: tira peggio; 2 l'arma gli è caduta di mano
+    bool gamba = false;            // zoppica
+    int squadra = -1;
+    Compito compito = Compito::libero;
+    bool fianco = false, cieco = false;        // sta aggirando; spara dove ha visto l'ultima volta
+    int fuga = 0, smarrito = 0;    // tic: scappa da una granata; ha perso chi comandava
+    int da_ordine = 10000;
+    bool chiamato = false;         // l'ufficiale ha già chiesto aiuto a un'altra squadra
+    bool bocconi = false;          // com'è caduto: in avanti se il colpo veniva da dietro, se no quasi sempre sulla schiena
+    bool trovato = false;          // un caduto che i compagni hanno già visto
+    float luce = 0.6f;             // su un caduto: al buio lo si scorge solo da vicino. La scrive chi conosce le luci
+};
+
+struct Bomba {
+    Punto p, v;
+    int miccia = MICCIA, da = 0;
+    bool nemica = false;
+    float ang = 0;
+    bool ferma = false;
+};
+
+struct Cosa {
+    enum Tipo : std::uint8_t { munizioni, medicina, barile, lampada, fiamma, vapore, tubo, arredo, chiave, tesoro, vita, arma, modulo, siero, mappa, cassa, granata } tipo;
+    Punto p;
+    bool presente = true;
+    int danno = 0, miccia = -1;
+    std::string nome;              // arredo: quale immagine
+    float raggio = 0, ang = 0;     // ingombro (0: ci si passa sopra o sotto) e verso
+    int quanto = 0;                // colpi, salute o punti; per una chiave il suo segno, per una cassa il grado
+    Arma pezzo{};                  // un'arma a terra
+    Modulo quale = Modulo::niente;
+    Calibro calibro = Calibro::corto;
+    int gruppo = -1;               // offerta di una cassa: chi ne prende una rinuncia alle altre
+    bool aperta = false;           // una cassa già aperta
+};
+
+struct Porta {
+    int x = 0, y = 0;
+    enum Stato : std::uint8_t { chiusa, apre, aperta, chiude } stato = chiusa;
+    int tempo = 0;                 // tic da quando e' aperta
+    bool sbloccata = false;        // la serratura e' gia' stata aperta una volta
+};
+
+// Chi cammina: le guardie aprono solo le porte senza serratura, il giocatore quelle di cui ha la chiave, il suono le attraversa a fatica
+// I cani passano solo dove è aperto
+enum class Passo : std::uint8_t { guardie, giocatore, suono, cane };
+
+enum class Esito : std::uint8_t { in_corso, vinta, persa };
+
+class Mondo {
+public:
+    Mondo(Mappa m, std::uint32_t seme, int guardie = 7, const Corredo& corredo = {});
+
+    void tic(const Comandi& c);
+    std::uint64_t firma() const;            // riassunto dello stato, per confrontare due partite
+
+    const Mappa& mappa() const { return m_; }
+    float esposizione() const { return esposizione_; }          // luce sul giocatore, 0..1: la scrive chi conosce le luci
+    void esposizione(float v) { esposizione_ = v; }
+    int vive() const;
+    Uso davanti() const { return davanti_; }                    // comando a portata di mano
+    Serra serratura() const { return serratura_; }              // che cosa manca per aprire la porta davanti
+    bool apribile(const Porta& p, bool giocatore) const;
+    int vicina() const { return vicina_; }                      // la cassa o l'arma che si può prendere con E; -1 se nessuna
+    int preda() const { return preda_; }                        // chi si può eliminare in silenzio adesso; -1 se nessuno
+    int corpo() const;                                          // il caduto che si può trascinare
+    // Le tasche e le armi si gestiscono anche a gioco fermo, dall'inventario
+    bool usa_tasca(int k);
+    void lascia_tasca(int k);
+    void lascia_arma(int k);
+
+    Giocatore g;
+    std::vector<Guardia> guardie;
+    std::vector<Cosa> cose;
+    std::vector<Particella> grani;
+    std::vector<Bomba> bombe;
+    std::vector<Tracciante> traccianti;
+    std::vector<Evento> eventi;             // solo di questo tic
+    std::vector<Segno> segni;               // solo di questo tic
+    std::string notizia;                    // che cosa si è appena preso o montato: chi disegna la mostra e la svuota
+    int tempo = 0;
+    bool corrente = true, leva = false, invulnerabile = false;
+    int apertura = 0;                       // saracinesca: 0 chiusa, 100 aperta
+    int allarme = 0;                        // tic di allarme che restano
+    int allarmi = 0;                        // quante volte qualcuno ha dato l'allarme a mente fredda
+    std::vector<Porta> porte;
+    bool sganciata = false;                 // le porte magnetiche restano libere da quando la corrente e' mancata
+    bool pianta_trovata = false;            // la mappa di un ufficiale: si vede tutto, tranne i segreti
+    int casse = 0, casse_aperte = 0;
+    int segreti = 0, segreti_trovati = 0, tesori = 0;           // quanti ce ne sono e quanti se ne sono trovati
+    Esito esito = Esito::in_corso;
+
+    // Percorsi: un nodo è una cella con il suo piano (0 a terra, 1 sulla soletta)
+    int nodo(const Punto& p) const;
+    Punto centro(int nodo) const;
+    std::vector<int> cammino(int da, int a, Passo chi = Passo::guardie, const std::vector<std::uint8_t>* costo = nullptr) const;       // dall'arrivo alla partenza, senza la partenza
+    std::vector<std::int16_t> distanze(int da, Passo chi = Passo::guardie, int limite = 30000, const std::vector<std::uint8_t>* costo = nullptr) const;     // costo: quanto pesa in più entrare in un nodo, da 0 a 14
+
+private:
+    void muovi_giocatore(const Comandi& c);
+    void arma(const Comandi& c);
+    void sparo_giocatore(const Scheda& s, bool ultimo);
+    void impugna(int k);
+    Cosa crea(const std::string& tipo, const Punto& p, float ang);       // dal nome usato nelle mappe
+    void cerca_vicina();
+    void prendi(std::size_t i);
+    void apri_cassa(std::size_t i);
+    void lascia(Cosa c, const Punto& p, float ang, float quanto);
+    void bottino(Guardia& a);
+    void usa(const Comandi& c);
+    void raccogli();
+    void apri(Porta& p);
+    void muovi_porte();
+    int porta_di(int cella) const { return porta_di_[static_cast<std::size_t>(cella)]; }
+    void guardia(std::size_t i);
+    void fase(Guardia& a, Fase f, int attesa = 0);
+    bool avanza(Guardia& a, float velocita);
+    void vai(Guardia& a, int nodo);
+    void colpisci(Guardia& a, int danno, const Punto& da, Parte parte, int sorpresa = 2, bool zitto = false);
+    void disarma(Guardia& a);
+    void premi_vicino(const Punto& o, const Punto& d, float fine, float quanto);       // fuoco di copertura
+    bool a_mani(const Comandi& c);          // coltello e granata: vero finché occupano le mani
+    void affonda();
+    void lancia(const Punto& p, const Punto& v, bool nemica);
+    void muovi_bombe();
+    void scappa(Guardia& a, const Punto& da);
+    bool tira_granata(Guardia& a);
+    void cerca_preda();
+    void corpi(const Comandi& c);
+    void scorge(Guardia& a, std::size_t i);
+    void forma_squadre(std::vector<Guardia>& v);
+    void comanda(Guardia& capo);
+    void scomponi(int squadra);
+    bool prendi_di_lato(Guardia& a);
+    void cane(Guardia& a, bool vede, float d);
+    void scoppia(const Punto& p, int danno, float raggio, int suo);
+    void ferisci(int danno, const Punto& da);
+    void sparo_nemico(Guardia& a);
+    void rumore(const Punto& p, float portata);
+    void allerta(Guardia& a, bool chiama);
+    bool scegli_posizione(Guardia& a, bool riparo);
+    void scoppio(std::size_t cosa);
+    void danneggia_barile(std::size_t i, int danno);
+    void grana(const Punto& p, Grana t, int quanti, float forza, const Punto& verso = {});
+    void impatto(const Colpito& k, const Punto& dir);
+    void suona(Suono s, const Punto& p, float forza = 1) { eventi.push_back({s, p, forza}); }
+    bool libero(const Punto& p, float raggio, float altezza, float passo) const;
+    bool a_portata(const Punto& p) const;                   // chi gioca può raccogliere ciò che sta qui
+    float suolo(const Punto& p, float raggio, float passo) const;
+    int impegnate() const;
+
+    Mappa m_;
+    Caso caso_, vista_, fortuna_;  // vista_: solo per gli effetti, così non cambiano la partita; fortuna_: solo per il bottino
+    int vicina_ = -1, preda_ = -1, squadre_ = 0, da_granata_ = 10000;
+    float esposizione_ = 0.6f;
+    bool usa_prima_ = false, salta_prima_ = false, spara_prima_ = false, ricarica_prima_ = false, cura_prima_ = false, coltello_prima_ = false, granata_prima_ = false, trascina_prima_ = false;
+    Uso davanti_ = Uso::niente;
+    Serra serratura_ = Serra::nessuna;
+    std::vector<std::int16_t> porta_di_;       // per cella, -1 se non c'e'
+    std::vector<int> saracinesche_;
+    struct Discesa { int cella; float alta; bool scende; };
+    std::vector<Discesa> segrete_;
+    std::vector<Guardia> rinforzi_;
+    std::vector<int> aperte_;      // celle sotto il cielo, dove piove
+};
+
+}  // namespace officina

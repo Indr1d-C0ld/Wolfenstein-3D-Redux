@@ -63,3 +63,132 @@ The headless scenario drives inputs in the QA build. It checks contact timing, c
 * **Profile conflicts** — use a distinct name such as `ECWOLF_PROFILO=redux-test` for a new run. Profiles and the shared achievement album live under `.re/`. Preserve that directory if you need your saves.
 
 The local reference build used cached upstream sources and SDL files. A clean network download depends on the package versions in the Debian mirror. Windows, macOS, multiplayer and dedicated servers are outside this release.
+
+## The new engine: procedural levels, Foundry and Districts
+
+![The Foundry in the new engine, 960 × 540 in 256 colours](images/043-fonderia.png)
+
+Officina is moving from ECWolf to its own **C++20 and SDL3** engine at **960 × 540** in **256 colours**. From the title screen you pick a level generated from a seed or one of two hand-written maps. Release 041 stays playable as the reference.
+
+~~~sh
+bash engine/costruisci.sh          # CMake, Ninja, a C++20 compiler and SDL3 3.2 or later
+engine/build/officina data
+engine/build/prove                 # rules, generator, simulated games, 256-colour check
+engine/build/officina-banco data tempi 8
+~~~
+
+Controls: WASD and mouse, click to fire, `1` `2` `3` or the wheel to switch weapon, `R` reload, `E` use and take, `V` or right button knife, `G` or middle button grenade, `X` drag a body, `H` heal, `I` inventory, `Space` jump, `Ctrl` crouch, `Shift` walk, `Tab` floor plan, `F2` change look, `F3` timings, `F11` full screen, `F12` screenshot.
+
+### Levels from a seed
+
+![Four rooms from generated levels, repository assets only](images/046-livelli.png)
+
+The same seed always gives the same level. Choose a size (small, medium, large) and a district: **Castello** (castle), **Bunker** or **Officine** (works), each with its own materials, typical rooms and palette.
+
+- **Mission.** Two to four locks per level: gold key, silver key, portcullis with a lever, magnetic door with an electrical panel. None can be bypassed. Loops, shortcuts and secret passages keep the route from being a single line.
+- **Rooms with a purpose.** Sixteen kinds, from refectory to crypt, with vaults, columns, pits, galleries and courtyards. Furniture comes in recognisable groups.
+- **Never deserted.** An independent checker rereads every level and rejects bare rooms, empty stretches, dead ends without a reward, unlit rooms and ammunition shortages.
+- **Plan and summary.** `Tab` shows what you have seen, with doors coloured by lock. The exit screen gives the share of enemies, secrets and treasure.
+
+![Floor plan of seed 77, Bunker district](images/046-pianta.png)
+
+| Check | Result |
+|---|---|
+| 1,420 seeds checked (300 small, 1,000 medium, 120 large) | all valid, 1.3–1.4 attempts on average |
+| Average medium level | 39 rooms and corridors, 468 objects of 46 kinds, 42 enemies, 4 crates |
+| 704 games by a simulated player | 583 won, 121 lost, none stuck |
+
+The simulated player is there to find dead stops. Pace and difficulty still need manual play.
+
+~~~sh
+engine/build/officina data --genera 77 --grandezza 2 --quartiere bunker
+engine/build/officina-genera scrivi 77 level.map 2          # write: seed, file, size 1 to 3
+engine/build/officina-genera lotto 1 100 2                  # batch: check a hundred seeds
+engine/build/officina-genera gioca 1 20 2                   # play: simulate twenty levels
+engine/build/officina-genera gioca 1 20 2 -1 1              # the same levels, quietly; 2 for assault
+python3 strumenti/pianta046.py level.map plan.png 14        # draw the floor plan, needs Pillow
+~~~
+
+### Loot
+
+![An open crate offers two pieces; the card compares the one you look at with the weapon you carry](images/047-cassa.png)
+
+You carry a pistol, two long guns and six pockets, so every find is a choice.
+
+| Tier | Colour | Base rate | What changes |
+|---|---|---:|---|
+| Comune (common) | bone grey | 60% | plain weapon |
+| Da campo (field) | green | 24% | one attachment |
+| Scelto (select) | blue | 11% | two attachments |
+| Cimelio (heirloom) | gold | 4% | two attachments and a trait |
+| Unico (unique) | red | 1% | a name, a story and two traits; one per expedition |
+
+- **Crates.** Each offers two pieces and gives one. Those behind a lock or a secret start from a higher tier. If nothing Select or better turns up, the next crate has better odds.
+- **Six attachments.** Long magazine, stock, sight, silencer, heavy barrel, tuned spring. Fit them to the weapon in hand from the inventory.
+- **Enemies show what they carry.** The key hangs from the officer's belt. Weapons, magazines, serums, medals and the area map drop to the floor.
+- **Treasure is money.** At the exit a shop sells weapons, attachments, ammunition and care, and buys the weapon you give up.
+- **Never empty-handed.** Essential ammunition does not depend on rarity, and every level starts with at least 72 short rounds.
+
+| Four weapons | Inventory |
+|---|---|
+| ![P38, MP40, K98 and rotary gun in first person](images/047-armi.png) | ![Inventory with three weapons and six pockets](images/047-inventario.png) |
+| **A key you can see** | **The shop** |
+| ![A guard with the gold key on the belt](images/047-chiave.png) | ![Shop between levels](images/047-bottega.png) |
+
+### Combat
+
+![A German shepherd leaps while a guard takes aim](images/048-cane.png)
+
+The weapon you carry decides how you play. With a silenced P38 you move through the dark and take enemies one at a time from behind. With the rotary gun you keep a whole squad's heads down.
+
+| Weapon | What it is for | What it costs |
+|---|---|---|
+| P38 | accurate, can be silenced | one shot at a time |
+| MP40 | controls a room, quick to reload | low damage, spreading shots |
+| K98 | long range, goes through wooden crates | five rounds, slow reload |
+| Rotary gun | pins down anyone in cover | slows you, spins up before firing, very long reload |
+| Knife | silent kill from behind | of little use face to face |
+
+- **Hits that matter.** A head shot does two to three times the damage. A hit to the arm spoils the aim, then the weapon drops. A hit to the leg leaves a limp.
+- **Suppressive fire.** Near misses make guards, SS and officers duck. The mutant does not care.
+- **Active reload.** Press `R` again inside the golden stretch of the bar and the reload ends at once. Miss it and the weapon jams.
+- **Grenades.** Three at most. Anyone who sees one leaves cover. Enemies throw them too, and a marker shows which side they landed on.
+- **Silence.** A head shot or a blade from behind leaves no time to shout. A body in the light is noticed from ten cells, in the dark only from close by, so you can drag it away.
+- **Squad.** While an officer lives, one man covers and one flanks. Once he falls, nobody knows what to do for a few seconds.
+- **Dog.** It follows scent, runs and bites, but cannot open doors.
+
+| Knife | Grenade | Active reload |
+|---|---|---|
+| ![Knife behind a guard](images/048-coltello.png) | ![Stick grenade thrown at two enemies](images/048-granata.png) | ![Active reload bar and nearby grenade marker](images/048-ricarica.png) |
+
+The simulated player tackles the same levels in two ways. Averages over games won, 80 medium levels per style:
+
+| | Quiet, P38 | Assault, rotary gun |
+|---|---:|---:|
+| Won | 70 of 80 | 61 of 80 |
+| Alarms | 7.8 | 14.9 |
+| Silent kills | 1.8 | 0 |
+| Rounds fired | 67 | 180 |
+| Enemies disarmed | 1.4 | 5.9 |
+
+### Hand-written maps and assets
+
+**Foundry and Districts.** The Foundry is a single room: cross the hall, pull the lever on the gallery and leave through the goods lift. `engine/build/officina data --mappa quartieri` opens the Districts: a vaulted refectory, an office, cells, a laboratory, a kitchen and ring galleries. Each map has its own 256-colour palette, derived from the surfaces it uses.
+
+![The Districts with repository assets only](images/044-quartieri.png)
+
+**Furniture, treasure, loot and dog.** Fifty-two objects and an animated German shepherd are original models written in `strumenti/oggetti044.cpp` and rendered as flat-shaded sprites. The asymmetric ones have **16 angles**. `python3 strumenti/serie042.py oggetti` rebuilds them; `python3 strumenti/oggetti044.py rifai 52 53` renders only the listed models again.
+
+**Enemies.** Guard, SS, officer, mutant and dog differ in health, pace, behaviour and look. The four soldiers are original models written in `strumenti/soldati049.cpp`: a skeleton is posed and captured from **8 or 16 angles**, 1,848 images in all. A soldier firing sideways is seen from the side, and one facing away keeps his back to you while aiming. A leg wound leaves a limp, an arm wound means firing one-handed, and a shot from behind drops him forward.
+
+![Four enemies fire in different directions and none of them faces the camera](images/049-scontro.png)
+
+| The same shot from eight angles | Sixteen gestures of the guard |
+|---|---|
+| ![Guard, SS, officer and mutant firing, seen from eight angles](images/049-angoli.png) | ![Walk, run, aim, one-handed fire, reload, throw, limp, pain and fall](images/049-gesti.png) |
+
+`python3 strumenti/serie042.py soldati` renders them again: about 23 minutes of CPU time, shared between cores. `python3 strumenti/soldati049.py foglio test.png guardia mira fuoco0` draws only the listed poses.
+
+If you own Wolfenstein 3D, `cast` and `pareti` do for the other enemies and for the classic walls what `classica` does for the guard; the results stay in `data/locale/`. The 1992 game drew aiming, firing, pain and death from the front only: for the other sides, and for the new gestures, the engine uses the repository models.
+
+The first-person weapons, knife and grenade are original models rendered by `strumenti/arma043.cpp`; a full rebuild takes several minutes. If you own Wolfenstein 3D, `python3 strumenti/serie042.py classica` redraws the 1992 guard at four times the resolution from your own `VSWAP.WL6` (in `pre_assets/Wolf3D/WOLF3D/WOLF3D/`) and writes it to `data/locale/`, which is never committed. It needs Python with NumPy, SciPy and Pillow, plus the game palette in `.re/run/lab/gamepal.dac`.

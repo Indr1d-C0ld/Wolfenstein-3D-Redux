@@ -1,0 +1,206 @@
+; Quartieri: la seconda mappa di prova. Le sale a tema e i muri restaurati della 041 dentro il nuovo motore.
+; Senza data/locale/pareti.pak ogni muro classico ripiega su una superficie della serie libera.
+titolo Quartieri
+palette quartieri
+cella # muro lato=pietra alto=pietra_alta
+cella s muro lato=muschio alto=pietra
+cella w muro lato=legno alto=legno
+cella b muro lato=blu alto=blu_alta
+cella B muro lato=cella_blu alto=blu
+cella O muro lato=cella_ossa alto=blu
+cella t muro lato=acciaio alto=acciaio
+cella D muro lato=divieto alto=acciaio
+cella p muro lato=porta_acciaio alto=acciaio
+cella r muro lato=mattone_rosso alto=mattone_rosso
+cella q muro lato=mattone_misto alto=mattone_rosso
+cella m muro lato=marmo alto=marmo
+cella n muro lato=marmo_crepa alto=marmo
+cella u muro lato=marmo_scarico alto=marmo
+cella K muro lato=carta alto=marmo
+cella L muro lato=leva alto=acciaio uso=leva
+cella Q muro lato=quadro alto=acciaio uso=quadro
+cella E muro lato=uscita alto=rivetti uso=uscita
+cella . f=0 c=1.7 pav=pavimento sof=soffitto lato=pietra alto=pietra_alta
+cella v f=0 c=2 pav=pavimento sof=pietra lato=pietra alto=pietra_alta volta=y rialzo=0.75
+cella i f=0 c=2 pav=pavimento sof=pietra lato=pietra alto=pietra_alta
+cella P f=0 c=2 pav=pavimento sof=pietra lato=marmo alto=marmo tondo
+cella o f=0 c=1.45 pav=legno sof=grigio lato=legno alto=legno
+cella c f=0 c=1.35 pav=selciato sof=soffitto lato=blu alto=blu_alta
+cella C f=0 c=1.35 pav=selciato sof=soffitto lato=blu alto=blu_alta bagnato
+cella l f=0 c=1.8 pav=pav_lamiera sof=lamiera lato=acciaio alto=acciaio
+cella k f=0 c=1.5 pav=pavimento sof=grigio lato=mattone_rosso alto=mattone_rosso
+cella d f=0 c=1.2 pav=pavimento sof=soffitto lato=marmo alto=marmo
+cella a f=0 c=0.95 pav=pavimento sof=pietra lato=pietra alto=pietra_alta volta=y rialzo=0.35
+cella x f=0 c=0.95 pav=pavimento sof=pietra lato=pietra alto=pietra_alta volta=x rialzo=0.35
+cella e f=0 c=1.5 pav=pav_lamiera sof=lamiera lato=rivetti alto=rivetti
+cella G f=0 c=0 pav=pav_lamiera sof=lamiera lato=saracinesca alto=blu uso=saracinesca
+
+partenza 16 25.4 270
+ambiente 0.105 0.105 0.125
+
+; luce x y z  r g b  raggio  gruppo
+luce 16 11.3 1.75 2.3 1.80 1.10 8 tremula
+luce 16 16.2 1.75 2.3 1.80 1.10 8 tremula
+luce 10.6 10.6 1.0 1.2 0.85 0.45 4 tremula
+luce 21.4 17.0 1.0 1.2 0.85 0.45 4 tremula
+luce 13 4 1.1 2.3 1.80 1.10 6 elettrica
+luce 18.6 4.4 1.1 2.3 1.80 1.10 6 elettrica
+luce 6 11.6 1.0 1.0 1.2 1.7 5 elettrica
+luce 6 16.4 1.0 1.0 1.2 1.7 5 elettrica
+luce 3 9.9 0.9 1.5 0.9 0.4 3.5 tremula
+luce 27.5 11 1.45 1.5 2.0 1.9 7 elettrica
+luce 31.4 14.4 1.45 1.5 2.0 1.9 7 elettrica
+luce 12.0 23.0 0.5 2.0 1.05 0.42 5 tremula
+luce 16 24 1.15 2.3 1.80 1.10 7 elettrica
+luce 6 22 0.95 1.5 1.3 0.95 4.5 elettrica
+luce 25 25 0.95 1.5 1.3 0.95 4.5 elettrica
+luce 29 21 0.95 1.5 1.3 0.95 4.5 elettrica
+luce 2.9 13.5 1.2 1.4 0.5 0.3 3 emergenza
+luce 29.5 12.5 1.3 1.6 0.2 0.12 6 emergenza
+luce 16 14 1.6 1.5 0.2 0.12 6 emergenza
+
+; refettorio: navata con la volta, colonne, due file di tavoli
+oggetto lampadario 16 11.3 1.54
+oggetto lampadario 16 16.2 1.54
+oggetto tavola 11.4 11.9 0
+oggetto tavola 11.4 15.9 0
+oggetto tavola 20.6 11.5 0
+oggetto tavola 20.6 15.7 0
+oggetto armatura 14.4 9.4 0 90
+oggetto armatura 17.6 9.4 0 90
+oggetto stendardo 10.4 9.4 0
+oggetto stendardo 21.6 9.4 0
+oggetto piantana 10.4 10.5 0
+oggetto piantana 21.6 17.4 0
+oggetto alberello 10.5 18.5 0
+oggetto alberello 21.5 18.5 0
+oggetto munizioni 12.4 18.3 0 40
+oggetto medicina 19.6 10.2 0 20
+; studio
+oggetto tavolo 13 4 0
+oggetto scrigno 13 3.95 0.47 70
+oggetto tavolo 18.6 4.4 0
+oggetto corona 18.6 4.35 0.47 90
+oggetto lume 13 4 0.24
+oggetto lume 18.6 4.4 0.24
+oggetto vaso 11.4 2.4 0
+oggetto vaso 20.6 2.4 0
+oggetto armatura 16 2.4 0 90
+oggetto spighe 11.4 6.6 0
+oggetto branda 20.3 5.6 0 90
+oggetto croce 14.6 2.6 0 90
+oggetto calice 17.4 2.6 0 90
+oggetto munizioni 19.6 2.6 0 120
+; celle
+oggetto gabbia 5.4 11.4 0.14 30
+oggetto gabbia_ossa 7.5 16.4 0.14 200
+oggetto appeso 5.4 15.5 0.14 0
+oggetto branda 2.5 9.4 0 90
+oggetto ciotola 3.6 10.5 0
+oggetto scheletro 2.6 18.2 0 20
+oggetto ossa 4.1 17.4 0 60
+oggetto resti 7.3 9.5 0 100
+oggetto macerie 5.5 18.4 0 0
+oggetto medicina 2.6 17.4 0 300
+; laboratorio
+oggetto lume 27.5 11 0.59
+oggetto lume 31.4 14.4 0.59
+oggetto lavabo 25.5 8.5 0 90
+oggetto lavabo 25.5 9.6 0 0
+oggetto fusto 33.4 8.5 0
+oggetto fusto 32.6 8.4 0
+oggetto barile 33.4 9.4 0
+oggetto barile 25.5 16.5 0
+oggetto tavolo 29.5 12.5 0
+oggetto cura 29.5 12.45 0.47 60
+oggetto stufa 33.4 17.4 0 180
+oggetto tavolo 26.6 17.3 0
+oggetto munizioni 32.5 16.5 0 200
+oggetto mitra 30.6 8.6 0 100
+; cucina e dispensa
+oggetto stufa 11.5 23.0 0 0
+oggetto pentole 13.6 22.7 0.29 90
+oggetto tavola 13.0 25.4 0
+oggetto lume 16 24 0.29
+oggetto botte 20.4 22.4 0
+oggetto botte 19.6 22.5 0
+oggetto botte 20.4 23.2 0
+oggetto giara 18.5 22.4 0
+oggetto tavolo 18.8 25.6 0
+oggetto pasto 18.8 25.5 0.47 30
+oggetto lavabo 11.4 26.5 0 0
+oggetto medicina 14.4 26.6 0 200
+; gallerie
+oggetto lance 5.4 25.5 0 0
+oggetto rampicanti 28.0 20 0 0
+oggetto alberello 21.6 24.4 0
+oggetto armatura 29.5 25.5 0 225
+oggetto pozzo 29.5 18.5 0
+oggetto giara 6.5 19.5 0
+oggetto munizioni 9.5 25.5 0 10
+
+; casse: aperta una, si sceglie un pezzo solo
+oggetto cassa2 20.5 3.6 0 180
+oggetto cassa1 25.5 11.5 0 0
+oggetto cassa1 24.5 25.5 0 270
+
+; chi presidia: guardia, nemico <tipo>, rinforzo, rinforzo_di <tipo>
+nemico ufficiale 15.5 4.5 0 90 15.5 4.5 0 12.5 5.5 0 19.5 3.5 0
+nemico ss 12.5 13.5 0 0 12.5 13.5 0 12.5 9.5 0
+guardia 19.5 13.5 0 180 19.5 13.5 0 19.5 17.5 0
+guardia 15.5 10.5 0 90 15.5 10.5 0 16.5 17.5 0
+guardia 6.5 12.5 0 0 6.5 12.5 0 6.5 17.5 0
+nemico ss 7.5 14.5 0 0
+nemico mutante 27.5 13.5 0 180 27.5 13.5 0 27.5 9.5 0 31.5 10.5 0
+nemico mutante 31.5 12.5 0 180
+nemico ufficiale 30.5 16.5 0 180 30.5 16.5 0 28.5 18.5 0
+guardia 25.5 24.5 0 180 25.5 24.5 0 28.5 24.5 0
+rinforzo_di ss 5.5 20.5 0 270
+rinforzo_di ufficiale 14.5 5.5 0 90
+rinforzo 22.5 24.5 0 180
+
+; vista <nome> x y z gradi alzo [spenta]
+vista partenza 16 25.4 0 270 0
+vista navata 16 18.3 0 270 0.06
+vista refettorio 12.4 17.4 0 318 0.0
+vista studio 19.3 6.4 0 218 -0.05
+vista celle 7.4 18.4 0 252 0.0
+vista celle_nord 6.4 14.6 0 262 0.0
+vista laboratorio 25.6 14.6 0 332 0.0
+vista laboratorio_ovest 32.8 11.0 0 158 -0.04
+vista cucina 19.0 24.3 0 190 -0.03
+vista galleria 21.8 24.9 0 2 0.0
+vista galleria_est 28.6 24.6 0 268 0.0
+vista spenta 16 18.3 0 270 0.05 spenta
+
+pianta
+####################################
+##########wwwwwwwwwwww##############
+##########woooooooooow##############
+##########woooooooooow##############
+##########woooooooooow##############
+##########woooooooooow##############
+##########woooooooooow##############
+##########wwwwwaawwwww##tttDQDtpttt#
+#bbObbBbb###s##aa##s####tlllllllllt#
+#bccccccb#...ivvvvi...##tlllllllllt#
+#bccccccB#...PvvvvP...##tlllllllllt#
+#bbbbcccbs...ivvvvi...##tlllllllllt#
+####Bcccb#...ivvvvi...##tlllllllllL#
+#EeeGcccxx...PvvvvP...xxxlllllllllt#
+####bcccxx...ivvvvi...xxxlllllllllt#
+####Occcb#...ivvvvi...##tlllllllllp#
+#bbbbcccb#...PvvvvP...##tlllllllllt#
+#bCCCcccB#...ivvvvi...s#tlllllllllt#
+#bCCCcccb#...ivvvvi...##ttttddttttt#
+#bbbbddbb###s##aa##s#######mddm#####
+####mddm#######aa##########nddm#####
+####mddu##rrqrraarqrrr#####mddu#####
+####nddm##rkkkkkkkkkkr#####mddm#####
+####mddmmuqkkkkkkkkkkqmmmmnmddm#####
+####mddddddkkkkkkkkkkdddddddddm#####
+####mddddddkkkkkkkkkkdddddddddm#####
+####mmmmKmrkkkkkkkkkkrmmKmmmmmm#####
+##########rrrqrrrqrrrr##############
+####################################
+fine

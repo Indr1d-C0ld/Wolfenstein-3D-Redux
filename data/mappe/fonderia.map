@@ -1,0 +1,197 @@
+; Fonderia, la stanza campione della tappa 1 (nota 043). Una lettera per cella, quote in celle.
+; cella <lettera> proprietà: f pavimento, c soffitto, s0-s1 soletta sospesa, pav sof lato alto sol superfici
+titolo Fonderia
+cella # muro lato=mattone alto=mattone
+cella M muro lato=mattone_scuro alto=mattone_scuro
+cella S muro lato=striscia alto=mattone
+cella T muro lato=tubi alto=mattone
+cella V muro lato=mattone alto=ventola cima=mattone scarto=0.3
+cella n muro lato=mattone alto=neon cima=mattone scarto=0.35
+cella N muro lato=neon alto=mattone
+cella P f=0 c=3 pav=pavimento sof=soffitto lato=pilastro alto=cemento tondo
+cella F muro lato=forno alto=mattone_scuro
+cella L muro lato=mattone_scuro alto=leva cima=mattone_scuro scarto=0.35 uso=leva
+cella Q muro lato=quadro alto=mattone uso=quadro
+cella E muro lato=uscita alto=rivetti uso=uscita
+cella . f=0 c=3 pav=pavimento sof=soffitto lato=mattone alto=mattone
+cella w f=0 c=3 pav=pavimento sof=soffitto lato=mattone alto=mattone bagnato
+cella b f=0 c=3.7 pav=pavimento sof=cielo lato=lamiera alto=lamiera cielo bagnato
+cella ~ f=-0.35 c=3 pav=colata sof=soffitto lato=mattone_scuro alto=mattone colata
+cella = f=-0.35 c=3 s0=-0.12 s1=0 pav=colata sof=soffitto lato=mattone_scuro alto=mattone sol=grata colata
+cella g f=0 c=3 s0=1.13 s1=1.25 pav=pavimento sof=soffitto lato=mattone alto=mattone sol=grata
+cella h f=0 c=3 s0=1.13 s1=1.25 pav=pavimento sof=soffitto lato=mattone alto=mattone sol=grata ringhiera=e
+cella i f=0 c=3 s0=1.13 s1=1.25 pav=pavimento sof=soffitto lato=mattone alto=mattone sol=grata ringhiera=s
+cella 1 f=0.25 c=3 pav=pav_lamiera sof=soffitto lato=gradino alto=mattone
+cella 2 f=0.5 c=3 pav=pav_lamiera sof=soffitto lato=gradino alto=mattone
+cella 3 f=0.75 c=3 pav=pav_lamiera sof=soffitto lato=gradino alto=mattone
+cella 4 f=1 c=3 pav=pav_lamiera sof=soffitto lato=gradino alto=gradino
+cella 5 f=1.25 c=3 pav=pav_lamiera sof=soffitto lato=gradino alto=gradino
+cella x f=0.5 c=3 pav=cassa sof=soffitto lato=cassa_bassa alto=mattone
+cella X f=1 c=3 pav=cassa sof=soffitto lato=cassa alto=mattone
+cella a f=0 c=0.98 pav=pav_lamiera sof=mattone_scuro lato=mattone_scuro alto=mattone volta=y rialzo=0.62
+cella c f=0 c=0.98 pav=pavimento sof=mattone lato=mattone alto=mattone volta=y rialzo=0.62
+cella q f=0 c=0.98 pav=pavimento sof=mattone lato=mattone alto=mattone volta=x rialzo=0.42
+cella d f=0 c=0.95 pav=pav_lamiera sof=mattone_scuro lato=mattone_scuro alto=mattone volta=x rialzo=0.45
+cella f f=0.5 c=1.12 pav=lamiera sof=lamiera lato=rivetti alto=mattone
+cella k f=0 c=1.5 pav=pav_lamiera sof=soffitto lato=rivetti alto=rivetti
+cella l f=0 c=1.5 pav=pav_lamiera sof=lamiera lato=rivetti alto=rivetti
+cella G f=0 c=0 pav=pav_lamiera sof=lamiera lato=saracinesca alto=mattone uso=saracinesca
+cella y f=0 c=3.2 pav=selciato sof=cielo lato=mattone alto=mattone cielo bagnato
+cella j f=0 c=3.2 pav=selciato sof=cielo lato=mattone alto=mattone cielo
+
+; partenza x y gradi (0 est, 90 sud, 270 nord)
+partenza 16 22.4 270
+; direzione della luna e suo colore, luce d'ambiente
+luna 0.34 0.22 0.91 0.62 0.86 1.40
+ambiente 0.085 0.090 0.125
+
+; luce x y z  r g b  raggio  gruppo
+; altoforno e colata
+luce 15.5 5.4 0.55 2.6 1.15 0.34 10 tremula
+luce 16.5 5.4 0.55 2.6 1.15 0.34 10 tremula
+luce 16 7 0.05 1.5 0.60 0.16 5 tremula
+luce 16 10 0.05 1.5 0.60 0.16 5 tremula
+luce 16 12.3 0.05 1.5 0.60 0.16 5 tremula
+; lampade a sospensione
+luce 11.5 5.9 2.15 2.5 1.95 1.16 8.5 elettrica
+luce 20.5 5.9 2.15 2.5 1.95 1.16 8.5 elettrica
+luce 11.5 15 2.15 2.5 1.95 1.16 8 elettrica
+luce 21.5 15 2.15 2.5 1.95 1.16 8 elettrica
+luce 15.99 18.9 1.14 1.2 0.94 0.56 3.6 elettrica
+luce 21.5 19.98 0.94 1.2 0.94 0.56 3.8 elettrica
+luce 29.5 6.3 1.2 1.3 1.05 0.68 4.6 elettrica
+luce 3.5 9.5 1.2 1.2 1.10 0.90 3.8 elettrica
+; neon
+luce 11.5 3.1 1.6 0.55 1.04 1.55 4.6 elettrica
+luce 22.5 3.1 1.6 0.55 1.04 1.55 4.6 elettrica
+luce 6.1 6.5 1.6 0.55 1.04 1.55 4.4 elettrica
+luce 17.9 21.5 0.5 0.55 1.04 1.55 3.4 elettrica
+luce 22.5 19.1 0.5 0.55 1.04 1.55 3.2 elettrica
+luce 30.5 4.1 1.3 0.55 1.04 1.55 3.4 elettrica
+luce 3.5 8.1 0.5 0.55 1.04 1.55 3.0 elettrica
+; lampione del cortile
+luce 28 16 2.1 2.2 1.60 0.86 8 elettrica
+luce 16 15.2 2.35 1.5 1.10 0.62 6 elettrica
+; emergenza, senza corrente
+luce 6.2 9.5 1.0 1.5 0.10 0.07 5.5 emergenza
+luce 25.8 13 1.5 1.5 0.10 0.07 5.5 emergenza
+luce 29.5 4.3 1.1 1.5 0.10 0.07 4.5 emergenza
+luce 15.5 17.3 1.0 1.2 0.08 0.06 4.0 emergenza
+
+oggetto lampada 11.5 5.9 2.6
+oggetto lampada 20.5 5.9 2.6
+oggetto lampada 11.5 15 2.6
+oggetto lampada 21.5 15 2.6
+oggetto lampada 15.99 18.9 1.58
+oggetto lampada 21.5 19.98 1.38
+oggetto lampada 29.5 6.3 1.5
+oggetto lampada 3.5 9.5 1.5
+oggetto barile 13.5 12.5 0
+oggetto barile 18.6 12.4 0
+oggetto barile 23.4 4.5 0
+oggetto barile 23.5 10.5 0
+oggetto barile 10.4 5.5 0
+oggetto barile 31.5 18.5 0
+oggetto munizioni 17.5 13.5 0
+oggetto munizioni 12.5 13.5 0.5
+oggetto munizioni 27.5 7.5 0
+oggetto munizioni 7.5 4.5 1.25
+oggetto munizioni 31.5 11.5 0
+oggetto medicina 25.5 3.5 0
+oggetto medicina 8.5 16.4 0
+oggetto medicina 28.5 4.5 0
+oggetto vapore 14.4 14.6 0
+oggetto vapore 24.4 11.4 0
+
+; casse: da cassa1 a cassa3 secondo quanto vale il pezzo peggiore; aperta, se ne sceglie uno solo
+oggetto cassa1 6.4 8.5 0 0
+oggetto cassa2 32.5 14.6 0 180
+oggetto cassa1 14.4 18.5 0 0
+; arredi classici: oggetto <nome> x y z [gradi]. Quelli appesi stanno a quota soffitto meno 1.21
+oggetto armatura 13.5 16.45 0 270
+oggetto armatura 18.5 16.45 0 270
+oggetto stendardo 11.9 16.6 0
+oggetto stendardo 20.1 16.6 0
+oggetto lampadario 16 15.2 1.79
+oggetto tavola 22.6 15.4 0 90
+oggetto botte 25.5 9.4 0
+oggetto botte 24.7 10.0 0
+oggetto fusto 25.45 14.4 0
+oggetto gabbia_ossa 24.5 12.6 1.79 200
+oggetto resti 11.6 9.6 0 40
+oggetto giara 14.35 21.5 0
+oggetto alberello 17.6 21.6 0
+oggetto branda 31.4 8.3 0 90
+oggetto stufa 27.5 8.5 0 0
+oggetto tavolo 30.6 5.4 0
+oggetto calice 30.6 5.3 0.47
+oggetto stendardo 31.6 4.4 0
+oggetto lavabo 31.6 6.6 0 180
+oggetto scrigno 27.5 4.5 0 90
+oggetto pozzo 28.5 15.5 0
+oggetto botte 32.45 11.5 0
+oggetto alberello 27.5 10.5 0
+oggetto ossa 32.3 16.6 0 180
+oggetto scheletro 27.6 17.6 0 30
+oggetto macerie 30.7 17.6 0 200
+
+; guardia x y z gradi  poi le tappe della ronda; nemico <tipo> e rinforzo_di <tipo> per gli altri; il seme sceglie quali posti sono occupati
+guardia 11.5 11.5 0 90 11.5 11.5 0 8.5 7.5 0 13.5 7.5 0
+nemico ss 20.5 11.5 0 270 20.5 11.5 0 23.5 9.5 0 20.5 5.5 0
+guardia 17.5 14.5 0 180 17.5 14.5 0 10.5 15.5 0
+nemico ufficiale 9.5 4.5 1.25 90 9.5 4.5 1.25 7.5 9.5 1.25
+guardia 24.5 13.5 0 180 24.5 13.5 0 28.5 12.5 0 28.5 11.5 0
+nemico ufficiale 29.5 7.5 0 180
+nemico ss 13.5 9.5 0 0 13.5 9.5 0 17.5 8.5 0 19.5 8.5 0
+nemico mutante 31.5 13.5 0 180 31.5 13.5 0 29.5 18.5 0
+guardia 23.5 19.5 0 180 23.5 19.5 0 28.5 19.5 0
+guardia 19.5 4.5 0 180 19.5 4.5 0 24.5 5.5 0
+rinforzo_di ss 3.5 9.5 0 0
+rinforzo_di mutante 31.5 19.5 0 270
+rinforzo 22.5 20.5 0 180
+rinforzo 16.5 21.5 0 270
+
+; vista <nome> x y z gradi alzo [spenta]: punti di ripresa del banco di prova
+vista partenza 16.0 21.6 0 270 0
+vista sala 16.0 15.6 0 270 0.04
+vista ballatoio 7.0 6.0 1.25 40 -0.16
+vista lucernario 8.7 11.6 0 322 -0.03
+vista cortile 28.2 19.0 0 292 0.05
+vista controllo 28.4 7.4 0 215 -0.02
+vista scale 9.6 15.8 0 215 0.06
+vista montacarichi 8.5 10.2 0 172 -0.02
+vista spenta 16.0 15.6 0 270 0.04 spenta
+vista est 14.4 11.0 0 20 0.0
+vista leva 10.2 4.0 1.25 0 -0.05
+vista spenta_est 25.2 12.6 0 200 0.02 spenta
+vista arco 15.8 12.6 0 88 0.0
+vista alloggio 28.0 6.2 0 22 -0.10
+vista pozzo 31.6 12.4 0 128 -0.10
+vista botti 21.4 11.6 0 338 0.03
+
+pianta
+##################################
+##################################
+#######T#V#nT######TV#n#V#########
+######gggggggLMMMMM.......###Qn###
+#####VggiiiiiMMFFMM.......#xkkkk##
+######gh.......~~.....P...fkkkkk##
+#####ngh.P...x.~~.X.......fkkkkkV#
+###N##gh..ww...~~.x..ww.X.fkkkkk##
+##lll#gh.wbbb..==...bbb.x.#kkkkk##
+#ElllGgh.wbbbw.~~..wbbbw..###d####
+##lllGgh..bbbw.~~.xwbbb...#jjjjjj#
+######gh...ww..~~...ww....#yyyyyy#
+######55.......~~.........dyyyyyx#
+#####T44.P.Xx......Xx.P...dyyyyyy#
+######33...x.......x......#yyyXyy#
+#####S22................Xx#yyyxyy#
+######11.................X#yyyyyy#
+##############aaaa#########yxyyyy#
+##############cccc####N####yyyyyy#
+#############Tccccqqqqqqqqqyyyyyy#
+#############Sccccqqqqqqqqqyyyyyy#
+##############ccccN#####T#########
+##############cccc################
+##################################
+fine

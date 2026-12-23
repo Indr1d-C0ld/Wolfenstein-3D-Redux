@@ -9,6 +9,10 @@
 !/005-generatore/
 !/mod/
 !/strumenti/
+!/engine/
+!/data/
+/engine/build/
+/data/locale/
 /mod/pk3/
 /strumenti/*.html
 /004-vga/risultati/

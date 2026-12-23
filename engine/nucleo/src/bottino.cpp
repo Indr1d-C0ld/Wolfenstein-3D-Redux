@@ -1,0 +1,281 @@
+// Ciò che si trova, si raccoglie, si sceglie e si lascia: dotazione dei nemici, casse, tasche.
+#include <algorithm>
+#include <cmath>
+
+#include "nucleo/mondo.hpp"
+
+namespace officina {
+
+namespace {
+constexpr float PI = 3.14159265358979f;
+constexpr int CASSETTE = 3;                                 // oltre queste le cure restano a terra: le tasche servono anche ad altro
+float norma(float x, float y) { return std::sqrt(x * x + y * y); }
+float giro(float a) {
+    while (a > PI) a -= 2 * PI;
+    while (a < -PI) a += 2 * PI;
+    return a;
+}
+Suono tono(Rarita r) { return static_cast<Suono>(static_cast<int>(Suono::raro0) + static_cast<int>(r)); }
+}  // namespace
+
+int Guardia::chiave() const {
+    int v = 0;
+    for (const std::string& q : addosso) v |= q == "chiave_oro" ? 1 : q == "chiave_argento" ? 2 : 0;
+    return v;
+}
+
+std::vector<std::string> inventario(Tipo t, int zona, Caso& c) {
+    std::vector<std::string> v;
+    auto forse = [&](const char* che, float quanto) { if (c.uno() < quanto) v.emplace_back(che); };
+    const float piu = 0.03f * static_cast<float>(std::clamp(zona, 0, 4));
+    switch (t) {
+        case Tipo::guardia: v = {"serbatoio"}, forse("pasto", 0.22f); break;
+        case Tipo::ss: v = {"serbatoio", "serbatoio"}, forse("modulo", 0.10f + piu), forse("granata", 0.22f + 2 * piu); break;
+        case Tipo::ufficiale: v = {"serbatoio", "medaglia"}, forse("modulo", 0.12f + piu), forse("granata", 0.10f + piu); break;
+        case Tipo::mutante: v = {"cartucce"}, forse("siero", 0.40f); break;
+        default: break;
+    }
+    return v;
+}
+
+Cosa Mondo::crea(const std::string& tipo, const Punto& p, float ang) {
+    Cosa c{Cosa::arredo, p, true, 0, -1, tipo, 0, ang};
+    if (tipo == "lampada") { c.tipo = Cosa::lampada; return c; }
+    if (tipo == "fiamma") { c.tipo = Cosa::fiamma; return c; }
+    if (tipo == "vapore") { c.tipo = Cosa::vapore; return c; }
+    if (tipo == "tubo") { c.tipo = Cosa::tubo; return c; }
+    if (tipo == "barile") { c.tipo = Cosa::barile, c.raggio = 0.24f; return c; }
+    // ciò che si raccoglie; i punti dei tesori sono quelli del 1992
+    struct Voce { const char* nome; Cosa::Tipo tipo; int quanto; const char* immagine; };
+    static constexpr Voce VOCI[] = {
+        {"munizioni", Cosa::munizioni, SERBATOIO, "caricatore"}, {"caricatore", Cosa::munizioni, SERBATOIO, "caricatore"}, {"serbatoio", Cosa::munizioni, 6, "caricatore"}, {"cartucce", Cosa::munizioni, 10, "cartucce"},
+        {"medicina", Cosa::medicina, 30, "cura"}, {"cura", Cosa::medicina, 30, "cura"}, {"pasto", Cosa::medicina, 10, "pasto"}, {"vita", Cosa::vita, 48, "vita"}, {"siero", Cosa::siero, 1, "siero"},
+        {"chiave_oro", Cosa::chiave, 1, "chiave_oro"}, {"chiave_argento", Cosa::chiave, 2, "chiave_arg"}, {"mappa", Cosa::mappa, 1, "mappa"}, {"modulo", Cosa::modulo, 1, "modulo"}, {"granata", Cosa::granata, 1, "granata"},
+        {"medaglia", Cosa::tesoro, 250, "medaglia"}, {"croce", Cosa::tesoro, 100, "croce"}, {"calice", Cosa::tesoro, 500, "calice"}, {"scrigno", Cosa::tesoro, 1000, "scrigno"}, {"corona", Cosa::tesoro, 5000, "corona"},
+        {"pistola", Cosa::arma, 1, "pistola"}, {"mitra", Cosa::arma, 2, "mitra"}, {"fucile", Cosa::arma, 3, "fucile"}, {"rotante", Cosa::arma, 4, "rotante"},
+        {"cassa1", Cosa::cassa, 1, "cassa"}, {"cassa2", Cosa::cassa, 2, "cassa"}, {"cassa3", Cosa::cassa, 3, "cassa"}};
+    const auto q = std::find_if(std::begin(VOCI), std::end(VOCI), [&tipo](const Voce& k) { return tipo == k.nome; });
+    c.raggio = ingombro(tipo);
+    if (q == std::end(VOCI)) return c;
+    c.tipo = q->tipo, c.quanto = q->quanto, c.nome = q->immagine;
+    if (tipo == "cartucce") c.calibro = Calibro::lungo;
+    if (c.tipo == Cosa::arma) c.pezzo = forgia(static_cast<Modello>(c.quanto), sorteggia(Rarita::comune, 0, false, fortuna_), fortuna_);
+    if (c.tipo == Cosa::modulo) c.quale = static_cast<Modulo>(1 + fortuna_.fino(static_cast<int>(Modulo::QUANTI) - 1));
+    return c;
+}
+
+// Posa una cosa vicino a un punto senza mandarla dentro un muro o giù da un ballatoio
+void Mondo::lascia(Cosa c, const Punto& p, float ang, float quanto) {
+    c.p = p, c.presente = true;
+    auto posa = [&](float v, float d) {
+        const Punto q{p.x + std::cos(v) * d, p.y + std::sin(v) * d, p.z};
+        const int x = static_cast<int>(q.x), y = static_cast<int>(q.y);
+        if (!m_.dentro(x, y) || m_.at(x, y).muro || m_.at(x, y).chiusa() || !libero({q.x, q.y, p.z}, 0.10f, 0.3f, 0.2f)) return false;
+        const float z = m_.appoggio(x, y, p.z, 0.35f);
+        if (std::abs(z - p.z) > 0.4f || !a_portata({q.x, q.y, z}) || !m_.vede({p.x, p.y, p.z + 0.5f}, {q.x, q.y, z + 0.5f})) return false;
+        c.p = {q.x, q.y, z};
+        return true;
+    };
+    bool giu = false;
+    for (float d = quanto; d > 0.05f && !giu; d -= 0.12f) giu = posa(ang, d);
+    // sotto un tavolo o in un angolo stretto nessuno lo prenderebbe più, e poteva essere una chiave: si cerca intorno
+    for (float d = 0.2f; d < 1.8f && !giu; d += 0.15f)
+        for (int k = 0; k < 16 && !giu; ++k) giu = posa(ang + static_cast<float>(k) * PI / 8, d);
+    cose.push_back(std::move(c));
+}
+
+// Quello che un nemico portava cade attorno a lui: prima l'arma, poi il resto a ventaglio
+void Mondo::bottino(Guardia& a) {
+    const auto tutto = static_cast<float>(a.addosso.size() + (a.arma.c_e() ? 1u : 0u));
+    float k = 0;
+    const float inizio = fortuna_.fra(0, 2 * PI);
+    auto giu = [&](Cosa c) { const float v = inizio + 2 * PI * k++ / std::max(1.0f, tutto); lascia(std::move(c), a.p, v, 0.36f + 0.08f * fortuna_.uno()); };
+    if (a.arma.c_e()) {
+        Cosa c = crea("arredo", a.p, fortuna_.fra(0, 2 * PI));
+        c.tipo = Cosa::arma, c.pezzo = a.arma, c.nome = immagine(a.arma.modello), c.raggio = 0;
+        giu(c);
+    }
+    for (const std::string& q : a.addosso) giu(crea(q, a.p, fortuna_.fra(0, 2 * PI)));
+    a.arma = {}, a.addosso.clear();
+}
+
+// Che cosa si può prendere con E: la cassa o il pezzo più vicino al centro dello sguardo
+void Mondo::cerca_vicina() {
+    vicina_ = -1;
+    if (davanti_ != Uso::niente) return;
+    float meglio = 1e6f;
+    for (std::size_t i = 0; i < cose.size(); ++i) {
+        const Cosa& c = cose[i];
+        if (!c.presente || c.aperta || !(c.tipo == Cosa::cassa || c.tipo == Cosa::arma || (c.tipo == Cosa::modulo && c.gruppo >= 0))) continue;
+        const float dx = c.p.x - g.p.x, dy = c.p.y - g.p.y, d = norma(dx, dy), lato = std::abs(giro(std::atan2(dy, dx) - g.ang));
+        if (d > 1.35f || std::abs(c.p.z - g.p.z) > 0.9f || (d > 0.4f && lato > 0.7f)) continue;
+        const float v = (d > 0.4f ? lato : 0.3f) + d * 0.25f;
+        if (v < meglio && m_.vede(g.occhio(), {c.p.x, c.p.y, c.p.z + 0.12f})) meglio = v, vicina_ = static_cast<int>(i);
+    }
+}
+
+void Mondo::prendi(std::size_t i) {
+    Cosa c = cose[i];
+    if (c.tipo == Cosa::modulo) {
+        if (!g.intasca({Tasca::modulo, c.quale})) { suona(Suono::piene, g.p), notizia = "Tasche piene."; return; }
+        suona(Suono::raro1, g.p), notizia = std::string(nome(c.quale)) + " in tasca";
+    } else {
+        const int k = g.posto(c.pezzo);
+        Arma vecchia = g.armi[static_cast<std::size_t>(k)];
+        g.armi[static_cast<std::size_t>(k)] = c.pezzo;
+        // i colpi della vecchia tornano in tasca: a terra resta solo il ferro
+        if (vecchia.c_e()) {
+            g.aggiungi(scheda(vecchia).calibro, vecchia.colpi), vecchia.colpi = 0;
+            Cosa v = crea("arredo", c.p, g.ang + 1.2f);
+            v.tipo = Cosa::arma, v.pezzo = vecchia, v.nome = immagine(vecchia.modello), v.raggio = 0;
+            lascia(v, g.p, g.ang, 0.62f);
+        }
+        // una pistola nuova va nella fondina; una lunga si prova subito
+        if (k > 0 || g.mano == 0) g.mano = g.prossima = k, g.cambio = CAMBIO / 2, g.ricarica = 0, g.giri = 0, g.rinculo = 0, g.attesa = 0;
+        suona(Suono::impugna, g.p), suona(tono(c.pezzo.rarita), g.p);
+        notizia = nome(c.pezzo) + (c.pezzo.rarita == Rarita::unico ? std::string(". ") + storia(c.pezzo) : std::string(", ") + nome(c.pezzo.rarita));
+    }
+    cose[i].presente = false;
+    if (c.gruppo < 0) return;
+    for (Cosa& q : cose)                                    // le altre offerte della stessa cassa se ne vanno
+        if (q.presente && q.gruppo == c.gruppo) q.presente = false, grana({q.p.x, q.p.y, q.p.z + 0.1f}, Grana::polvere, 6, 0.012f);
+}
+
+// Due pezzi diversi fra cui scegliere, più una scorta che non dipende dalla fortuna
+void Mondo::apri_cassa(std::size_t i) {
+    cose[i].aperta = true, ++casse_aperte;
+    const Cosa q = cose[i];
+    suona(Suono::cassa, q.p), rumore(q.p, 5.0f);
+    notizia = "Due pezzi: se ne prende uno solo.";
+    const auto minima = static_cast<Rarita>(q.quanto);
+    const int gruppo = casse_aperte;
+    Rarita alta = Rarita::comune;
+    Modello primo = Modello::niente;
+    std::vector<Cosa> offerta;
+    auto metti_arma = [&] {
+        const Rarita r = sorteggia(minima, g.sfortuna, g.uniche == 0, fortuna_);
+        Modello m = primo;
+        while (m == primo || m == Modello::niente) {        // la pistola esce più di rado: ce l'hanno già tutti
+            const int v = fortuna_.fino(10);
+            m = v < 2 ? Modello::pistola : v < 5 ? Modello::mitra : v < 8 ? Modello::fucile : Modello::rotante;
+        }
+        primo = m;
+        Cosa c = crea("arredo", q.p, q.ang);
+        c.tipo = Cosa::arma, c.pezzo = forgia(m, r, fortuna_), c.nome = immagine(m), c.raggio = 0;
+        if (r == Rarita::unico) g.uniche = static_cast<std::uint8_t>(g.uniche | 1 << static_cast<int>(m));
+        alta = std::max(alta, r), offerta.push_back(c);
+    };
+    metti_arma();
+    if (q.quanto < 3 && fortuna_.uno() < 0.6f) {            // un pezzo da montare su ciò che si ha già
+        Cosa c = crea("modulo", q.p, q.ang);
+        for (int prove = 0; prove < 20 && !adatto(g.arma().modello, c.quale); ++prove) c.quale = static_cast<Modulo>(1 + fortuna_.fino(static_cast<int>(Modulo::QUANTI) - 1));
+        offerta.push_back(c);
+    } else {
+        metti_arma();
+    }
+    g.sfortuna = alta >= Rarita::scelto ? 0 : g.sfortuna + 1;
+    const float cs = std::cos(q.ang), sn = std::sin(q.ang);
+    for (std::size_t k = 0; k < offerta.size(); ++k) {      // affiancati sul bordo della cassa
+        const float l = k ? 0.27f : -0.27f;
+        Cosa& c = offerta[k];
+        c.gruppo = gruppo, c.p = {q.p.x - sn * l + cs * 0.12f, q.p.y + cs * l + sn * 0.12f, q.p.z + 0.36f};
+        cose.push_back(c);
+    }
+    suona(tono(alta), q.p);
+    g.aggiungi(Calibro::corto, 16), g.aggiungi(Calibro::lungo, 5 * q.quanto);
+}
+
+bool Mondo::usa_tasca(int k) {
+    if (k < 0 || k >= static_cast<int>(g.tasche.size())) return false;
+    Tasca& t = g.tasche[static_cast<std::size_t>(k)];
+    switch (t.tipo) {
+        case Tasca::cura:
+            if (g.salute >= 100) return false;
+            g.salute = std::min(100, g.salute + 40), t = {}, suona(Suono::raccogli, g.p);
+            return true;
+        case Tasca::siero: g.siero = SIERO, g.salute = std::min(100, g.salute + 10), t = {}, suona(Suono::siero, g.p), notizia = "Siero: veloce e saldo per dodici secondi, poi si paga."; return true;
+        case Tasca::modulo: {
+            Arma& a = g.arma();
+            const Montaggio r = monta(a, t.quale);
+            if (!r.fatto) { suona(Suono::chiusa, g.p, 0.6f); return false; }
+            t = r.tolto == Modulo::niente ? Tasca{} : Tasca{Tasca::modulo, r.tolto};
+            const Scheda s = scheda(a);
+            if (a.colpi > s.caricatore) g.aggiungi(s.calibro, a.colpi - s.caricatore), a.colpi = s.caricatore;
+            suona(Suono::monta, g.p), notizia = std::string(nome(a.moduli[1] != Modulo::niente ? a.moduli[1] : a.moduli[0])) + " montato su " + nome(a) + (r.tolto == Modulo::niente ? "" : std::string(". Torna in tasca: ") + nome(r.tolto));
+            return true;
+        }
+        default: return false;
+    }
+}
+void Mondo::lascia_tasca(int k) {
+    if (k < 0 || k >= static_cast<int>(g.tasche.size())) return;
+    Tasca& t = g.tasche[static_cast<std::size_t>(k)];
+    if (t.tipo == Tasca::vuota) return;
+    Cosa c = crea(t.tipo == Tasca::cura ? "cura" : t.tipo == Tasca::siero ? "siero" : "modulo", g.p, g.ang);
+    if (t.tipo == Tasca::modulo) c.quale = t.quale;
+    t = {}, lascia(c, g.p, g.ang, 0.85f), suona(Suono::scatto, g.p);
+}
+// La pistola non si lascia mai: è quella che tiene la promessa delle munizioni
+void Mondo::lascia_arma(int k) {
+    if (k < 1 || k > 2 || !g.armi[static_cast<std::size_t>(k)].c_e()) return;
+    Arma& a = g.armi[static_cast<std::size_t>(k)];
+    g.aggiungi(scheda(a).calibro, a.colpi), a.colpi = 0;
+    Cosa c = crea("arredo", g.p, g.ang + 1.2f);
+    c.tipo = Cosa::arma, c.pezzo = a, c.nome = immagine(a.modello), c.raggio = 0;
+    a = {}, lascia(c, g.p, g.ang, 0.85f), suona(Suono::scatto, g.p);
+    if (g.mano == k || g.prossima == k) g.mano = g.prossima = g.armi[static_cast<std::size_t>(3 - k)].c_e() ? 3 - k : 0, g.ricarica = 0, g.giri = 0, g.rinculo = 0, g.cambio = CAMBIO / 2;
+}
+
+// Ciò che non chiede una scelta si prende camminandoci sopra
+void Mondo::raccogli() {
+    for (Cosa& c : cose) {
+        if (!c.presente || c.gruppo >= 0 || c.tipo == Cosa::cassa || c.tipo == Cosa::barile || c.tipo == Cosa::arredo || c.tipo == Cosa::lampada || c.tipo == Cosa::fiamma || c.tipo == Cosa::vapore || c.tipo == Cosa::tubo) continue;
+        // ciò che sta su un tavolo si prende allungando la mano
+        const float sopra = c.p.z - g.p.z;
+        if (norma(c.p.x - g.p.x, c.p.y - g.p.y) > (sopra > 0.2f || c.tipo == Cosa::chiave ? 0.95f : 0.5f) || std::abs(sopra) > 0.6f) continue;
+        Suono s = Suono::raccogli;
+        switch (c.tipo) {
+            case Cosa::munizioni:
+                if (g.aggiungi(c.calibro, c.quanto) == 0) continue;
+                break;
+            case Cosa::arma: {
+                // i colpi si prendono sempre; il ferro resta, a meno che sia un doppione comune di ciò che si ha
+                const int presi = g.aggiungi(scheda(c.pezzo).calibro, c.pezzo.colpi);
+                const Arma* mia = g.gemella(c.pezzo.modello);
+                const bool doppione = c.pezzo.rarita == Rarita::comune && mia && pregio(*mia) >= pregio(c.pezzo);
+                c.pezzo.colpi -= presi;
+                if (!presi && !(doppione && c.pezzo.colpi == 0)) continue;
+                if (doppione && c.pezzo.colpi == 0) c.presente = false;
+                suona(Suono::raccogli, g.p);
+                continue;
+            }
+            case Cosa::medicina: {
+                const auto cassette = std::count_if(g.tasche.begin(), g.tasche.end(), [](const Tasca& t) { return t.tipo == Tasca::cura; });
+                if (g.salute + c.quanto > 100 && c.quanto >= 30 && cassette < CASSETTE && g.intasca({Tasca::cura, Modulo::niente})) { notizia = "Cassetta di cura in tasca"; break; }
+                if (g.salute >= 100) continue;
+                g.salute = std::min(100, g.salute + c.quanto);
+                break;
+            }
+            case Cosa::siero:
+                if (!g.intasca({Tasca::siero, Modulo::niente})) continue;
+                notizia = "Siero in tasca";
+                break;
+            case Cosa::modulo:
+                if (!g.intasca({Tasca::modulo, c.quale})) continue;
+                s = Suono::raro1, notizia = std::string(nome(c.quale)) + " in tasca";
+                break;
+            case Cosa::granata:
+                if (g.granate >= Corredo::GRANATE_MASSIME) continue;
+                ++g.granate, notizia = "Granata: " + std::to_string(g.granate) + " su " + std::to_string(Corredo::GRANATE_MASSIME);
+                break;
+            case Cosa::mappa: pianta_trovata = true, s = Suono::raro2, notizia = "Mappa della zona: la pianta è completa, segreti esclusi."; break;
+            case Cosa::chiave: g.chiavi |= c.quanto, s = Suono::chiave; break;
+            case Cosa::tesoro: ++g.tesori, g.punti += c.quanto, g.monete += c.quanto, s = Suono::tesoro; break;
+            default: g.salute = 100, g.aggiungi(Calibro::corto, c.quanto), g.aggiungi(Calibro::lungo, c.quanto / 3), s = Suono::tesoro; break;
+        }
+        c.presente = false;
+        suona(s, g.p);
+    }
+}
+
+}  // namespace officina

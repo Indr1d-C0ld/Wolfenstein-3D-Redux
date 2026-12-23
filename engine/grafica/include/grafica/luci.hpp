@@ -1,0 +1,31 @@
+#pragma once
+// La luce cotta all'avvio: per ogni faccia visibile una mappa 32 x 32, con ombre vere e un rimbalzo.
+// Due versioni, corrente accesa e spenta, si scambiano al volo quando si tocca il quadro.
+#include <cstdint>
+#include <vector>
+
+#include "grafica/squadra.hpp"
+#include "nucleo/mappa.hpp"
+
+namespace officina {
+
+struct Lume { std::uint8_t livello = 0, tremolo = 0, tinta = 0, riposo = 0; };
+
+class Luci {
+public:
+    static constexpr int STRATI = 5, LATO = 32;             // strati di parete da quota -1 a 4
+    void cuoci(const Mappa& m, Squadra& s);
+
+    // facce 0-3 pareti (strato = quota + 1), 4 pavimento e 5 soffitto (strato 1 = soletta)
+    int blocco(int cella, int faccia, int strato) const { return indice_[static_cast<std::size_t>((cella * 6 + faccia) * STRATI + strato)]; }
+    const Lume* mappa(int blocco, bool corrente) const { return (corrente ? accese_ : spente_).data() + static_cast<std::size_t>(blocco) * LATO * LATO; }
+    Lume volume(const Punto& p, bool corrente) const;
+    std::size_t blocchi() const { return accese_.size() / (LATO * LATO); }
+
+private:
+    int w_ = 0, h_ = 0;
+    std::vector<int> indice_;
+    std::vector<Lume> accese_, spente_, vol_accese_, vol_spente_;
+};
+
+}  // namespace officina

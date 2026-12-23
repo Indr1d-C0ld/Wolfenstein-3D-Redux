@@ -33,6 +33,140 @@ Ogni pianta occupa **64 × 64 celle**. Il generatore separa geometria, incontri 
 
 [Formato, parametri e limiti del generatore](005-generatore/README.md) · [Laboratorio VGA](004-vga/README.md)
 
+## Il nuovo motore: livelli procedurali, Fonderia e Quartieri
+
+![La Fonderia nel nuovo motore, 960 × 540 a 256 colori](docs/images/043-fonderia.png)
+
+Officina sta passando da ECWolf a un motore proprio in **C++20 e SDL3**, a **960 × 540** e **256 colori**. Dal titolo si sceglie un livello generato da un seme oppure una delle due mappe scritte a mano. La 041 resta giocabile com’è, come termine di paragone.
+
+- **Architettura.** Pavimenti e soffitti ad altezze diverse, passerelle con grate trasparenti, volte a botte, colonne tonde, cortile sotto la pioggia, pozzanghere che riflettono.
+- **Luce.** Lampade colorate con rimbalzi e ombre, calcolate all’avvio. Il quadro elettrico spegne la stanza: chi resta al buio si vede meno.
+- **Quattro armi.** P38, MP40, K98 e una rotante, modellate per il gioco e puntate in avanti, con ricariche da 18 a 24 quadri: esce il caricatore vuoto, entra quello pieno, si tira la manetta.
+- **Bottino.** Cinque livelli di rarità, pezzi da montare, sei tasche e una bottega fra un livello e l’altro.
+- **Combattimento.** Colpi alla testa, al braccio e alla gamba, ricarica attiva, granate, coltello, corpi da nascondere.
+- **Nemici.** Ronda, sospetto, ricerca, riparo e tiro. L’ufficiale divide i compiti fra i suoi, il cane segue l’odore. Ogni gesto è disegnato da tutti i lati: si vede a chi stanno sparando.
+
+~~~sh
+bash engine/costruisci.sh          # CMake, Ninja, un compilatore C++20 e SDL3 3.2 o successiva
+engine/build/officina data
+engine/build/prove                 # regole, generatore, partite simulate, controllo dei 256 colori
+engine/build/officina-banco data tempi 8
+~~~
+
+Comandi: WASD e mouse, clic per sparare, `1` `2` `3` o rotella per cambiare arma, `R` ricarica, `E` usa e prende, `V` o tasto destro coltello, `G` o tasto centrale granata, `X` trascina un corpo, `H` cura, `I` inventario, `Spazio` salta, `Ctrl` si abbassa, `Maiusc` cammina, `TAB` pianta, `F2` cambia aspetto, `F3` misure, `F11` schermo intero, `F12` istantanea.
+
+### Livelli da un seme
+
+![Quattro sale di livelli generati con le sole risorse del repository](docs/images/046-livelli.png)
+
+Lo stesso seme dà sempre lo stesso livello. Si sceglie la grandezza (piccolo, medio, grande) e il quartiere: **Castello**, **Bunker** o **Officine**, ciascuno con materiali, sale frequenti e palette propri.
+
+- **Missione.** Da due a quattro serrature per livello: chiave d’oro, chiave d’argento, saracinesca con leva, magnete con quadro elettrico. Nessuna si può aggirare. Anelli, scorciatoie e passaggi segreti evitano il percorso obbligato.
+- **Sale con un mestiere.** Sedici tipi, dal refettorio alla cripta, con volte, colonne, fosse, ballatoi e cortili. Gli arredi formano gruppi: la tavola sotto il lampadario, la branda nella cella.
+- **Mai deserti.** Un collaudo indipendente rilegge ogni livello e scarta quelli con sale spoglie, tratti vuoti, vicoli ciechi senza premio, sale al buio o poche munizioni.
+- **Pianta e riepilogo.** `TAB` mostra ciò che hai visto, con le porte colorate per serratura. All’uscita leggi le percentuali di nemici, segreti e tesori.
+
+![Pianta del seme 77, quartiere Bunker](docs/images/046-pianta.png)
+
+| Verifica | Risultato |
+|---|---|
+| 1.420 semi collaudati (300 piccoli, 1.000 medi, 120 grandi) | tutti validi, in media 1,3–1,4 tentativi |
+| Livello medio | 39 sale e corridoi, 468 oggetti di 46 tipi, 42 nemici, 4 casse |
+| 704 partite di un giocatore simulato | 583 vinte, 121 perse, nessuna bloccata |
+
+Il giocatore simulato serve a trovare i blocchi. Ritmo e difficoltà richiedono ancora partite manuali.
+
+~~~sh
+engine/build/officina data --genera 77 --grandezza 2 --quartiere bunker
+engine/build/officina-genera scrivi 77 livello.map 2        # seme, file, grandezza da 1 a 3
+engine/build/officina-genera lotto 1 100 2                  # collauda cento semi
+engine/build/officina-genera gioca 1 20 2                   # fa giocare venti livelli
+engine/build/officina-genera gioca 1 20 2 -1 1              # gli stessi in silenzio; 2 per l’assalto
+python3 strumenti/pianta046.py livello.map pianta.png 14    # disegna la pianta, serve Pillow
+~~~
+
+### Il bottino
+
+![Una cassa aperta offre due pezzi: la targhetta confronta quello che guardi con l’arma che porti](docs/images/047-cassa.png)
+
+Porti una pistola, due armi lunghe e sei tasche. Trovare qualcosa vuol dire scegliere.
+
+| Livello | Colore | Frequenza di base | Che cosa cambia |
+|---|---|---:|---|
+| Comune | grigio osso | 60% | arma semplice |
+| Da campo | verde | 24% | un pezzo montato |
+| Scelto | azzurro | 11% | due pezzi |
+| Cimelio | oro | 4% | due pezzi e un tratto |
+| Unico | rosso | 1% | nome, storia e due tratti; una sola per spedizione |
+
+- **Casse.** Ognuna offre due pezzi e ne dà uno solo. Quelle dietro una serratura o un segreto partono da un livello più alto. Se non esce niente di Scelto, la cassa seguente ha più probabilità.
+- **Sei pezzi da montare.** Caricatore lungo, calcio, mirino, silenziatore, canna pesante, molla tarata. Si spostano sull’arma in mano dall’inventario.
+- **Chi porta, mostra.** La chiave pende alla cintura dell’ufficiale. Cadono arma, caricatori, sieri, medaglie e la mappa della zona.
+- **Tesori.** Valgono moneta. All’uscita una bottega vende armi, pezzi, munizioni e cure, e ritira l’arma che lasci.
+- **Mai a secco.** Le munizioni necessarie non dipendono dalla rarità e si riparte sempre con almeno 72 colpi corti.
+
+| Quattro armi | Inventario |
+|---|---|
+| ![P38, MP40, K98 e rotante in prima persona](docs/images/047-armi.png) | ![Inventario con tre armi e sei tasche](docs/images/047-inventario.png) |
+| **La chiave si vede addosso** | **La bottega** |
+| ![Una guardia con la chiave d’oro alla cintura](docs/images/047-chiave.png) | ![Bottega fra un livello e l’altro](docs/images/047-bottega.png) |
+
+### Il combattimento
+
+![Un pastore tedesco salta addosso mentre una guardia prende la mira](docs/images/048-cane.png)
+
+L’arma che porti decide come si gioca. Con la P38 silenziata si passa al buio, alle spalle, un nemico per volta. Con la rotante si tiene giù la testa a una squadra intera.
+
+| Arma | A che cosa serve | Che cosa costa |
+|---|---|---|
+| P38 | precisa, si può silenziare | un colpo per volta |
+| MP40 | controlla una stanza, rapida da ricaricare | poco danno, colpi che si disperdono |
+| K98 | lunga distanza, passa il legno delle casse | cinque colpi, ricarica lenta |
+| Rotante | inchioda chi sta al riparo | rallenta, prende giri prima di sparare, ricarica lunghissima |
+| Coltello | elimina in silenzio alle spalle | di fronte serve a poco |
+
+- **Colpi che contano.** Alla testa il danno è da due a tre volte più alto. Al braccio la mira peggiora e poi l’arma finisce a terra. Alla gamba si zoppica.
+- **Fuoco di copertura.** I colpi vicini fanno abbassare guardie, SS e ufficiali. Il mutante non ci fa caso.
+- **Ricarica attiva.** Premi `R` una seconda volta nel tratto dorato della barra e la ricarica si chiude subito. Se sbagli, si inceppa.
+- **Granate.** Al massimo tre. Chi le vede scappa dal riparo. Le tirano anche i nemici, e un riquadro mostra da che parte sono cadute.
+- **Silenzio.** Un colpo alla testa o una lama alle spalle non lasciano il tempo di gridare. Un corpo alla luce si nota da dieci celle, al buio solo da vicino: si può trascinare.
+- **Squadra.** Con un ufficiale vivo uno copre e uno aggira. Caduto lui, per qualche secondo nessuno sa che cosa fare.
+- **Cane.** Fiuta, corre e morde, ma non apre le porte.
+
+| Coltello | Granata | Ricarica attiva |
+|---|---|---|
+| ![Coltello alle spalle di una guardia](docs/images/048-coltello.png) | ![Granata a manico lanciata contro due nemici](docs/images/048-granata.png) | ![Barra della ricarica attiva e avviso di granata vicina](docs/images/048-ricarica.png) |
+
+Il giocatore simulato affronta gli stessi livelli in due modi. Medie delle partite vinte, 80 livelli medi per stile:
+
+| | In silenzio, P38 | All’assalto, rotante |
+|---|---:|---:|
+| Vinte | 70 su 80 | 61 su 80 |
+| Allarmi | 7,8 | 14,9 |
+| Eliminazioni silenziose | 1,8 | 0 |
+| Colpi sparati | 67 | 180 |
+| Nemici disarmati | 1,4 | 5,9 |
+
+### Mappe scritte a mano e risorse
+
+**Fonderia e Quartieri.** La Fonderia è una sola stanza: si attraversa la sala, si tira la leva sul ballatoio e si esce dal montacarichi. `engine/build/officina data --mappa quartieri` apre i Quartieri: refettorio a volta, studio, celle, laboratorio, cucina e gallerie ad anello. Ogni mappa ha la propria palette da 256 colori, ricavata dalle superfici che usa.
+
+![I Quartieri con le sole risorse del repository](docs/images/044-quartieri.png)
+
+**Arredi, tesori, bottino e cane.** Cinquantadue oggetti e un pastore tedesco animato, dalla tavola apparecchiata alla corona, dalla cassa d’armi alla medaglia, sono modelli originali scritti in `strumenti/oggetti044.cpp` e resi come sprite a tinte piene. Quelli non simmetrici hanno **16 angolazioni**.
+
+**Nemici.** Guardia, SS, ufficiale, mutante e cane hanno vita, passo, modi e aspetto diversi. I quattro soldati sono modelli originali scritti in `strumenti/soldati049.cpp`: uno scheletro si mette in posa e si riprende da **8 o 16 angoli**, 1.848 immagini in tutto. Chi spara di lato si vede di lato, chi volta le spalle le volta anche mentre mira. Chi è ferito alla gamba zoppica, chi è ferito al braccio tira con una mano sola, chi è colpito da dietro cade in avanti.
+
+![Quattro nemici sparano in direzioni diverse e nessuno guarda in camera](docs/images/049-scontro.png)
+
+| Lo stesso sparo da otto angoli | Sedici gesti della guardia |
+|---|---|
+| ![Guardia, SS, ufficiale e mutante che sparano, visti da otto angoli](docs/images/049-angoli.png) | ![Passo, corsa, mira, tiro con una mano, ricarica, lancio, zoppia, dolore e caduta](docs/images/049-gesti.png) |
+
+`python3 strumenti/serie042.py soldati` li rende di nuovo: circa 23 minuti di processore, divisi fra i core. `python3 strumenti/soldati049.py foglio prova.png guardia mira fuoco0` disegna solo le pose indicate.
+
+**I nemici del 1992.** Chi possiede Wolfenstein 3D può ottenere la guardia originale ridisegnata a definizione quadrupla: `python3 strumenti/serie042.py classica` legge i fotogrammi dal proprio `VSWAP.WL6`, in `pre_assets/Wolf3D/WOLF3D/WOLF3D/`, e scrive il risultato in `data/locale/`, che resta fuori dal repository. Servono Python con NumPy, SciPy e Pillow, e la palette del gioco in `.re/run/lab/gamepal.dac`. Allo stesso modo `cast` ridisegna SS, ufficiale, mutante e cane, e `pareti` prepara i muri classici restaurati; anche questi restano in `data/locale/`. Nel 1992 mira, sparo, dolore e caduta esistevano solo di fronte: dagli altri lati, e per i gesti nuovi, il gioco usa i modelli del repository.
+
 ## La spedizione
 
 1. **Scegli l’equipaggiamento.** Inizia in esplorazione per imparare la mappa oppure attiva il combattimento. Il seme 42 è il riferimento delle prove.
