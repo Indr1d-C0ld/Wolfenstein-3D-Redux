@@ -9,6 +9,9 @@ COME SI AVVIA
   Non si installa niente. Il programma non è firmato: se Windows avvisa che non lo
   riconosce, scegli "Ulteriori informazioni" e poi "Esegui comunque".
 
+PER COMINCIARE
+  In cima al menu c'è "La prima notte": diciotto lezioni brevi, facoltative.
+
 CHE COSA SERVE
   Windows 10 (versione 1903 o successiva) o Windows 11 a 64 bit. Processore dal 2009
   in poi, meglio con quattro nuclei. I testi del gioco sono in italiano.
@@ -29,7 +32,8 @@ DOVE SALVA
 
 A CHE PUNTO È
   Finora l'hanno giocata solo le prove automatiche e un giocatore simulato, e su Windows
-  solo sotto Wine. Se qualcosa non va, o se è troppo facile o difficile:
+  solo sotto Wine. Se qualcosa non va, o se è troppo facile o difficile,
+  scrivilo qui: "Copia il riepilogo", a notte finita, prepara un testo da incollare.
   https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/issues
 
 LICENZA
