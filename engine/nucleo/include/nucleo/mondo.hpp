@@ -32,7 +32,8 @@ enum class Suono : std::uint8_t {
     morte_nemico, dolore, morte, raccogli, leva, quadro, saracinesca, scoppio, bossolo, fuoco_vivo, scatto, vittoria, porta, porta_chiude, chiusa, chiave, tesoro, segreto, sparo_pistola, sparo_fucile, sparo_rotante, smorzato, otturatore, impugna, cassa, monta, siero, piene, raro0, raro1, raro2, raro3, raro4,
     coltello, lama, lancio, rimbalzo, abbaio, ringhio, morso, guaito, ordine, grido, perfetta, inceppata, sfiora, trascina, giri, fiala, schianto, sveglia,
     colpo_legno, vetro, coccio, spruzzo, crollo, sfrigola, sfiato,
-    incarico, mancato, innesco, scasso, morse, motore, gorgoglio, bussa, QUANTI
+    incarico, mancato, innesco, scasso, morse, motore, gorgoglio, bussa,
+    sparo_doppietta, corda, sparo_razzo, getto, pianta, incendio, abbaglio, QUANTI
 };
 const char* nome(Suono s);
 struct Evento { Suono suono; Punto p; float forza = 1; };
@@ -45,7 +46,7 @@ struct Segno {
     Materia che = Materia::pietra; float giro = 0, forza = 1;
 };
 
-enum class Grana : std::uint8_t { scintilla, polvere, sangue, bossolo, brace, pioggia, fumo, veleno, scheggia, goccia };
+enum class Grana : std::uint8_t { scintilla, polvere, sangue, bossolo, brace, pioggia, fumo, veleno, scheggia, goccia, vampa };
 struct Particella { Punto p, v; Grana tipo; std::int16_t vita, durata; Materia che = Materia::pietra; std::uint8_t forma = 0; };
 
 // Dove arriva un colpo: testa, braccio e gamba hanno ciascuno il suo effetto
@@ -57,8 +58,9 @@ struct Merito {
     Tipo tipo; int punti;
 };
 const char* nome(Merito::Tipo t);
-// Con che cosa cade un nemico
-enum class Causa : std::uint8_t { pistola, mitra, fucile, rotante, lama, scoppio, altrui, QUANTE };
+// Con che cosa cade un nemico: prima le armi, nell'ordine dei modelli. Il fuoco che resta a terra è di chi l'ha acceso
+enum class Causa : std::uint8_t { pistola, mitra, fucile, rotante, doppietta, balestra, segnalatore, lanciafiamme, lama, scoppio, altrui, QUANTE };
+inline Causa causa_di(Modello m) { return static_cast<Causa>(static_cast<int>(m) - 1); }
 
 struct Tracciante { Punto a, b; std::int16_t vita; bool nemico; };
 
@@ -94,6 +96,7 @@ struct Giocatore : Corredo {
     std::vector<int> reperti;              // quelli nuovi, presi in questo piano
     bool fiatato = false;                  // l'ultimo fiato si spende una volta
     int perfette = 0, doppioni = 0;        // ricariche al momento giusto; reperti che si avevano già
+    int ripresi = 0, accesi = 0, abbagliati = 0, sfondate = 0;           // dardi raccolti; nemici in fiamme e accecati; porte aperte a schioppettate
     Punto occhio() const { return {p.x, p.y, p.z + occhi - scalino}; }
 };
 
@@ -167,6 +170,9 @@ struct Guardia {
     Punto spinta;                  // il colpo che si porta dietro: indietreggia, o scivola se è caduto
     float striscia = 0;            // quanto ha strusciato dall'ultima macchia
     float luce = 0.6f;             // su un caduto: al buio lo si scorge solo da vicino. La scrive chi conosce le luci
+    int brucia = 0, abbagliato = 0;            // tic: è in fiamme e corre; non vede niente
+    Causa acceso_da = Causa::lanciafiamme;
+    bool arso = false;             // è caduto bruciando
 };
 
 struct Bomba {
@@ -179,6 +185,16 @@ struct Bomba {
     int danno = 125, suo = 70;     // a chi gli sta intorno, e a chi gioca
     float raggio = 3.0f;
 };
+// Ciò che parte da un'arma e ci mette il suo tempo: un dardo, che cala e si pianta, o un razzo, che resta acceso dove finisce
+struct Volo {
+    enum Tipo : std::uint8_t { dardo, razzo } tipo = dardo;
+    Punto p, v, da;                // da: dove è partito
+    int tempo = 0, danno = 0, sorte = 1, testa = 0, sorpresa = 2;
+    bool fermo = false;            // un razzo arrivato
+    int resta = 0;                 // e per quanto arde ancora
+};
+// Fiamme a terra: chi ci passa prende fuoco, chi può ci gira intorno, il legno vicino brucia e le fa durare
+struct Fuoco { Punto p; float raggio = 0.42f; int vita = 0, durata = 1; Causa di = Causa::lanciafiamme; std::uint8_t forma = 0; };
 // Vapore velenoso: chi ci resta dentro si fa male
 struct Nube { Punto p; float raggio = 1.6f; int vita = 280; };
 
@@ -250,6 +266,8 @@ public:
     std::vector<Particella> grani;
     std::vector<Bomba> bombe;
     std::vector<Nube> nubi;
+    std::vector<Volo> voli;
+    std::vector<Fuoco> fuochi;
     std::vector<Tracciante> traccianti;
     std::vector<Evento> eventi;             // solo di questo tic
     std::vector<Merito> meriti;             // solo di questo tic
@@ -295,6 +313,22 @@ private:
     void muovi_giocatore(const Comandi& c);
     void arma(const Comandi& c);
     void sparo_giocatore(const Scheda& s, bool ultimo);
+    struct Bersaglio { float t; int chi, barile; Parte parte; int arredo = -1; };
+    std::vector<Bersaglio> bersagli(const Punto& o, const Punto& d, float fondo) const;      // ciò che sta sulla linea di un colpo, dal più vicino
+    // arsenale.cpp
+    void rosa(const Scheda& s, const Punto& o, float ang, float alzo, float cono, float forza);          // i pallini di una schioppettata
+    void scocca(const Scheda& s, const Punto& o, const Punto& d, float forza);
+    void divampa(const Scheda& s, const Punto& o, const Punto& d, float forza);
+    void muovi_voli();
+    void muovi_fuochi();
+    bool arriva(Volo& v);                   // un tic di volo: vero se è finito
+    void pianta(const Volo& v, const Colpito& k);
+    void illumina(Volo& v, const Punto& p); // un razzo si ferma e acceca chi guarda
+    void accendi(const Punto& p, int vita, Causa di, float raggio = 0.42f);
+    void infiamma(Guardia& a, int quanto, Causa di);
+    void abbaglia(const Punto& p, float raggio, int quanto);
+    bool arde(Guardia& a);                  // un tic in fiamme: vero se non può fare altro
+    bool sfonda(const Colpito& k);
     void impugna(int k);
     Cosa crea(const std::string& tipo, const Punto& p, float ang);       // dal nome usato nelle mappe
     void cerca_vicina();
@@ -369,7 +403,7 @@ private:
     void danneggia_barile(std::size_t i, int danno);
     void grana(const Punto& p, Grana t, int quanti, float forza, const Punto& verso = {});
     // effetti.cpp
-    void impatto(const Colpito& k, const Punto& dir, float forza = 1);
+    void impatto(const Colpito& k, const Punto& dir, float forza = 1, bool muto = false);
     void schegge(const Punto& p, const Punto& verso, Materia che, float forza);
     void urta(std::size_t i, const Punto& p, const Punto& d, int danno);                // un colpo su un arredo
     void rompi(std::size_t i, const Punto& d);

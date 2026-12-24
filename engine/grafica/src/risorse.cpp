@@ -59,8 +59,9 @@ private:
 };
 
 void Risorse::colora(const Palette& p) {
-    const Vicino vicino(p);
-    pronte_.clear();
+    vicino_ = std::make_shared<const Vicino>(p);
+    const Vicino& vicino = *vicino_;
+    pronte_.clear(), rifinite_.clear();
     std::vector<std::pair<const std::string*, const Grezza*>> lavoro;
     std::vector<Immagine*> posto;
     for (const auto& [nome, g] : grezze_) lavoro.push_back({&nome, &g}), posto.push_back(&pronte_[nome]);
@@ -97,7 +98,7 @@ void Risorse::colora(const Palette& p) {
                     c = std::move(d);
                 }
             }
-            else if (g.w >= 32 && g.h >= 32 && nome.compare(0, 5, "arma.") != 0) {
+            else if (g.w >= 32 && g.h >= 32 && nome.compare(0, 5, "arma.") != 0 && nome.compare(0, 3, "pz.") != 0) {
                 // figure: media dei soli punti pieni, così la sagoma resta netta
                 std::vector<float> c(g.pix.size() * 4);
                 for (std::size_t i = 0; i < g.pix.size(); ++i)
@@ -144,6 +145,28 @@ const Immagine& Risorse::prendi(const std::string& nome) const {
     const Immagine* m = trova(nome);
     if (!m) throw std::out_of_range("immagine mancante: " + nome);
     return *m;
+}
+
+const Immagine& Risorse::rifinita(const std::string& nome, int k) const {
+    const Immagine& base = prendi(nome);
+    const std::string quale = std::to_string(k);
+    const auto serie = grezze_.find("tinta.0"), nuova = grezze_.find("tinta." + quale), mia = grezze_.find(nome);
+    if (k <= 0 || serie == grezze_.end() || nuova == grezze_.end() || mia == grezze_.end()) return base;
+    const auto [posto, manca] = rifinite_.try_emplace(nome + "#" + quale);
+    if (!manca) return posto->second;
+    auto colore = [](const Grezza& g, std::size_t i) { const std::size_t q = 3 * static_cast<std::size_t>(g.pix[i]); return std::array<std::uint8_t, 3>{g.pal[q], g.pal[q + 1], g.pal[q + 2]}; };
+    const Grezza& g = mia->second;
+    std::array<std::uint8_t, 256> lut;
+    lut.fill(VUOTO);
+    for (std::size_t i = 0; i * 3 < g.pal.size(); ++i) {
+        std::array<std::uint8_t, 3> c{g.pal[3 * i], g.pal[3 * i + 1], g.pal[3 * i + 2]};
+        for (std::size_t j = 0; j < std::min(serie->second.pix.size(), nuova->second.pix.size()); ++j) if (colore(serie->second, j) == c) { c = colore(nuova->second, j); break; }
+        lut[i] = (*vicino_)(c[0], c[1], c[2]);
+    }
+    Immagine& m = posto->second;
+    m = base;
+    for (std::size_t i = 0; i < m.pix.size(); ++i) m.pix[i] = lut[g.pix[i]];
+    return m;
 }
 
 }  // namespace officina

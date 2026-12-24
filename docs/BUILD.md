@@ -24,7 +24,7 @@ engine/build/officina data
 Tests and timings run from the same folder.
 
 ~~~sh
-engine/build/prove                 # 104 tests: rules, generator, simulated games, tasks, editor, achievements, 256 colours
+engine/build/prove                 # 119 tests: rules, weapons, generator, simulated games, tasks, editor, achievements, 256 colours
 engine/build/officina-banco data tempi 8
 ~~~
 
@@ -160,16 +160,50 @@ You carry a pistol, two long guns and six pockets, so every find is a choice.
 | Unico (unique) | red | 1% | a name, a story and two traits; one per expedition |
 
 - **Crates.** Each offers two pieces and gives one. Those behind a lock or a secret start from a higher tier. If nothing Select or better turns up, the next crate has better odds.
-- **Six attachments.** Long magazine, stock, sight, silencer, heavy barrel, tuned spring. Fit them to the weapon in hand from the inventory.
+- **Six attachments.** Long magazine, stock, sight, silencer, heavy barrel, tuned spring. Fit them from the inventory, and they show on the weapon.
 - **Enemies show what they carry.** The key hangs from the officer's belt. Weapons, magazines, serums, medals and the area map drop to the floor.
 - **Treasure is money.** At the exit a shop sells weapons, attachments, ammunition and care, and buys the weapon you give up.
-- **Never empty-handed.** Essential ammunition does not depend on rarity, and every level starts with at least 72 short rounds.
+- **Never empty-handed.** Essential ammunition does not depend on rarity, and every level starts with at least 72 short rounds. If you carry a weapon with its own ammunition, you find some for that too.
 
-| Four weapons | Inventory |
+| Inventory | The shop |
 |---|---|
-| ![P38, MP40, K98 and rotary gun in first person](images/047-armi.png) | ![Inventory with three weapons and six pockets](images/047-inventario.png) |
-| **A key you can see** | **The shop** |
-| ![A guard with the gold key on the belt](images/047-chiave.png) | ![Shop between levels](images/047-bottega.png) |
+| ![Inventory with pistol, submachine gun and shotgun, and six pockets](images/047-inventario.png) | ![Shop between levels](images/047-bottega.png) |
+
+![A guard with the gold key on the belt](images/047-chiave.png)
+
+### The arsenal
+
+![The eight weapons in hand: P38, MP40, K98 and rotary gun; shotgun, crossbow, flare pistol and flamethrower](images/054-armi.png)
+
+The four special weapons turn up in crates, on the floor and in the shop, always with something to fire. Each has its own ammunition.
+
+- **Doppietta (double-barrelled shotgun).** Nine pellets a shot, two shots. Up close it knocks people down, at ten cells it only makes noise. Fired at an unlocked door it throws it open into whoever stands behind.
+- **Balestra (crossbow).** Nobody hears it. The bolt takes its time and drops, so aim higher at a distance. You can often take it back from where it stuck.
+- **Pistola lanciarazzi (flare pistol).** It blinds anyone looking for two and a half seconds, burns for twelve where it lands, sets wood on fire and draws people in.
+- **Lanciafiamme (flamethrower).** It reaches four cells. A burning man runs and can set light to the one beside him. Flames stay on the floor, wood feeds them, barrels go up, and you get burnt too.
+
+| The fire stays | The shotgun |
+|---|---|
+| ![Flames on the floor and on an enemy after a burst](images/054-fuoco.png) | ![The shotgun’s muzzle flash lights the corridor](images/054-doppietta.png) |
+| **The crossbow is drawn by hand** | **The flare lights the hall** |
+| ![Halfway through reloading the crossbow, with the active reload bar](images/054-balestra.png) | ![The red flare lights the enemies and leaves a trail of smoke](images/054-lanciarazzi.png) |
+
+**Attachments show.** Sight, silencer, long magazine, stock, heavy barrel and spring appear on the weapon in all 34 possible combinations, and stay in place while you reload.
+
+![The eight weapons with attachments and the parade finish](images/054-pezzi.png)
+
+**Familiarity.** It lasts from one night to the next and grows with the enemies you bring down with that weapon. See it in the dossier, under «Armi».
+
+| Rank | Enemies | What it gives |
+|---|---:|---|
+| Conosciuta (known) | 10 | reload one twentieth faster |
+| Di casa (at home) | 40 | aim one tenth steadier, and the night can start with that weapon |
+| Compagna (companion) | 120 | one twentieth more damage |
+| Parte della mano (part of the hand) | 300 | the sweet spot of the active reload lasts a third longer |
+
+Each rank also opens a finish: blued, nickel-plated, trench or parade. They only change the look.
+
+![The weapons page: the nickel-plated crossbow, its figures and its familiarity](images/054-foglio.png)
 
 ### Career, clothing and relics
 
@@ -181,7 +215,7 @@ Every floor ends with a grade from D to S, weighing discovery, craft, skin and t
 - **Clothing.** Jacket, boots, belt and charm: sixteen items and eight unique pieces, with perks that grow with rarity. They last one night.
 - **Thirty relics in six sets.** They stay in your collection for good. A complete set gives a permanent advantage.
 - **Seven levels of rigour.** Winning a night opens the next: a stronger garrison, weaker healing, falls that cost an hour.
-- **Dossier.** Rank, skills, collection, 54 statistics, achievements and the ten best nights can be read from the title screen and between floors.
+- **Dossier.** Rank, skills, weapons, collection, 62 statistics, achievements and the ten best nights can be read from the title screen and between floors.
 
 | Skills | Collection |
 |---|---|
@@ -189,12 +223,12 @@ Every floor ends with a grade from D to S, weighing discovery, craft, skin and t
 
 ### Achievements
 
-![The achievements page: six of eight reached in the Incarichi (tasks) chapter](images/052-obiettivi.png)
+![The achievements page: four of eight reached in the Arsenale (arsenal) chapter](images/052-obiettivi.png)
 
-One hundred and four achievements in thirteen chapters: the night, the commanders, shadow, assault, weapons, materials, secrets and treasure, collection, wardrobe, rigour, craft, tasks and editor. You can finish a floor without firing a shot, blow up four barrels, drag a body into the dark or dress in nothing but heirlooms.
+One hundred and twelve achievements in fourteen chapters: the night, the commanders, shadow, assault, weapons, materials, secrets and treasure, collection, wardrobe, rigour, craft, tasks, arsenal and editor. You can finish a floor without firing a shot, blow up four barrels, drag a body into the dark or dress in nothing but heirlooms.
 
-- **Four metals.** Iron, bronze, silver and gold show how hard each one is, and each metal has its own frame. Eleven are iron and come almost at once, nineteen are gold.
-- **Fourteen are hidden.** The page shows a padlock until you reach them.
+- **Four metals.** Iron, bronze, silver and gold show how hard each one is, and each metal has its own frame. Twelve are iron and come almost at once, twenty are gold.
+- **Fifteen are hidden.** The page shows a padlock until you reach them.
 - **Notice.** It slides in from the side, away from the crosshair and the messages, with its own sound; the gold one is longer. When several arrive together they appear one at a time.
 - **Page.** Open the dossier and go to «Obiettivi»; up and down choose the chapter. It shows date, metal and progress.
 - **What counts.** The night and generated levels with normal doses. Tests started from the editor, levels with altered doses, the Foundry and the Districts do not count. A map you drew, played from «Un livello solo», counts only towards the editor chapter.
@@ -202,9 +236,9 @@ One hundred and four achievements in thirteen chapters: the night, the commander
 
 ![The notice of an achievement during a fight](images/052-avviso.png)
 
-![The icons of the ninety visible achievements and the padlock of the hidden ones](images/052-icone.png)
+![The icons of the ninety-seven visible achievements and the padlock of the hidden ones](images/052-icone.png)
 
-Nine careers of the simulated player, nine nights each: 19 to 25 achievements after the first night, 55 to 58 after the ninth, 63 different ones in all. The others ask for stealth, secrets, rigours or the editor, which it does not use: for each of the one hundred and four an automatic test builds the situation that earns it and the one that just misses.
+Nine careers of the simulated player, nine nights each: 20 to 27 achievements after the first night, 56 to 65 after the ninth, 71 different ones in all. The others ask for stealth, secrets, rigours or the editor, which it does not use: for each of the one hundred and twelve an automatic test builds the situation that earns it and the one that just misses.
 
 ### The map editor
 
@@ -234,6 +268,10 @@ The weapon you carry decides how you play. With a silenced P38 you move through 
 | MP40 | controls a room, quick to reload | low damage, spreading shots |
 | K98 | long range, goes through wooden crates | five rounds, slow reload |
 | Rotary gun | pins down anyone in cover | slows you, spins up before firing, very long reload |
+| Shotgun | knocks people down up close, throws doors open | two shots, useless at a distance |
+| Crossbow | kills silently from afar | one bolt at a time, and it drops |
+| Flare pistol | blinds, lights up, sets fires | does little damage, one flare at a time |
+| Flamethrower | holds a passage, burns groups | four cells, slows you, and fire has no friends |
 | Knife | silent kill from behind | of little use face to face |
 
 - **Hits that matter.** A head shot does two to three times the damage. A hit to the arm spoils the aim, then the weapon drops. A hit to the leg leaves a limp.
@@ -248,17 +286,17 @@ The weapon you carry decides how you play. With a silenced P38 you move through 
 |---|---|---|
 | ![Knife behind a guard](images/048-coltello.png) | ![Stick grenade thrown at two enemies](images/048-granata.png) | ![Active reload bar and nearby grenade marker](images/048-ricarica.png) |
 
-One hundred and eighty whole nights played by the simulated player, tasks included, 1,620 floors: all finished, 177 of them before dawn, 109 without a fall.
+One hundred and eighty whole nights played by the simulated player, tasks and new weapons included, 1,620 floors: all finished, 174 of them before dawn, 117 without a fall.
 
 The same player tackles the same levels in two ways. Averages over games won, 80 medium levels per style:
 
 | | Quiet, P38 | Assault, rotary gun |
 |---|---:|---:|
-| Won | 77 of 80 | 59 of 80 |
-| Alarms | 7.3 | 14.3 |
-| Silent kills | 2.3 | 0 |
-| Rounds fired | 72 | 168 |
-| Enemies disarmed | 1.5 | 5.1 |
+| Won | 78 of 80 | 59 of 80 |
+| Alarms | 7.6 | 14.8 |
+| Silent kills | 2.2 | 0 |
+| Rounds fired | 76 | 180 |
+| Enemies disarmed | 1.5 | 5.4 |
 
 ### Hand-written maps and assets
 
@@ -284,9 +322,9 @@ If you own Wolfenstein 3D, `cast` and `pareti` do for the other enemies and for 
 
 **Task objects.** Radio, strongbox, depot, prisoner, generator, cylinder, charge, dispatch and combination, 21 figures counting states and movement, from 16 angles, live in `strumenti/incarichi053.hpp`. `python3 strumenti/incarichi053.py` rewrites `data/serie/incarichi.pak`, `python3 strumenti/suoni042.py incarichi` the eight sounds.
 
-**Achievement icons.** One hundred and four emblems and a padlock, modelled in `strumenti/obiettivi052.hpp` and rendered twice: at 48 pixels for the notice and at 96 for the page. `python3 strumenti/obiettivi052.py` rewrites `data/serie/obiettivi.pak`; `python3 strumenti/obiettivi052.py foglio test.png 96 0 1 2` draws only the listed icons. `python3 strumenti/suoni042.py obiettivi` rebuilds the two notice sounds; `riposo` rebuilds the one for resting on the night map.
+**Achievement icons.** One hundred and twelve emblems and a padlock, modelled in `strumenti/obiettivi052.hpp` and rendered twice: at 48 pixels for the notice and at 96 for the page. `python3 strumenti/obiettivi052.py` rewrites `data/serie/obiettivi.pak`; `python3 strumenti/obiettivi052.py foglio test.png 96 0 1 2` draws only the listed icons. `python3 strumenti/suoni042.py obiettivi` rebuilds the two notice sounds; `riposo` rebuilds the one for resting on the night map.
 
-The first-person weapons, knife and grenade are original models rendered by `strumenti/arma043.cpp`; a full rebuild takes several minutes. If you own Wolfenstein 3D, `python3 strumenti/serie042.py classica` redraws the 1992 guard at four times the resolution from your own `VSWAP.WL6` (in `pre_assets/Wolf3D/WOLF3D/WOLF3D/`) and writes it to `data/locale/`, which is never committed. It needs Python with NumPy, SciPy and Pillow, plus the game palette in `.re/run/lab/gamepal.dac`.
+The first four weapons, the knife and the grenade are original models rendered by `strumenti/arma043.cpp`. The four new ones, and the attachments on all eight, live in `strumenti/arsenale054.hpp`, the objects on the floor in `terra054.hpp`, flashes, flames and finishes in `fuoco054.py`. `python3 strumenti/arsenale054.py` renders whatever has changed and rewrites `data/serie/arsenale.pak`; `python3 strumenti/suoni042.py arsenale` rebuilds the seven sounds. A full rebuild of the weapons takes several minutes. If you own Wolfenstein 3D, `python3 strumenti/serie042.py classica` redraws the 1992 guard at four times the resolution from your own `VSWAP.WL6` (in `pre_assets/Wolf3D/WOLF3D/WOLF3D/`) and writes it to `data/locale/`, which is never committed. It needs Python with NumPy, SciPy and Pillow, plus the game palette in `.re/run/lab/gamepal.dac`.
 
 ## Officina 041 for ECWolf
 

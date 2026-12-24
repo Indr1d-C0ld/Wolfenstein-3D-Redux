@@ -189,6 +189,21 @@ constexpr std::array<Obiettivo, OBIETTIVI> TAVOLA{{
         const N n = f.notte ? f.notte->incarichi() : 0;
         return n >= 6 && !(f.finita() && f.notte->cadute == 0) ? 5 : n; }},
     {"miccia", "Con la miccia accesa", "Sali sul montacarichi mentre la carica corre ancora.", BRONZO, NASCOSTO, 1, [](const F& f) -> N { return f.superato() && f.mondo->impegno.innesco >= 0; }},
+    // --- arsenale
+    {"era_aperto", "Era aperto?", "Spalanca una porta a schioppettate.", FERRO, IN_VISTA, 1, somma<Conto::sfondate>},
+    {"niente_sprechi", "Niente sprechi", "Riprendi trenta dardi da dove sono finiti.", BRONZO, IN_VISTA, 30, somma<Conto::dardi>},
+    {"sorridete", "Sorridete", "Acceca cinque nemici in un piano solo.", BRONZO, IN_VISTA, 5, [](const F& f) -> N { return f.mondo ? f.mondo->g.abbagliati : 0; }},
+    {"legna", "Legna da ardere", "Cento nemici in fiamme.", ARGENTO, IN_VISTA, 100, somma<Conto::accesi>},
+    {"mela", "La mela sulla testa", "Otto nemici con la balestra in un piano solo.", ARGENTO, IN_VISTA, 8, [](const F& f) -> N { return f.mondo ? f.mondo->g.per_causa[static_cast<std::size_t>(Causa::balestra)] : 0; }},
+    {"parte_della_mano", "Parte della mano", "Porta la confidenza con un'arma fino in fondo: trecento nemici.", ARGENTO, IN_VISTA, SOGLIE_MANO.back(), [](const F& f) {
+        N n = 0;
+        for (int k = 0; k < MODELLI; ++k) n = std::max(n, f.di(static_cast<Conto>(static_cast<int>(Conto::pistola) + k)));
+        return n; }},
+    {"armeria", "Rastrelliera piena", "Senti di casa tutte e otto le armi: quaranta nemici con ognuna.", ORO, IN_VISTA, MODELLI, [](const F& f) {
+        N n = 0;
+        for (int k = 0; k < MODELLI; ++k) n += confidenza(f.di(static_cast<Conto>(static_cast<int>(Conto::pistola) + k))) >= PER_COMINCIARE;
+        return n; }},
+    {"non_e_un_arma", "Non è un'arma", "Fai cadere qualcuno con la pistola lanciarazzi.", BRONZO, NASCOSTO, 1, somma<Conto::segnalatore>},
     // --- editor
     {"geometra", "Geometra", "Salva nell'editor una mappa che si può finire.", FERRO, IN_VISTA, 1, [](const F& f) -> N { return disegnata_bene(f); }},
     {"fabbro", "Fabbro", "Disegna una mappa con tre tipi di serratura.", BRONZO, IN_VISTA, 3, [](const F& f) -> N { return disegnata_bene(f) ? f.bozza->serrature : 0; }},
@@ -200,7 +215,7 @@ constexpr std::array<Obiettivo, OBIETTIVI> TAVOLA{{
     {"collana", "La collana", "Cinque mappe tue nella cartella.", ARGENTO, IN_VISTA, 5, [](const F& f) -> N { return f.mappe; }},
     {"assemblea", "Assemblea generale", "Disegna una mappa con tre comandanti, e che si possa finire lo stesso.", BRONZO, NASCOSTO, 3, [](const F& f) -> N { return disegnata_bene(f) ? f.bozza->capi : 0; }},
 }};
-constexpr const char* CAPITOLI[] = {"La notte", "I comandanti", "Ombra", "Assalto", "Armi", "Materia", "Segreti e tesori", "Raccolta", "Guardaroba", "Rigori", "Mestiere", "Incarichi", "Editor"};
+constexpr const char* CAPITOLI[] = {"La notte", "I comandanti", "Ombra", "Assalto", "Armi", "Materia", "Segreti e tesori", "Raccolta", "Guardaroba", "Rigori", "Mestiere", "Incarichi", "Arsenale", "Editor"};
 constexpr const char* METALLI[] = {"Ferro", "Bronzo", "Argento", "Oro"};
 static_assert(static_cast<std::size_t>(Conto::QUANTI) <= 64);
 }  // namespace

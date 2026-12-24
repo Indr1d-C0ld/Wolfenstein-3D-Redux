@@ -1,5 +1,5 @@
 """Suoni della stanza campione: spari CC0 gia' scelti per Ironward, il resto sintetizzato qui. Mono, 32 kHz, 16 bit.
-Uso: python3 strumenti/suoni042.py [nuovi | incarichi | obiettivi | riposo]"""
+Uso: python3 strumenti/suoni042.py [nuovi | incarichi | obiettivi | riposo | arsenale]"""
 from pathlib import Path
 import shutil,wave
 import numpy as np
@@ -190,11 +190,28 @@ def riposo():
     metti(x,fiato(.62,743,((1500,1.),(2700,.6)),1.25),.62,.26);metti(x,fiato(1.25,746,((520,1.),(1150,.75),(2300,.3)),.55),1.30,.62)
     for i in range(9):metti(x,scatto(3400 if i%2 else 2900,750+i,.035),.72+i*.225,.19*(1-.07*i))
     salva('riposo',x,.60)
+def arsenale():
+    """Tappa 8. La doppietta: due botti quasi insieme, larghi e scuri, e la valle che risponde. La corda della balestra. Il razzo che parte, il getto, il dardo che si pianta, il fuoco che prende, il lampo."""
+    def insieme(*p):b=np.zeros(max(map(len,p)));[metti(b,q,0) for q in p];return b
+    d=1.5;x=np.zeros(int(F*d))
+    for k,v,s in ((0,1.,900),(.013,.85,910)):metti(x,insieme(filtro(bianco(.5,s),30,900)*cade(.5,15,.0006)*3.4,filtro(bianco(.3,s+1),900,5200)*cade(.3,46,.0004)*1.1,tono(61,.45,13)*1.5,tono(97,.3,20)*.9),k,v)
+    metti(x,filtro(bianco(1.4,920),60,480)*cade(1.4,4.2,.05)*.75,.05);x=np.tanh(x*1.5);salva('sparo_doppietta',x,.95)
+    d=.42;x=np.zeros(int(F*d));q=t(.4);metti(x,sum(np.sin(2*np.pi*f*q*(1-.10*np.minimum(1,q*9)))*g for f,g in ((92,1.),(184,.6),(277,.35),(431,.18)))*cade(.4,17,.002),0,1.);metti(x,filtro(bianco(.05,930),700,3600)*cade(.05,90),0,1.3);metti(x,scatto(820,931,.09),.004,.8);metti(x,filtro(bianco(.2,932),1500,4200)*np.sin(np.pi*np.clip(t(.2)/.2,0,1))**2*.22,.03);salva('corda',x,.62)
+    d=1.1;x=np.zeros(int(F*d));metti(x,insieme(filtro(bianco(.25,940),40,620)*cade(.25,24,.001)*3,tono(118,.2,24)),0,1.);q=t(1.0);metti(x,filtro(bianco(1.0,941),900,4200)*np.minimum(1,q/.03)*np.exp(-q*3.4)*(.75+.25*np.sin(2*np.pi*31*q)),.02,.9);metti(x,np.sin(2*np.pi*(1500*q-430*q*q))*np.exp(-q*4.2)*.12,.03);salva('sparo_razzo',np.tanh(x*1.2),.8)
+    # il getto: un soffio che ribolle. Dura poco e si ripete, quindi comincia e finisce piano
+    d=.34;q=t(d);x=filtro(bianco(d,950),70,900)*2.2+filtro(bianco(d,951),900,2600)*.7;x*=(.72+.28*np.sin(2*np.pi*23*q+1.7*np.sin(2*np.pi*7*q)))*np.sin(np.pi*np.clip(q/d,0,1))**.7;salva('getto',x,.55)
+    d=.30;x=np.zeros(int(F*d));metti(x,filtro(bianco(.05,960),260,1500)*cade(.05,80),0,2.4);metti(x,insieme(tono(172,.12,46),.4*tono(338,.09,60)),0,1.);q=t(.26);metti(x,np.sin(2*np.pi*46*q)*np.sin(2*np.pi*390*q)*cade(.26,15)*.42,.012);salva('pianta',x,.55)
+    d=.95;q=t(d);x=filtro(bianco(d,970),60,700)*np.minimum(1,q/.09)*np.exp(-np.maximum(0,q-.12)*4.6)*2.4
+    g=r(971)
+    for i in range(16):metti(x,scatto(g.uniform(1300,3300),972+i,.03),g.uniform(.12,.82),g.uniform(.12,.42))
+    salva('incendio',x,.55)
+    d=1.0;q=t(d);x=filtro(bianco(d,990),2200,8000)*np.minimum(1,q/.004)*np.exp(-q*4.2)*(.65+.35*filtro(bianco(d,991),40))+filtro(bianco(d,992),90,420)*cade(d,14)*1.8+.18*np.sin(2*np.pi*3150*q)*np.exp(-q*3.0);salva('abbaglio',x,.62)
 if __name__=='__main__':
     import sys
+    if sys.argv[1:2]==['arsenale']:arsenale();sys.exit()
     if sys.argv[1:2]==['obiettivi']:obiettivi()
     elif sys.argv[1:2]==['riposo']:riposo()
     elif sys.argv[1:2]==['incarichi']:incarichi()
     else:
         if sys.argv[1:2]!=['nuovi']:main()
-        nuovi();incarichi();obiettivi();riposo()
+        nuovi();incarichi();obiettivi();riposo();arsenale()

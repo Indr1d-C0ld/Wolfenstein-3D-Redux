@@ -46,6 +46,8 @@ private:
     float rotta_ = 0;
     static constexpr int TUTTI = -2;
     bool incerto_ = false;                                  // mentre mirava ha cambiato bersaglio
+    Punto posto_;                                           // dove sta mentre guarda chi non sospetta, e da quanto
+    int da_posto_ = 0;
     int calma_ = 0, lasciata_ = -1, lasciata_fino_ = 0;     // da quanto mira a chi non sa nulla, e chi ha lasciato perdere
 };
 

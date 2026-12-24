@@ -13,6 +13,14 @@ RAMPE=[None,rampa((10,12,16),(28,32,40),(52,59,70),(82,91,102),(122,132,140),(17
 def leggi(f):
     b=Path(f).read_bytes();assert b[:4]==b'OFA1';l,a,n=struct.unpack_from('<3i',b,4);return np.frombuffer(b,'uint8',l*a*n*2,16).reshape(n,a,l,2)
 def bocca(f):return struct.unpack('<2i',Path(f).read_bytes()[-8:])
+def saldo(d):
+    """Una maschera senza i fili larghi un punto: sono raggi radenti contati per sbaglio, non fanno parte dell'arma."""
+    giu=lambda m,y,x:np.roll(m,(y,x),(0,1));q=d&giu(d,-1,0)&giu(d,0,-1)&giu(d,-1,-1);q|=giu(q,1,0);q|=giu(q,0,1);w=q.copy()
+    for y in (-1,0,1):
+        for x in (-1,0,1):w|=giu(q,y,x)
+    return d&w
+def pulita(q):
+    m=q[...,0]>0;v=q.copy();v[m&~saldo(m)]=0;return v
 def colora(q):
     m,t=q[...,0].astype(int),q[...,1]/255.;v=t.copy()
     giu=lambda a,dy,dx:np.roll(a,(dy,dx),(0,1))
@@ -46,7 +54,7 @@ def metti(pacco):
     for n,f in rendi().items():
         l=leggi(f);ox,oy=(60,230) if l.shape[2]==900 else (0,80);assert len(l)==len(ARMI[n]),(n,len(l))
         for k,q in zip(ARMI[n],l):
-            q=colora(q);ys,xs=np.where(q[...,3]>0)
+            q=colora(pulita(q) if ox else q);ys,xs=np.where(q[...,3]>0)
             if not len(xs):pacco.metti(f'arma.{n}.{k}',Image.new('RGBA',(1,1)),0,0);continue      # la mano e' ancora fuori dallo schermo
             x,y=xs.min(),ys.min();pacco.metti(f'arma.{n}.{k}',q[y:ys.max()+1,x:xs.max()+1],480-(ox+x),540-(oy+y))
         x,y=bocca(f);pacco.metti('volata.'+n,Image.new('RGBA',(1,1),(0,0,0,255)),x-480,540-y)

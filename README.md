@@ -26,7 +26,7 @@ engine/build/officina data
 Le prove e le misure si lanciano dalla stessa cartella.
 
 ~~~sh
-engine/build/prove                 # 104 prove: regole, generatore, partite simulate, incarichi, editor, obiettivi, 256 colori
+engine/build/prove                 # 119 prove: regole, armi, generatore, partite simulate, incarichi, editor, obiettivi, 256 colori
 engine/build/officina-banco data tempi 8
 ~~~
 
@@ -38,13 +38,13 @@ Officina gira su un motore scritto da zero in **C++20 e SDL3**, a **960 × 540**
 
 - **Architettura.** Pavimenti e soffitti ad altezze diverse, passerelle con grate trasparenti, volte a botte, colonne tonde, cortile sotto la pioggia, pozzanghere che riflettono.
 - **Luce.** Lampade colorate con rimbalzi e ombre, calcolate all’avvio. Il quadro elettrico spegne la stanza: chi resta al buio si vede meno.
-- **Quattro armi.** P38, MP40, K98 e una rotante, modellate per il gioco e puntate in avanti, con ricariche da 18 a 24 quadri: esce il caricatore vuoto, entra quello pieno, si tira la manetta.
+- **Otto armi.** P38, MP40, K98, rotante, doppietta, balestra, pistola lanciarazzi e lanciafiamme, ognuna con un modo suo di giocare. Le ricariche hanno da 18 a 24 quadri, i pezzi montati si vedono in mano, e più un’arma si usa più la si conosce.
 - **Bottino.** Cinque livelli di rarità, pezzi da montare, sei tasche e una bottega fra un livello e l’altro.
 - **Combattimento.** Colpi alla testa, al braccio e alla gamba, ricarica attiva, granate, coltello, corpi da nascondere. Ogni materiale risponde ai colpi a modo suo.
 - **Nemici.** Ognuno ha un nome e un carattere. L’ufficiale divide i compiti fra i suoi, il cane segue l’odore, e il presidio impara come giochi. Ogni gesto è disegnato da tutti i lati: si vede a chi stanno sparando.
 - **Carriera.** Quaranta livelli, venticinque perizie, trenta reperti da collezione, statistiche e albo delle notti migliori.
 - **Incarichi.** Su ogni piano un lavoro diverso, facoltativo: dal forziere da aprire a orecchio al deposito da far saltare. Chi lo fa trova cambiato il piano dopo.
-- **Obiettivi.** Centoquattro, ognuno con la sua icona in pixel art e un avviso in gioco.
+- **Obiettivi.** Centododici, ognuno con la sua icona in pixel art e un avviso in gioco.
 - **Musica.** Sette brani suonati da un sintetizzatore FM scritto per il gioco, più tesi quando scatta l’allarme.
 
 Comandi: WASD e mouse, clic per sparare, `1` `2` `3` o rotella per cambiare arma, `R` ricarica, `E` usa e prende (per un incarico si tiene premuto), `V` o tasto destro coltello, `G` o tasto centrale granata, `X` trascina un corpo, `H` cura, `I` inventario, `Spazio` salta, `Ctrl` si abbassa, `Maiusc` cammina, `TAB` pianta, `F2` cambia aspetto, `F3` misure, `F11` schermo intero, `F12` istantanea.
@@ -173,16 +173,50 @@ Porti una pistola, due armi lunghe e sei tasche. Trovare qualcosa vuol dire sceg
 | Unico | rosso | 1% | nome, storia e due tratti; una sola per spedizione |
 
 - **Casse.** Ognuna offre due pezzi e ne dà uno solo. Quelle dietro una serratura o un segreto partono da un livello più alto. Se non esce niente di Scelto, la cassa seguente ha più probabilità.
-- **Sei pezzi da montare.** Caricatore lungo, calcio, mirino, silenziatore, canna pesante, molla tarata. Si spostano sull’arma in mano dall’inventario.
+- **Sei pezzi da montare.** Caricatore lungo, calcio, mirino, silenziatore, canna pesante, molla tarata. Si montano dall’inventario, e poi si vedono sull’arma.
 - **Chi porta, mostra.** La chiave pende alla cintura dell’ufficiale. Cadono arma, caricatori, sieri, medaglie e la mappa della zona.
 - **Tesori.** Valgono moneta. All’uscita una bottega vende armi, pezzi, munizioni e cure, e ritira l’arma che lasci.
-- **Mai a secco.** Le munizioni necessarie non dipendono dalla rarità e si riparte sempre con almeno 72 colpi corti.
+- **Mai a secco.** Le munizioni necessarie non dipendono dalla rarità e si riparte sempre con almeno 72 colpi corti. Chi porta un’arma con munizioni sue ne trova anche per quella.
 
-| Quattro armi | Inventario |
+| Inventario | La bottega |
 |---|---|
-| ![P38, MP40, K98 e rotante in prima persona](docs/images/047-armi.png) | ![Inventario con tre armi e sei tasche](docs/images/047-inventario.png) |
-| **La chiave si vede addosso** | **La bottega** |
-| ![Una guardia con la chiave d’oro alla cintura](docs/images/047-chiave.png) | ![Bottega fra un livello e l’altro](docs/images/047-bottega.png) |
+| ![Inventario con pistola, mitra e doppietta, e sei tasche](docs/images/047-inventario.png) | ![Bottega fra un livello e l’altro](docs/images/047-bottega.png) |
+
+![Una guardia con la chiave d’oro alla cintura](docs/images/047-chiave.png)
+
+### L’arsenale
+
+![Le otto armi in mano: P38, MP40, K98 e rotante; doppietta, balestra, pistola lanciarazzi e lanciafiamme](docs/images/054-armi.png)
+
+Le quattro armi speciali si trovano nelle casse, a terra e in bottega, sempre con di che usarle. Ognuna ha munizioni sue.
+
+- **Doppietta.** Nove pallini a colpo, due colpi. Da vicino butta a terra, a dieci caselle fa solo rumore. Contro una porta senza serratura la spalanca, addosso a chi ci sta dietro.
+- **Balestra.** Non la sente nessuno. Il dardo ci mette il suo tempo e cala, quindi da lontano si mira più in alto. Spesso si riprende da dove si è piantato.
+- **Pistola lanciarazzi.** Acceca per due secondi e mezzo chi guarda, resta accesa dodici secondi dove cade, dà fuoco al legno e attira gente.
+- **Lanciafiamme.** Arriva a quattro caselle. Chi prende fuoco corre e può accendere chi gli sta accanto. Le fiamme restano a terra, il legno le nutre, i barili saltano, e ci si scotta anche tu.
+
+| Il fuoco resta | La doppietta |
+|---|---|
+| ![Fiamme sul pavimento e addosso a un nemico dopo un getto](docs/images/054-fuoco.png) | ![La vampa della doppietta illumina il corridoio](docs/images/054-doppietta.png) |
+| **La balestra si tende a mano** | **Il razzo rischiara la sala** |
+| ![La ricarica della balestra a metà, con la barra della ricarica attiva](docs/images/054-balestra.png) | ![Il razzo rosso illumina i nemici e lascia una scia di fumo](docs/images/054-lanciarazzi.png) |
+
+**I pezzi si vedono.** Mirino, silenziatore, caricatore lungo, calcio, canna pesante e molla compaiono sull’arma, in tutte le 34 combinazioni possibili, e restano al loro posto durante le ricariche.
+
+![Le otto armi con i pezzi montati e la finitura da parata](docs/images/054-pezzi.png)
+
+**La confidenza.** Resta da una notte all’altra e cresce con i nemici messi a terra con quell’arma. Si guarda dal fascicolo, alla voce «Armi».
+
+| Grado | Nemici | Che cosa dà |
+|---|---:|---|
+| Conosciuta | 10 | ricarica un ventesimo più rapida |
+| Di casa | 40 | mira un decimo più ferma, e la notte può cominciare con quell’arma |
+| Compagna | 120 | un ventesimo di danno in più |
+| Parte della mano | 300 | il momento buono della ricarica attiva dura un terzo di più |
+
+Ogni grado apre anche una finitura: brunita, nichelata, da trincea, da parata. Cambiano solo l’aspetto.
+
+![Il foglio delle armi: la balestra nichelata, le sue misure e la confidenza](docs/images/054-foglio.png)
 
 ### Carriera, abiti e reperti
 
@@ -194,7 +228,7 @@ Ogni piano si chiude con un voto da D a S, che pesa scoperta, mestiere, pelle e 
 - **Abiti.** Giubba, stivali, cintura e portafortuna: sedici capi e otto pezzi unici, con pregi che crescono con la rarità. Durano una notte.
 - **Trenta reperti in sei serie.** Restano nella raccolta per sempre. Una serie completa dà un vantaggio stabile.
 - **Sette rigori.** Vincere una notte apre il successivo: presidio più forte, cure che rendono meno, cadute che costano un’ora.
-- **Fascicolo.** Grado, perizie, raccolta, 54 statistiche, obiettivi e l’albo delle dieci notti migliori si consultano dal titolo e fra un piano e l’altro.
+- **Fascicolo.** Grado, perizie, armi, raccolta, 62 statistiche, obiettivi e l’albo delle dieci notti migliori si consultano dal titolo e fra un piano e l’altro.
 
 | Perizie | Raccolta |
 |---|---|
@@ -202,12 +236,12 @@ Ogni piano si chiude con un voto da D a S, che pesa scoperta, mestiere, pelle e 
 
 ### Gli obiettivi
 
-![Il foglio degli obiettivi: sei di otto raggiunti nel capitolo Incarichi](docs/images/052-obiettivi.png)
+![Il foglio degli obiettivi: quattro di otto raggiunti nel capitolo Arsenale](docs/images/052-obiettivi.png)
 
-Centoquattro obiettivi in tredici capitoli: la notte, i comandanti, ombra, assalto, armi, materia, segreti e tesori, raccolta, guardaroba, rigori, mestiere, incarichi, editor. Si può finire un piano senza sparare un colpo, far saltare quattro barili, trascinare un caduto dove è buio o vestirsi solo di Cimeli.
+Centododici obiettivi in quattordici capitoli: la notte, i comandanti, ombra, assalto, armi, materia, segreti e tesori, raccolta, guardaroba, rigori, mestiere, incarichi, arsenale, editor. Si può finire un piano senza sparare un colpo, far saltare quattro barili, trascinare un caduto dove è buio o vestirsi solo di Cimeli.
 
-- **Quattro metalli.** Ferro, bronzo, argento e oro dicono quanto costa arrivarci, e ognuno ha la sua cornice. Undici sono di ferro e si prendono quasi subito, diciannove d’oro.
-- **Quattordici sono nascosti.** Sul foglio c’è un lucchetto finché non li raggiungi.
+- **Quattro metalli.** Ferro, bronzo, argento e oro dicono quanto costa arrivarci, e ognuno ha la sua cornice. Dodici sono di ferro e si prendono quasi subito, venti d’oro.
+- **Quindici sono nascosti.** Sul foglio c’è un lucchetto finché non li raggiungi.
 - **Avviso.** Entra di lato, lontano dal mirino e dai messaggi, con un suono suo; quello d’oro è più lungo. Se arrivano insieme, passano uno alla volta.
 - **Foglio.** Si apre dal fascicolo, alla voce «Obiettivi»: su e giù scelgono il capitolo. Mostra data, metallo e a che punto sei.
 - **Che cosa conta.** Valgono la notte e i livelli generati con le dosi normali. Non contano le prove lanciate dall’editor, i livelli con le dosi ritoccate, la Fonderia e i Quartieri. Una mappa disegnata da te, giocata da «Un livello solo», vale soltanto per il capitolo dell’editor.
@@ -215,9 +249,9 @@ Centoquattro obiettivi in tredici capitoli: la notte, i comandanti, ombra, assal
 
 ![L’avviso di un obiettivo durante uno scontro](docs/images/052-avviso.png)
 
-![Le icone dei novanta obiettivi in vista e il lucchetto di quelli nascosti](docs/images/052-icone.png)
+![Le icone dei novantasette obiettivi in vista e il lucchetto di quelli nascosti](docs/images/052-icone.png)
 
-Nove carriere del giocatore simulato, nove notti ciascuna: da 19 a 25 obiettivi dopo la prima notte, da 55 a 58 dopo la nona, 63 diversi in tutto. Gli altri chiedono silenzio, segreti, rigori o l’editor, che lui non usa: per ognuno dei centoquattro una prova automatica costruisce la situazione giusta e quella mancata per un soffio.
+Nove carriere del giocatore simulato, nove notti ciascuna: da 20 a 27 obiettivi dopo la prima notte, da 56 a 65 dopo la nona, 71 diversi in tutto. Gli altri chiedono silenzio, segreti, rigori o l’editor, che lui non usa: per ognuno dei centododici una prova automatica costruisce la situazione giusta e quella mancata per un soffio.
 
 ### L’editor di mappe
 
@@ -247,6 +281,10 @@ L’arma che porti decide come si gioca. Con la P38 silenziata si passa al buio,
 | MP40 | controlla una stanza, rapida da ricaricare | poco danno, colpi che si disperdono |
 | K98 | lunga distanza, passa il legno delle casse | cinque colpi, ricarica lenta |
 | Rotante | inchioda chi sta al riparo | rallenta, prende giri prima di sparare, ricarica lunghissima |
+| Doppietta | da vicino stende, spalanca le porte | due colpi, inutile da lontano |
+| Balestra | uccide in silenzio a distanza | un dardo per volta, che cala |
+| Pistola lanciarazzi | acceca, rischiara, incendia | ferisce poco, un razzo per volta |
+| Lanciafiamme | tiene un passaggio, brucia i gruppi | quattro caselle, rallenta, il fuoco non guarda in faccia |
 | Coltello | elimina in silenzio alle spalle | di fronte serve a poco |
 
 - **Colpi che contano.** Alla testa il danno è da due a tre volte più alto. Al braccio la mira peggiora e poi l’arma finisce a terra. Alla gamba si zoppica.
@@ -261,17 +299,17 @@ L’arma che porti decide come si gioca. Con la P38 silenziata si passa al buio,
 |---|---|---|
 | ![Coltello alle spalle di una guardia](docs/images/048-coltello.png) | ![Granata a manico lanciata contro due nemici](docs/images/048-granata.png) | ![Barra della ricarica attiva e avviso di granata vicina](docs/images/048-ricarica.png) |
 
-Centottanta notti giocate per intero dal giocatore simulato, incarichi compresi, 1.620 piani: tutte finite, 177 prima dell’alba, 109 senza cadute.
+Centottanta notti giocate per intero dal giocatore simulato, incarichi e armi nuove compresi, 1.620 piani: tutte finite, 174 prima dell’alba, 117 senza cadute.
 
 Lo stesso giocatore affronta gli stessi livelli in due modi. Medie delle partite vinte, 80 livelli medi per stile:
 
 | | In silenzio, P38 | All’assalto, rotante |
 |---|---:|---:|
-| Vinte | 77 su 80 | 59 su 80 |
-| Allarmi | 7,3 | 14,3 |
-| Eliminazioni silenziose | 2,3 | 0 |
-| Colpi sparati | 72 | 168 |
-| Nemici disarmati | 1,5 | 5,1 |
+| Vinte | 78 su 80 | 59 su 80 |
+| Allarmi | 7,6 | 14,8 |
+| Eliminazioni silenziose | 2,2 | 0 |
+| Colpi sparati | 76 | 180 |
+| Nemici disarmati | 1,5 | 5,4 |
 
 ### Mappe scritte a mano e risorse
 
@@ -291,9 +329,11 @@ Lo stesso giocatore affronta gli stessi livelli in due modi. Medie delle partite
 
 **Comandanti, effetti, reperti e panorama notturno** sono originali anche loro: `capi050.py`, `effetti050.py`, `reperti051.py` e `notte050.py`, in `strumenti/`, riscrivono ciascuno il proprio pacchetto in `data/serie/`.
 
-**Oggetti degli incarichi.** Radio, forziere, deposito, prigioniero, generatore, cilindro, carica, dispaccio e combinazione, 21 figure fra stati e movimento, da 16 angolazioni,, stanno in `strumenti/incarichi053.hpp`. `python3 strumenti/incarichi053.py` riscrive `data/serie/incarichi.pak`, `python3 strumenti/suoni042.py incarichi` gli otto suoni.
+**Oggetti degli incarichi.** Radio, forziere, deposito, prigioniero, generatore, cilindro, carica, dispaccio e combinazione, 21 figure fra stati e movimento, da 16 angolazioni, stanno in `strumenti/incarichi053.hpp`. `python3 strumenti/incarichi053.py` riscrive `data/serie/incarichi.pak`, `python3 strumenti/suoni042.py incarichi` gli otto suoni.
 
-**Icone degli obiettivi.** Centoquattro emblemi e un lucchetto, modellati in `strumenti/obiettivi052.hpp` e resi due volte: a 48 punti per l’avviso, a 96 per il foglio. `python3 strumenti/obiettivi052.py` riscrive `data/serie/obiettivi.pak`; `python3 strumenti/obiettivi052.py foglio prova.png 96 0 1 2` disegna solo le icone indicate. `python3 strumenti/suoni042.py obiettivi` rifà i due suoni dell’avviso; con `riposo` si rifà quello della sosta sulla mappa della notte.
+**Armi.** Le prime quattro armi, il coltello e la granata stanno in `strumenti/arma043.cpp`. Le quattro nuove e i pezzi montati su tutte e otto stanno in `strumenti/arsenale054.hpp`, gli oggetti a terra in `terra054.hpp`, vampe, fiamme e finiture in `fuoco054.py`. `python3 strumenti/arsenale054.py` rende ciò che è cambiato e riscrive `data/serie/arsenale.pak`; `python3 strumenti/suoni042.py arsenale` rifà i sette suoni.
+
+**Icone degli obiettivi.** Centododici emblemi e un lucchetto, modellati in `strumenti/obiettivi052.hpp` e resi due volte: a 48 punti per l’avviso, a 96 per il foglio. `python3 strumenti/obiettivi052.py` riscrive `data/serie/obiettivi.pak`; `python3 strumenti/obiettivi052.py foglio prova.png 96 0 1 2` disegna solo le icone indicate. `python3 strumenti/suoni042.py obiettivi` rifà i due suoni dell’avviso; con `riposo` si rifà quello della sosta sulla mappa della notte.
 
 `python3 strumenti/serie042.py soldati` rende di nuovo i soldati: circa 23 minuti di processore, divisi fra i core. `python3 strumenti/soldati049.py foglio prova.png guardia mira fuoco0` disegna solo le pose indicate.
 

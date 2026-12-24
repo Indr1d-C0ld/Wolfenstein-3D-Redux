@@ -14,11 +14,12 @@ struct Nome { const char *chiave, *testo; };
 constexpr std::array<Nome, static_cast<std::size_t>(Conto::QUANTI)> CONTI{{
     {"notti", "Notti cominciate"}, {"vinte", "Notti finite"}, {"prima_alba", "Finite prima dell'alba"}, {"piani", "Piani superati"}, {"cadute", "Ritirate"}, {"secondi", "Tempo in gioco"}, {"metri", "Metri percorsi"},
     {"guardie", "Guardie"}, {"scelti", "Scelti"}, {"ufficiali", "Ufficiali"}, {"mutanti", "Mutanti"}, {"cani", "Cani"}, {"castellano", "Il Castellano"}, {"primario", "Il Primario"}, {"fonditore", "Il Fonditore"}, {"ricercatori", "Ufficiali che ti cercavano"},
-    {"pistola", "Con la pistola"}, {"mitra", "Con il mitra"}, {"fucile", "Con il fucile"}, {"rotante", "Con la rotante"}, {"lama", "Con il coltello"}, {"scoppi", "Con uno scoppio"}, {"altrui", "Per mano loro"},
+    {"pistola", "Con la pistola"}, {"mitra", "Con il mitra"}, {"fucile", "Con il fucile"}, {"rotante", "Con la rotante"}, {"doppietta", "Con la doppietta"}, {"balestra", "Con la balestra"}, {"segnalatore", "Con la lanciarazzi"}, {"lanciafiamme", "Con il lanciafiamme"}, {"lama", "Con il coltello"}, {"scoppi", "Con uno scoppio"}, {"altrui", "Per mano loro"},
     {"sparati", "Colpi sparati"}, {"a_segno", "Colpi a segno"}, {"testa", "Alla testa"}, {"silenziose", "In silenzio"}, {"sorprese", "Colti di sorpresa"}, {"lontani", "Tiri lunghi"}, {"disarmati", "Disarmati"}, {"subiti", "Danni subìti"},
     {"segreti", "Segreti trovati"}, {"casse", "Casse aperte"}, {"tesori", "Tesori raccolti"}, {"moneta", "Valore dei tesori"}, {"reperti", "Reperti trovati"}, {"doppioni", "Doppioni venduti"}, {"rotti", "Arredi fatti a pezzi"}, {"studiati", "Caratteri capiti"}, {"perfette", "Ricariche perfette"},
     {"voto_s", "Piani da S"}, {"voto_a", "Piani da A"}, {"voto_b", "Piani da B"}, {"voto_c", "Piani da C"}, {"voto_d", "Piani da D"}, {"disegnate", "Mappe tue e ritoccate"},
-    {"incarichi", "Incarichi compiuti"}, {"radio", "Radio messe a tacere"}, {"carte", "Forzieri aperti"}, {"deposito", "Depositi saltati"}, {"prigioniero", "Prigionieri liberati"}, {"dispaccio", "Dispacci presi"}, {"centrale", "Centrali fermate"}, {"colture", "Colture distrutte"}}};
+    {"incarichi", "Incarichi compiuti"}, {"radio", "Radio messe a tacere"}, {"carte", "Forzieri aperti"}, {"deposito", "Depositi saltati"}, {"prigioniero", "Prigionieri liberati"}, {"dispaccio", "Dispacci presi"}, {"centrale", "Centrali fermate"}, {"colture", "Colture distrutte"},
+    {"dardi", "Dardi ripresi"}, {"accesi", "Nemici in fiamme"}, {"abbagliati", "Nemici accecati"}, {"sfondate", "Porte sfondate"}}};
 constexpr const char* GRADO[] = {"Fuggiasco", "Staffetta", "Esploratore", "Incursore", "Sabotatore", "Cacciatore", "Ombra", "Fantasma", "Flagello", "Leggenda"};
 constexpr std::array<Rigore, Carriera::RIGORI> RIGORE{{
     {"Notte serena", "Le regole di sempre."},
@@ -70,6 +71,11 @@ Vantaggi Carriera::vantaggi(int r) const {
     return v;
 }
 
+std::array<std::uint8_t, MODELLI + 1> Carriera::mestiere() const {
+    std::array<std::uint8_t, MODELLI + 1> v{};
+    for (int k = 1; k <= MODELLI; ++k) v[static_cast<std::size_t>(k)] = static_cast<std::uint8_t>(confidenza(static_cast<Modello>(k)));
+    return v;
+}
 int Carriera::raggiunti() const { return static_cast<int>(std::count_if(obiettivi.begin(), obiettivi.end(), [](int q) { return q != 0; })); }
 
 // I reperti non ci sono: contano solo se si esce vivi
@@ -83,6 +89,7 @@ Carriera::Conti Carriera::del_piano(const Mondo& m, int tic) {
     piu(Conto::ricercatori, g.meriti[Merito::nemesi]), piu(Conto::sparati, g.sparati), piu(Conto::a_segno, g.a_segno), piu(Conto::testa, g.alla_testa), piu(Conto::silenziose, g.silenziose), piu(Conto::sorprese, g.meriti[Merito::sorpresa]), piu(Conto::lontani, g.meriti[Merito::lontano]);
     piu(Conto::disarmati, g.disarmati), piu(Conto::subiti, g.subiti), piu(Conto::segreti, m.segreti_trovati), piu(Conto::casse, m.casse_aperte), piu(Conto::tesori, g.tesori), piu(Conto::moneta, g.punti);
     piu(Conto::rotti, m.rotti), piu(Conto::studiati, g.meriti[Merito::studio]), piu(Conto::perfette, g.perfette), piu(Conto::doppioni, g.doppioni);
+    piu(Conto::dardi, g.ripresi), piu(Conto::accesi, g.accesi), piu(Conto::abbagliati, g.abbagliati), piu(Conto::sfondate, g.sfondate);
     if (m.compiuto()) piu(Conto::incarichi, 1), piu(static_cast<Conto>(static_cast<int>(Conto::incarichi) + static_cast<int>(m.impegno.quale)), 1);
     return v;
 }
@@ -132,6 +139,13 @@ Pagella Carriera::chiudi(const Mondo& m, int tic, int grandezza, int grado_, int
         premia(mira >= 0.6f && g.sparati >= 20, "Mano sicura", 50);
         premia(secondi <= limite, "Svelto", 40);
     }
+    if (!disegnata) {                                       // un grado in più con un'arma: si dice, e vale qualcosa
+        const Conti v = del_piano(m, tic);
+        for (int k = 0; k < MODELLI; ++k) {
+            const auto q = static_cast<std::size_t>(static_cast<int>(Conto::pistola) + k);
+            if (const int era = officina::confidenza(conti[q]), ora = officina::confidenza(conti[q] + v[q]); ora > era) p.voci.push_back({std::string(nome(static_cast<Modello>(k + 1))) + ": " + nome_confidenza(ora), 0, 40 * ora}), p.grezza += 40 * ora;
+        }
+    }
     p.per_cento = p.superato ? p.voto == 'S' ? 150 : p.voto == 'A' ? 130 : p.voto == 'B' ? 115 : p.voto == 'C' ? 100 : 90 : 40;
     p.per_cento = p.per_cento * (100 + 15 * rigore_) / 100 * (100 + g.doti[Vantaggio::esperienza]) / 100;
     if (disegnata) p.per_cento /= 4;
@@ -174,6 +188,31 @@ int Carriera::registra(const Spedizione& s) {
     return static_cast<int>(k);
 }
 
+bool Carriera::rifinisci(Modello m, int k) {
+    if (m == Modello::niente || k < 0 || k >= FINITURE || k > confidenza(m)) return false;
+    finiture[static_cast<std::size_t>(m)] = static_cast<std::uint8_t>(k);
+    return true;
+}
+bool Carriera::preferisci(Modello m) {
+    if (m == Modello::niente || confidenza(m) < PER_COMINCIARE) return false;
+    preferita = preferita == m ? Modello::niente : m;
+    return true;
+}
+// La pistola e il mitra ci sono già: chi li preferisce li trova con un pezzo montato. Le altre si aggiungono, con di che usarle
+void Carriera::arma_la_notte(Corredo& c) const {
+    if (preferita == Modello::niente || confidenza(preferita) < PER_COMINCIARE) return;
+    if (preferita == Modello::pistola || preferita == Modello::mitra) {
+        c.mano = preferita == Modello::pistola ? 0 : 1;
+        Arma& a = c.arma();
+        monta(a, preferita == Modello::pistola ? Modulo::silenziatore : Modulo::caricatore), a.colpi = scheda(a).caricatore;
+        return;
+    }
+    Arma a{preferita, Rarita::comune, {}, {}, 0};
+    const Scheda s = scheda(a);
+    a.colpi = s.caricatore, c.armi[2] = a, c.mano = 2;
+    c.riserva(s.calibro) = std::max(c.riserva(s.calibro), speciale(s.calibro) ? PRIMI[static_cast<std::size_t>(s.calibro)] : DA_BOTTEGA[static_cast<std::size_t>(s.calibro)]);
+}
+
 std::string Carriera::scrivi() const {
     std::ostringstream s;
     s << "officina-carriera 1\nesperienza " << esperienza << "\nrigore " << rigore_vinto << "\nperizie";
@@ -183,6 +222,8 @@ std::string Carriera::scrivi() const {
     for (std::size_t k = 0; k < conti.size(); ++k) if (conti[k]) s << "conto " << CONTI[k].chiave << ' ' << conti[k] << "\n";
     for (std::size_t k = 0; k < fuori.size(); ++k) if (fuori[k]) s << "fuori " << CONTI[k].chiave << ' ' << fuori[k] << "\n";
     for (int k = 0; k < OBIETTIVI; ++k) if (const int q = obiettivi[static_cast<std::size_t>(k)]) s << "obiettivo " << obiettivo(k).sigla << ' ' << q << "\n";
+    for (int k = 1; k <= MODELLI; ++k) if (const int q = finiture[static_cast<std::size_t>(k)]) s << "finitura " << immagine(static_cast<Modello>(k)) << ' ' << q << "\n";
+    if (preferita != Modello::niente) s << "preferita " << immagine(preferita) << "\n";
     for (const Impresa& i : albo) s << "impresa " << i.seme << ' ' << i.punti << ' ' << i.rigore << ' ' << i.piani << ' ' << i.minuti << ' ' << i.cadute << ' ' << i.livello << ' ' << i.finita << "\n";
     s << "fine\n";
     return s.str();
@@ -217,6 +258,13 @@ std::optional<Carriera> Carriera::leggi(const std::string& testo) {
             std::string sigla;
             int quando = 0;
             if (q >> sigla >> quando) if (const int k = obiettivo_di(sigla.c_str()); k >= 0) c.obiettivi[static_cast<std::size_t>(k)] = std::clamp(quando, 20000101, 99991231);
+        } else if (parola == "finitura" || parola == "preferita") {
+            std::string quale;
+            int n = 0;
+            q >> quale;
+            if (parola == "finitura") q >> n;
+            if (q) for (int k = 1; k <= MODELLI; ++k)
+                if (const auto m = static_cast<Modello>(k); quale == immagine(m)) parola == "finitura" ? static_cast<void>(c.finiture[static_cast<std::size_t>(k)] = static_cast<std::uint8_t>(std::clamp(n, 0, FINITURE - 1))) : static_cast<void>(c.preferita = m);
         } else if (parola == "impresa") {
             Impresa i;
             if (q >> i.seme >> i.punti >> i.rigore >> i.piani >> i.minuti >> i.cadute >> i.livello >> i.finita && c.albo.size() < ALBO) c.albo.push_back(i);
@@ -225,6 +273,8 @@ std::optional<Carriera> Carriera::leggi(const std::string& testo) {
     }
     if (!fine) return {};
     c.esperienza = std::clamp(c.esperienza, 0, serve(LIVELLI)), c.rigore_vinto = std::clamp(c.rigore_vinto, -1, RIGORI - 1);
+    for (int k = 1; k <= MODELLI; ++k) c.finiture[static_cast<std::size_t>(k)] = static_cast<std::uint8_t>(std::min<int>(c.finiture[static_cast<std::size_t>(k)], c.confidenza(static_cast<Modello>(k))));
+    if (c.preferita != Modello::niente && c.confidenza(c.preferita) < PER_COMINCIARE) c.preferita = Modello::niente;
     if (c.liberi() < 0) c.addestramento = {};               // punti che non tornano: si ridistribuiscono
     std::stable_sort(c.albo.begin(), c.albo.end(), [](const Impresa& a, const Impresa& b) { return a.punti > b.punti; });
     return c;

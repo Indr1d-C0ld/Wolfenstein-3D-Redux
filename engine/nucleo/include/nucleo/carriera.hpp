@@ -7,6 +7,7 @@
 #include <string>
 #include <vector>
 
+#include "nucleo/armi.hpp"
 #include "nucleo/obiettivi.hpp"
 #include "nucleo/pregi.hpp"
 
@@ -19,11 +20,12 @@ struct Spedizione;
 enum class Conto : std::uint8_t {
     notti, vinte, prima_alba, piani, cadute, secondi, metri,
     guardie, scelti, ufficiali, mutanti, cani, castellano, primario, fonditore, ricercatori,
-    pistola, mitra, fucile, rotante, lama, scoppi, altrui,
+    pistola, mitra, fucile, rotante, doppietta, balestra, segnalatore, lanciafiamme, lama, scoppi, altrui,
     sparati, a_segno, testa, silenziose, sorprese, lontani, disarmati, subiti,
     segreti, casse, tesori, moneta, reperti, doppioni, rotti, studiati, perfette,
     voto_s, voto_a, voto_b, voto_c, voto_d, disegnate,
     incarichi, radio, carte, deposito, prigioniero, dispaccio, centrale, colture,
+    dardi, accesi, abbagliati, sfondate,
     QUANTI
 };
 const char* nome(Conto c);                                  // come si legge
@@ -59,6 +61,8 @@ struct Carriera {
     using Conti = std::array<std::int64_t, static_cast<std::size_t>(Conto::QUANTI)>;
     Conti conti{}, fuori{};                                 // fuori: la parte fatta su mappe proprie o ritoccate, che per gli obiettivi non vale
     std::array<int, OBIETTIVI> obiettivi{};                 // quando ciascuno è stato raggiunto, come 20261224; 0: non ancora
+    std::array<std::uint8_t, MODELLI + 1> finiture{};       // come si vuole vedere ogni arma: 0 di serie
+    Modello preferita = Modello::niente;                    // quella con cui si comincia una notte
     int rigore_vinto = -1;                                  // il più duro portato a termine
     std::vector<Impresa> albo;
 
@@ -72,6 +76,11 @@ struct Carriera {
     int aperti() const { return rigore_vinto + 2 > RIGORI ? RIGORI : rigore_vinto + 2; }        // quanti rigori si possono scegliere
     std::uint32_t raccolta() const;
     bool completa(int serie) const;
+    int confidenza(Modello m) const { return officina::confidenza(conto(static_cast<Conto>(static_cast<int>(Conto::pistola) + static_cast<int>(m) - 1))); }
+    std::array<std::uint8_t, MODELLI + 1> mestiere() const;
+    bool rifinisci(Modello m, int k);                       // una finitura per ogni grado di confidenza raggiunto
+    bool preferisci(Modello m);                             // solo un'arma che si sente di casa; la stessa due volte: nessuna
+    void arma_la_notte(Corredo& c) const;                   // ciò che la preferita aggiunge al corredo di partenza
     Vantaggi vantaggi(int rigore = 0) const;                // perizie, serie finite, e ciò che il rigore toglie
     std::int64_t conto(Conto c) const { return conti[static_cast<std::size_t>(c)]; }
     int raggiunti() const;                                  // quanti obiettivi

@@ -54,7 +54,7 @@ void Mondo::schegge(const Punto& p, const Punto& verso, Materia che, float forza
     for (std::size_t i = poi; i < grani.size(); ++i) grani[i].che = che;
 }
 
-void Mondo::impatto(const Colpito& k, const Punto& dir, float forza) {
+void Mondo::impatto(const Colpito& k, const Punto& dir, float forza, bool muto) {
     if (k.faccia == 6) return;
     const Cella& c = m_.at(k.cx, k.cy);
     const Sup s = k.faccia == 4 ? c.pav : k.faccia == 5 ? c.sof : c.fascia(k.p.z, k.faccia);
@@ -68,7 +68,7 @@ void Mondo::impatto(const Colpito& k, const Punto& dir, float forza) {
     const Punto fuori{k.p.x + n.x * 0.03f, k.p.y + n.y * 0.03f, k.p.z + n.z * 0.03f};
     urti.push_back({fuori, via, che, forza, vista_.intero()});
     schegge(fuori, via, che, forza);
-    suona(resa(che).voce, k.p, resa(che).forte * std::min(1.2f, 0.7f + 0.3f * forza));
+    if (!muto) suona(resa(che).voce, k.p, resa(che).forte * std::min(1.2f, 0.7f + 0.3f * forza));
     if ((s == Sup::tubi || s == Sup::quadro || s == Sup::neon) && k.faccia < 4 && getti.size() < 24) {          // un tubo sfiata, un quadro frigge
         const bool tubo = s == Sup::tubi;
         getti.push_back({fuori, n, tubo ? Materia::vapore : Materia::ferro, tubo ? 260 : 70});
@@ -297,7 +297,7 @@ void Mondo::muovi_grani() {
 
     for (Particella& p : grani) {
         --p.vita;
-        const bool vola = p.tipo == Grana::fumo || p.tipo == Grana::polvere || p.tipo == Grana::veleno, liquida = p.tipo == Grana::sangue || p.tipo == Grana::goccia, foglia = p.tipo == Grana::scheggia && (p.che == Materia::foglia || p.che == Materia::stoffa);
+        const bool vola = p.tipo == Grana::fumo || p.tipo == Grana::polvere || p.tipo == Grana::veleno || p.tipo == Grana::vampa, liquida = p.tipo == Grana::sangue || p.tipo == Grana::goccia, foglia = p.tipo == Grana::scheggia && (p.che == Materia::foglia || p.che == Materia::stoffa);
         if (p.v.x == 0 && p.v.y == 0 && p.v.z == 0 && !vola) continue;                      // ferma a terra
         p.v.z -= vola ? -0.00004f : GRAVITA * (foglia ? 0.16f : 0.8f);
         if (vola) p.v.x *= 0.94f, p.v.y *= 0.94f, p.v.z *= 0.97f;

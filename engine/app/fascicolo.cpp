@@ -57,7 +57,7 @@ void Scena::insegna(Tela& t, int grado, int cx, int cy, int alto) const {
 }
 
 void Scena::fascicolo(Tela& t, const Carriera& c, int foglio, int voce, bool conferma, const Fatti* finora) const {
-    static constexpr const char* NOMI[FOGLI] = {"Grado", "Perizie", "Raccolta", "Registro", "Obiettivi", "Albo"};
+    static constexpr const char* NOMI[FOGLI] = {"Grado", "Perizie", "Armi", "Raccolta", "Registro", "Obiettivi", "Albo"};
     t.riempi(ui_[inchiostro]);
     grande.disegna(t, 32, 18, "FASCICOLO", ui_[bianco], Allinea::sinistra, ui_[nero]);
     int x = 214;
@@ -67,7 +67,7 @@ void Scena::fascicolo(Tela& t, const Carriera& c, int foglio, int voce, bool con
         x = fine + 20;
     }
     const int liberi = c.liberi();
-    if (liberi > 0) piccolo.disegna(t, W - 32, 27, std::to_string(liberi) + (liberi == 1 ? " punto da spendere" : " punti da spendere"), ui_[verde], Allinea::destra, ui_[nero]);
+    if (liberi > 0) piccolo.disegna(t, W - 32, 27, std::to_string(liberi) + (liberi == 1 ? " punto" : " punti"), ui_[verde], Allinea::destra, ui_[nero]);
     t.linea_orizzontale(32, W - 33, 46, ui_[fumo]);
     std::string tasti = "TAB  pagina   ESC  indietro";
     char r[200];
@@ -133,6 +133,9 @@ void Scena::fascicolo(Tela& t, const Carriera& c, int foglio, int voce, bool con
         const char* no = fatti >= p.gradi ? "La sai già tutta." : spesi < p.soglia ? "Prima servono più punti in questo ramo." : liberi <= 0 ? "Non hai punti: arrivano salendo di livello." : "";
         piccolo.disegna(t, 32, 466, conferma ? "CANC ancora una volta: dimentichi tutto e riprendi ogni punto." : no, ui_[conferma ? rosso : grigio]);
         tasti = std::string("FRECCE  scegli   ") + (*no ? "" : "INVIO  impara   ") + (c.addestramento.spesi() ? "CANC  ricomincia da capo   " : "") + tasti;
+    } else if (foglio == fg_armi) {
+        armeria(t, c, voce);
+        tasti = "SU GIÙ  arma   SINISTRA DESTRA  finitura   " + tasti;
     } else if (foglio == fg_raccolta) {
         voce = std::clamp(voce, 0, REPERTI - 1);
         for (int s = 0; s < SERIE; ++s) {
@@ -163,14 +166,14 @@ void Scena::fascicolo(Tela& t, const Carriera& c, int foglio, int voce, bool con
         constexpr int QUANTI = static_cast<int>(Conto::QUANTI), RIGHE = (QUANTI + 2) / 3;
         for (int k = 0; k < QUANTI; ++k) {
             const auto q = static_cast<Conto>(k);
-            const int px = 32 + k / RIGHE * 304, py = 61 + k % RIGHE * 21;
+            const int px = 32 + k / RIGHE * 304, py = 60 + k % RIGHE * 19;
             const std::int64_t v = c.conto(q);
-            if (k % RIGHE % 2 == 0) vela(t, px, py - 4, 288, 20), t.rettangolo_pieno(px, py - 4, 288, 20, ui_[nero]);
+            if (k % RIGHE % 2 == 0) vela(t, px, py - 3, 288, 19), t.rettangolo_pieno(px, py - 3, 288, 19, ui_[nero]);
             piccolo.disegna(t, px + 8, py + 2, nome(q), ui_[v ? osso : grigio]), medio.disegna(t, px + 280, py - 2, valore(q, v), ui_[v ? bianco : fumo], Allinea::destra, ui_[nero]);
         }
         const std::int64_t s = c.conto(Conto::sparati);
         std::snprintf(r, sizeof r, "Mira di una vita: %lld%%", static_cast<long long>(s ? 100 * c.conto(Conto::a_segno) / s : 0));
-        medio.disegna(t, 32, 458, r, ui_[ambra], Allinea::sinistra, ui_[nero]);
+        medio.disegna(t, 32, 474, r, ui_[ambra], Allinea::sinistra, ui_[nero]);
     } else if (foglio == fg_obiettivi) {
         obiettivi(t, c, voce, finora ? *finora : Fatti{c});
         tasti = "SU GIÙ  capitolo   " + tasti;

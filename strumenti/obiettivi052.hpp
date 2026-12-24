@@ -1,4 +1,4 @@
-// Centoquattro emblemi, uno per obiettivo, nell'ordine della tavola di nucleo/obiettivi.cpp: otto per capitolo, numeri da 200 a 303; 304 e' quello
+// Centododici emblemi, uno per obiettivo, nell'ordine della tavola di nucleo/obiettivi.cpp: otto per capitolo, numeri da 200 a 311; 312 e' quello
 // degli obiettivi ancora nascosti. Ogni scena sta fra -10 e 10 in larghezza e fra 0 e 18 in altezza; dove serve si riusano gli oggetti del gioco.
 #pragma once
 static void modello(int k, S& s);
@@ -386,25 +386,74 @@ static void emblema(int n, S& s) {
         for (float y : {3.0f, 8.0f}) s.u(s.cassa({0, y, 0.6f}, {5.9f, 0.55f, 2.9f}, 1.6f), NERO); s.u(s.cassa({0, 5.5f, 3.5f}, {2.5f, 1.5f, 0.3f}, 0.2f), CERAMICA), s.u(s.asta({-1.2f, 5.5f, 3.9f}, {1.2f, 5.5f, 3.9f}, 0.28f), ROSSO), s.u(s.asta({0, 4.5f, 3.9f}, {0, 6.5f, 3.9f}, 0.28f), ROSSO);
         V a{0, 11.0f, 1.4f}; for (int i = 1; i <= 9; ++i) { const float t = static_cast<float>(i) / 9.0f; const V b{5.6f * t * t + 0.8f * std::sin(t * 8), 11.0f + 5.2f * std::sin(t * 1.9f), 1.4f}; s.u(s.asta(a, b, 0.42f), PAGLIA); a = b; }
         s.u(stella(p, a, 3.4f, 0.5f, 8, 0.35f), BRACE), s.u(s.palla(a + V{0, 0, 0.4f}, 1.15f), LUCE); for (int i = 0; i < 5; ++i) { const float q = 1.3f * static_cast<float>(i) + 0.4f; s.u(s.palla(a + V{3.6f * std::cos(q), 3.0f * std::sin(q), 0.6f}, 0.34f), LUCE); } break; }
+    // --- arsenale
+    case 96: {                                                                      // la porta sfondata, e due cartucce
+        s.u(s.cassa({0, 9.0f, -2.4f}, {8.6f, 9.0f, 1.0f}, 0.3f), FERRO), s.via(s.cassa({0, 8.6f, -1.6f}, {7.0f, 8.0f, 1.6f}, 0.1f));
+        const float buco = std::hypot(p.x - 0.6f, (p.y - 10.4f) * 0.92f) - 3.5f - 0.9f * std::sin(5 * std::atan2(p.y - 10.4f, p.x - 0.6f) + 0.7f) - 0.5f * std::sin(9 * std::atan2(p.y - 10.4f, p.x - 0.6f));
+        for (int i = 0; i < 4; ++i) s.u(std::max(s.cassa({-5.1f + 3.4f * static_cast<float>(i), 8.6f, -1.0f}, {1.55f, 7.8f, 0.7f}, 0.25f), -buco * 0.55f), i % 2 ? LEGNOY : LEGNOX);
+        for (float y : {4.0f, 15.0f}) s.u(std::max(s.cassa({0, y, -0.1f}, {7.0f, 0.65f, 0.35f}, 0.15f), -buco * 0.55f), ACCIAIO);
+        s.u(s.cassa({0.6f, 10.4f, -2.6f}, {4.6f, 4.8f, 0.3f}, 0.1f), LUCE);
+        for (float l : {-1.0f, 1.0f}) mini(s, {l * 4.0f, 3.0f, 3.4f}, 1.15f, 0, l * 1.05f, [](S& q) { cartuccia(q, {0, -2.4f, 0}, false, ROSSO, 1.15f); });
+        break; }
+    case 97: {                                                                      // un dardo ripreso, con la punta in giu', e quelli gia' nella cinghia
+        for (int i = 0; i < 4; ++i) mini(s, {-5.4f + 2.6f * static_cast<float>(i), 8.4f, -1.0f}, 0.86f, 0, -PI / 2, [i](S& q) { un_dardo(q, {0, 0, 0}, 6.6f, 1.25f, i % 2 ? OSSO : ROSSO); });
+        s.u(s.cassa({-1.5f, 7.4f, 0.1f}, {7.6f, 1.5f, 1.3f}, 0.4f), CUOIO), s.u(s.cassa({-6.6f, 7.4f, 1.5f}, {1.1f, 1.7f, 0.3f}, 0.2f), OTTONE), s.via(s.cassa({-6.6f, 7.4f, 1.8f}, {0.55f, 1.05f, 0.3f}, 0.1f));
+        mini(s, {5.0f, 8.6f, 2.8f}, 1.12f, 0, 0.98f, [](S& q) { un_dardo(q, {0, 0, 0}, 6.8f, 1.35f, ROSSO); });
+        break; }
+    case 98: {                                                                      // il lampo in piena faccia
+        s.u(s.uovo({0, 5.8f, -1.0f}, {4.0f, 4.9f, 3.8f}), PELLE), elmo(s, {0, 9.4f, -1.0f}, 1.02f, 0, 0), s.u(s.cassa({0, 0.6f, -1.0f}, {7.0f, 1.6f, 2.8f}, 1.2f), FELDGRAU);
+        for (float x : {-1.55f, 1.55f}) s.u(s.asta({x - 0.9f, 6.9f, 2.7f}, {x, 6.3f, 2.9f}, 0.34f), NERO), s.u(s.asta({x, 6.3f, 2.9f}, {x + 0.9f, 6.9f, 2.7f}, 0.34f), NERO);
+        s.u(s.uovo({0, 3.2f, 2.3f}, {1.3f, 0.85f, 0.8f}), NERO);
+        s.u(stella(p, {6.6f, 14.0f, 2.6f}, 5.6f, 0.5f, 8, 0.32f), BRACE), s.u(stella(p, {6.6f, 14.0f, 3.2f}, 3.6f, 0.5f, 8, 0.4f), LUCE), s.u(s.palla({6.6f, 14.0f, 3.4f}, 1.3f), LUCE);
+        break; }
+    case 99: {                                                                      // la catasta che brucia
+        for (int i = 0; i < 3; ++i) { const float x = -5.0f + 5.0f * static_cast<float>(i); s.u(s.cilz({x, 2.4f, 0}, 5.2f, 2.35f, 0.3f), LEGNOX), s.u(s.cilz({x, 2.4f, 5.2f}, 0.25f, 1.9f, 0.1f), PAGLIA), s.u(s.anelloz({x, 2.4f, 5.4f}, 1.05f, 0.2f), LEGNOY); }
+        for (float x : {-2.5f, 2.5f}) s.u(s.cilz({x, 6.5f, 0}, 4.6f, 2.2f, 0.3f), LEGNOX), s.u(s.cilz({x, 6.5f, 4.6f}, 0.25f, 1.75f, 0.1f), PAGLIA), s.u(s.anelloz({x, 6.5f, 4.8f}, 0.95f, 0.2f), LEGNOY);
+        fiamma(s, {0, 7.6f, 1.6f}, 1.75f), fiamma(s, {-4.6f, 5.4f, 2.0f}, 1.15f), fiamma(s, {4.8f, 5.2f, 2.0f}, 1.05f);
+        break; }
+    case 100: {                                                                     // la mela, e il dardo che la passa da parte a parte
+        s.u(std::max(fondi(s.uovo({-1.9f, 8.0f, 0}, {4.7f, 5.6f, 4.9f}), s.uovo({1.9f, 8.0f, 0}, {4.7f, 5.6f, 4.9f}), 0.8f), -s.palla({0, 14.6f, 0}, 1.9f)), GEMMAR);
+        s.u(s.asta({0, 12.2f, 0}, {0.9f, 16.0f, 0.4f}, 0.42f), LEGNOY); { S q; q.p = piega(p, {3.4f, 15.2f, 0.4f}, 0.75f); s.u(q.uovo({3.4f, 15.2f, 0.4f}, {2.8f, 1.15f, 0.45f}), GEMMAV); }
+        s.u(s.uovo({-3.6f, 10.6f, 3.9f}, {0.8f, 1.5f, 0.5f}), LUCE);
+        mini(s, {0, 7.8f, 0}, 1.22f, 0.32f, 0.16f, [](S& q) { un_dardo(q, {0, 0, 0}, 7.4f, 1.3f, OSSO); });
+        break; }
+    case 101: {                                                                     // il guanto chiuso sull'impugnatura
+        mini(s, {0, 9.0f, 0}, 1.0f, 0, 0.0f, [](S& q) {
+            q.u(q.asta({1.6f, 6.4f, 0}, {-1.8f, -8.2f, 0}, 2.2f, 2.5f), LEGNOY), q.u(q.cassa({3.0f, 7.4f, 0}, {5.6f, 1.6f, 1.9f}, 0.4f), ACCIAIO), q.u(q.cilx({9.4f, 7.9f, 0}, 1.6f, 0.95f, 0.1f), FERRO), q.u(q.palla({-1.5f, -6.0f, 2.3f}, 0.6f), OTTONE);
+            q.u(q.uovo({-3.2f, 0.8f, -0.4f}, {3.6f, 4.8f, 3.4f}), CUOIO);
+            for (int i = 0; i < 4; ++i) { const float y = 3.4f - 2.35f * static_cast<float>(i), x = -0.52f * static_cast<float>(i); q.u(q.asta({x - 2.8f, y, 2.2f}, {x + 1.8f, y - 0.1f, 3.0f}, 1.28f, 1.2f), CUOIO), q.u(q.asta({x + 1.8f, y - 0.1f, 3.0f}, {x + 2.9f, y - 0.2f, 0.9f}, 1.15f, 1.0f), CUOIO), q.u(q.asta({x - 1.9f, y + 0.1f, 3.45f}, {x + 0.4f, y, 3.95f}, 0.24f), PAGLIA); }
+            q.u(q.asta({-3.0f, 4.0f, 1.6f}, {1.0f, 5.4f, 2.6f}, 1.2f, 1.0f), CUOIO), q.u(q.asta({-5.2f, -1.6f, -0.4f}, {-8.0f, -5.6f, -0.4f}, 3.0f, 3.5f), CUOIO);
+            { S w; w.p = piega(q.p, {-7.6f, -5.0f, -0.4f}, -0.96f); q.u(w.cassa({-7.6f, -5.0f, -0.4f}, {0.55f, 4.0f, 3.9f}, 0.4f), PAGLIA); }
+        });
+        break; }
+    case 102: {                                                                     // la doppietta e la balestra in croce, sopra una stella
+        s.u(stella(p, {0, 9.0f, -3.4f}, 8.4f, 0.6f, 5, 0.45f), ORO);
+        mini(s, {0.4f, 8.6f, 1.6f}, 0.56f, 0, 0.80f, [](S& q) { q.p = q.p + V{0, 7.0f, 0}; arsenale(400, q); });
+        mini(s, {-0.4f, 8.6f, -0.8f}, 0.62f, PI, -0.80f, [](S& q) { q.p = q.p + V{0, 6.0f, 0}; arsenale(401, q); });
+        break; }
+    case 103: {                                                                     // la lanciarazzi, con la stella rossa appena partita
+        mini(s, {-2.2f, 5.6f, 0}, 0.98f, 0, -0.30f, [](S& q) { q.p = q.p + V{0, 5.4f, 0}; arsenale(402, q); });
+        s.u(stella(p, {6.4f, 14.2f, 0.4f}, 4.6f, 0.5f, 8, 0.32f), ROSSO), s.u(stella(p, {6.4f, 14.2f, 1.0f}, 2.7f, 0.5f, 8, 0.4f), BRACE), s.u(s.palla({6.4f, 14.2f, 1.4f}, 1.05f), LUCE);
+        break; }
     // --- editor
-    case 96: {                                                                      // il compasso sul disegno
+    case 104: {                                                                      // il compasso sul disegno
         s.u(s.cassa({0, 0.8f, 1.0f}, {9.0f, 0.5f, 4.6f}, 0.1f), CERAMICA); { S q; q.p = p - V{0, 1.4f, 1.6f}; s.u(std::max(std::abs(std::hypot(q.p.x, q.p.z * 1.0f) - 4.4f) - 0.3f, std::abs(q.p.y) - 0.35f), BLU); } s.u(s.asta({0, 14.0f, 0}, {-4.4f, 1.6f, 1.6f}, 0.85f, 0.3f), OTTONE), s.u(s.asta({0, 14.0f, 0}, {4.4f, 3.6f, 1.6f}, 0.85f, 0.6f), OTTONE), s.u(s.asta({4.4f, 3.6f, 1.6f}, {5.0f, 1.6f, 1.6f}, 0.5f, 0.2f), NERO), s.u(s.cilz({0, 14.0f, 0}, 1.1f, 1.8f, 0.3f), ORO), s.u(s.cily({0, 16.6f, 0}, 1.2f, 0.75f), ACCIAIO), s.u(std::max(s.anelloz({0, 14.0f, 0.6f}, 6.2f, 0.32f), std::max(p.y - 9.0f, std::abs(p.x) - 2.6f)), ACCIAIO); break; }
-    case 97: {                                                                      // tre chiavi e tre serrature
+    case 105: {                                                                      // tre chiavi e tre serrature
         auto chiave_ = [&](float a, Mat m, int denti) { mini(s, {0, 14.6f, 0.4f * static_cast<float>(denti)}, 1.0f, 0, a, [=](S& q) { q.u(q.asta({0, -4.0f, 0}, {0, -13.6f, 0}, 0.75f), m), q.u(q.anelloz({0, -2.4f, 0}, 1.9f, 0.75f), m), q.u(q.anello({0, -5.0f, 0}, 0.75f, 0.4f), m); for (int i = 0; i < denti; ++i) q.u(q.cassa({1.4f, -13.0f + 1.7f * static_cast<float>(i), 0}, {1.3f, 0.6f, 0.5f}, 0.1f), m); }); }; chiave_(0.55f, ORO, 2), chiave_(0.0f, ACCIAIO, 3), chiave_(-0.55f, RAME, 1); s.u(s.anelloz({0, 14.8f, 0.6f}, 2.6f, 0.55f), FERRO); break; }
-    case 98: {                                                                      // il libro cavo con la chiave dentro
+    case 106: {                                                                      // il libro cavo con la chiave dentro
         S q; q.p = china(p, {0, 6, 0}, -0.85f); s.u(q.cassa({2.0f, 4.6f, 0}, {6.2f, 2.0f, 7.4f}, 0.3f), ROSSO), s.u(q.cassa({2.3f, 5.2f, 0}, {5.7f, 1.9f, 6.9f}, 0.1f), CERAMICA), s.via(q.cassa({2.2f, 7.4f, 0}, {3.6f, 2.2f, 4.8f}, 0.2f)), s.u(q.cassa({2.2f, 5.0f, 0}, {3.8f, 0.3f, 5.0f}, 0.1f), NERO); { S w; w.p = piega(q.p, {-4.2f, 4.0f, 0}, -0.55f); s.u(w.cassa({-9.6f, 3.4f, 0}, {5.4f, 0.5f, 7.4f}, 0.2f), ROSSO), s.u(w.cassa({-9.2f, 4.1f, 0}, {4.8f, 0.3f, 6.8f}, 0.1f), PAGLIA); }
         s.u(q.asta({2.2f, 6.2f, -2.0f}, {2.2f, 6.2f, 3.6f}, 0.62f), ORO), s.u(q.anello({2.2f, 6.2f, -2.8f}, 1.4f, 0.6f), ORO), s.u(q.cassa({3.4f, 6.2f, 3.2f}, {1.1f, 0.5f, 0.45f}, 0.1f), ORO), s.u(q.cassa({3.4f, 6.2f, 1.8f}, {1.1f, 0.5f, 0.45f}, 0.1f), ORO); break; }
-    case 99: {                                                                      // una folla di elmetti
+    case 107: {                                                                      // una folla di elmetti
         for (int r = 0; r < 3; ++r) for (int i = 0; i < 3 - r % 2; ++i) { const float x = (static_cast<float>(i) - (r % 2 ? 0.5f : 1.0f)) * 6.2f, y = 12.4f - 5.0f * static_cast<float>(r), z = -3.0f + 3.0f * static_cast<float>(r); s.u(s.uovo({x, y - 1.6f, z + 0.2f}, {2.1f, 2.0f, 1.9f}), PELLE), elmo(s, {x, y - 0.4f, z}, 0.66f, 0.2f * static_cast<float>(i - 1), 0); for (float e : {-0.8f, 0.8f}) s.u(s.palla({x + e, y - 1.6f, z + 2.1f}, 0.35f), NERO); } break; }
-    case 100: {                                                                      // la poltrona e la lampada
+    case 108: {                                                                      // la poltrona e la lampada
         s.u(s.cassa({-2.2f, 3.6f, 0.4f}, {4.4f, 1.8f, 3.4f}, 0.8f), GEMMAR), s.u(s.cassa({-2.2f, 8.6f, -2.4f}, {4.8f, 5.0f, 1.2f}, 1.0f), ROSSO), s.u(s.cassa({-2.2f, 6.0f, 0.4f}, {3.6f, 0.9f, 3.2f}, 0.7f), ROSSO); for (float x : {-7.2f, 2.8f}) s.u(s.cassa({x, 4.6f, 0.2f}, {1.3f, 3.2f, 3.6f}, 0.9f), ROSSO), s.u(s.cily({x, 0.7f, 2.6f}, 0.8f, 0.6f), SCUROY); s.u(s.cily({7.4f, 0.4f, -1}, 0.5f, 2.2f, 0.2f), OTTONE), s.u(s.cily({7.4f, 6.8f, -1}, 6.6f, 0.42f), OTTONE), s.u(s.tornio({{0, 12.0f}, {3.4f, 12.0f}, {2.0f, 16.0f}, {0, 16.0f}}, {7.0f, 0, -1}), LUCE), s.u(s.anello({7.0f, 12.0f, -1}, 3.3f, 0.35f), ORO); break; }
-    case 101: {                                                                      // casa propria
+    case 109: {                                                                      // casa propria
         s.u(s.cassa({0, 4.6f, 0}, {6.4f, 4.6f, 3.0f}, 0.2f), CERAMICA); s.u(cuneo(p, {0, 8.6f, 0}, 9.0f, 6.6f, 3.8f) + 0.16f * std::sin(p.y * 4.4f), COTTO); s.u(s.cassa({4.6f, 14.0f, -0.6f}, {1.1f, 2.6f, 1.1f}, 0.1f), COTTO), s.u(s.cassa({4.6f, 16.6f, -0.6f}, {1.5f, 0.45f, 1.5f}, 0.1f), PIETRA); s.u(std::max(std::min(std::max(std::abs(p.x) - 1.6f, p.y - 4.4f), std::hypot(p.x, p.y - 4.4f) - 1.6f), std::abs(p.z - 3.0f) - 0.4f), SCUROY), s.u(s.palla({0.9f, 3.0f, 3.6f}, 0.42f), ORO); for (float x : {-4.2f, 4.2f}) s.u(s.cassa({x, 5.2f, 3.0f}, {1.35f, 1.5f, 0.3f}, 0.1f), LUCE), s.u(s.cassa({x, 5.2f, 3.3f}, {0.22f, 1.5f, 0.2f}, 0.05f), SCUROY), s.u(s.cassa({x, 5.2f, 3.3f}, {1.35f, 0.22f, 0.2f}, 0.05f), SCUROY); s.u(s.cassa({0, 0.3f, 1}, {9.4f, 0.4f, 4.6f}, 0.2f), FOGLIA); break; }
-    case 102: {                                                                      // la collana di cinque pietre
+    case 110: {                                                                      // la collana di cinque pietre
         for (int i = 0; i < 27; ++i) { const float a = -2.75f + 0.2115f * static_cast<float>(i); s.u(s.palla({7.4f * std::sin(a), 9.6f - 7.4f * std::cos(a), 0}, 0.62f), ORO); } const Mat m[] = {GEMMAV, GEMMAB, GEMMAR, GEMMAB, GEMMAV}; for (int i = 0; i < 5; ++i) { const float a = -1.24f + 0.62f * static_cast<float>(i), r = i == 2 ? 2.3f : 1.75f; const V c{7.6f * std::sin(a), 9.6f - 7.6f * std::cos(a), 1.0f}; s.u(s.cilz(c, 0.5f, r + 0.45f, 0.3f), ORO), s.u(s.uovo(c + V{0, 0, 0.6f}, {r, r, 1.0f}), m[i]); } break; }
-    case 103: {                                                                      // tre re sulla stessa scacchiera
+    case 111: {                                                                      // tre re sulla stessa scacchiera
         s.u(s.cassa({0, 0.7f, 0}, {9.4f, 0.7f, 4.4f}, 0.2f), (static_cast<int>(std::floor(p.x / 2.6f)) + static_cast<int>(std::floor(p.z / 2.6f))) & 1 ? NERO : CERAMICA); int i = 0; for (float x : {-5.6f, 0.0f, 5.6f}) { const Mat m[] = {STIVALE, ROSSO, CERAMICA}; const float y = 1.4f, z = i == 1 ? 1.4f : -0.4f; s.u(tornito(s, dolce({{0, 0}, {2.5f, 0}, {2.4f, 1.0f}, {1.3f, 2.0f}, {1.0f, 6.0f}, {1.9f, 7.4f}, {1.2f, 8.0f}, {1.9f, 11.0f}, {0, 11.6f}}), {x, y, z}), m[i]), s.u(s.anello({x, y + 7.4f, z}, 1.7f, 0.4f), ORO), s.u(s.palla({x, y + 12.4f, z}, 0.75f), ORO), s.u(s.cassa({x, y + 13.6f, z}, {0.3f, 0.9f, 0.3f}, 0.1f), ORO); ++i; } break; }
-    case 104: {                                                                      // ancora nascosto: un lucchetto
+    case 112: {                                                                      // ancora nascosto: un lucchetto
         s.u(std::max(std::abs(std::max(std::abs(p.x), 0.0f) - 3.6f) - 1.05f, std::max(std::abs(p.y - 9.6f) - 2.6f, std::abs(p.z) - 1.0f)), ACCIAIO), s.u(std::max(s.anelloz({0, 12.0f, 0}, 3.6f, 1.05f), 12.0f - p.y), ACCIAIO), s.u(s.cassa({0, 5.2f, 0}, {6.0f, 4.8f, 2.2f}, 0.9f), FERRO); for (float x : {-4.8f, 4.8f}) for (float y : {1.6f, 8.8f}) s.u(s.palla({x, y, 2.1f}, 0.55f), ACCIAIO); s.u(s.cilz({0, 6.2f, 2.2f}, 0.4f, 1.6f, 0.2f), NERO), s.u(s.cassa({0, 4.0f, 2.2f}, {0.75f, 2.0f, 0.4f}, 0.1f), NERO); break; }
     default: s.d = 50; break;
     }

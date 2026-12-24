@@ -4,6 +4,9 @@
 #ifdef REPERTI
 #include "reperti051.hpp"                                                           // reperti051.cpp: stesso banco, altri modelli
 #endif
+#if defined TERRA || defined OBIETTIVI
+#include "terra054.hpp"                                                             // terra054.cpp: le armi e le munizioni dell'arsenale
+#endif
 #ifdef OBIETTIVI
 #include "obiettivi052.hpp"                                                         // obiettivi052.cpp: gli emblemi, che riusano anche questi oggetti
 #endif
@@ -493,15 +496,20 @@ static void modello(int k, S& s) {
 #ifdef INCARICHI
         if (k >= 300) { incarico(k, s); break; }
 #endif
+#ifdef TERRA
+        if (k >= 400) { arsenale(k, s); break; }
+#endif
         if (k >= 60 && k <= 73) cane(s, posa(k));
         break;
     }
 }
 struct Voce { int n, viste; };
 #ifdef OBIETTIVI
-static const std::vector<Voce> VOCI = [] { std::vector<Voce> v; for (int k = 200; k < 305; ++k) v.push_back({k, 1}); return v; }();
+static const std::vector<Voce> VOCI = [] { std::vector<Voce> v; for (int k = 200; k < 313; ++k) v.push_back({k, 1}); return v; }();
 #elif defined INCARICHI
 static const std::vector<Voce> VOCI = [] { std::vector<Voce> v; for (int k = 300; k < 321; ++k) v.push_back({k, 16}); return v; }();
+#elif defined TERRA
+static const std::vector<Voce> VOCI = [] { std::vector<Voce> v; for (int k = 400; k < 409; ++k) v.push_back({k, 16}); return v; }();
 #elif defined REPERTI
 static const std::vector<Voce> VOCI = [] { std::vector<Voce> v; for (int k = 100; k < 146; ++k) v.push_back({k, 16}); return v; }();
 #else

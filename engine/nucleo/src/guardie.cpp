@@ -39,6 +39,9 @@ bool Mondo::avanza(Guardia& a, float velocita) {
         a.cammino.clear();
         return false;
     }
+    if (a.brucia == 0 && a.tipo != Tipo::mutante && !capo(a.tipo))       // nel fuoco non ci si infila: si cerca un'altra strada, o si aspetta
+        for (const Fuoco& f : fuochi)
+            if (lontano(q, f.p) < f.raggio + 0.12f && std::abs(q.z - f.p.z) < 0.5f && lontano(a.p, f.p) > f.raggio) return a.cammino.clear(), false;
     const float dx = q.x - a.p.x, dy = q.y - a.p.y, d = std::sqrt(dx * dx + dy * dy);
     if (d < velocita * 1.5f) {
         a.cammino.pop_back();
@@ -230,6 +233,8 @@ void Mondo::guardia(std::size_t i) {
     if (a.smarrito > 0) --a.smarrito;
     if (a.fuga > 0) --a.fuga;
     if (a.ira > 0) --a.ira;
+    if (a.abbagliato > 0) --a.abbagliato;
+    if (a.brucia > 0 && arde(a)) return;
     ++a.da_assalto, ++a.da_giro, ++a.da_varco;
     a.morale += (45.0f + 45.0f * a.animo.coraggio - a.morale) * 0.0006f;      // si riprende in una mezza minuta
     const float giu_la_testa = a.ira > 0 ? 101.0f : 35.0f + 50.0f * a.animo.coraggio;
@@ -238,7 +243,7 @@ void Mondo::guardia(std::size_t i) {
     const Punto occhi{a.p.x, a.p.y, a.p.z + 0.78f}, suo = g.occhio();
     const float d = lontano(a.p, g.p), verso = std::atan2(g.p.y - a.p.y, g.p.x - a.p.x), scarto = std::abs(giro(verso - a.ang));
     float portata;
-    if (g.da_sparo < 35 && !g.arma().ha(Modulo::silenziatore)) portata = 30.0f;            // la vampata si vede da ovunque
+    if (g.da_sparo < 35 && !g.arma().muta()) portata = 30.0f;            // la vampata si vede da ovunque
     else {
         const float e = visto() * 3.0f;      // 5, 8, 13 e 21 caselle da buio pieno a luce piena; 3, 5, 8 e 13 abbassati
         const float su[] = {5, 8, 13, 21, 21}, giu[] = {3, 5, 8, 13, 13};
@@ -249,7 +254,7 @@ void Mondo::guardia(std::size_t i) {
         if (g.da_sparo < 20) portata += 3.0f;                // col silenziatore resta solo il gesto
     }
     if (a.allertata) portata = std::max(portata, 24.0f);
-    const bool vede = esito == Esito::in_corso && d < portata && (scarto < (a.allertata ? 1.9f : 1.15f) || d < (a.allertata ? 0.9f : 0.5f)) && m_.vede(occhi, suo);
+    const bool vede = esito == Esito::in_corso && a.abbagliato == 0 && d < portata && (scarto < (a.allertata ? 1.9f : 1.15f) || d < (a.allertata ? 0.9f : 0.5f)) && m_.vede(occhi, suo);
     if (vede) {
         a.da_vista = 0, a.ultimo = g.p, a.corsa = {g.vx, g.vy, 0}, a.previsto = false, a.conosce = a.conosce || a.allertata;
         if (!a.allertata) {
@@ -269,6 +274,9 @@ void Mondo::guardia(std::size_t i) {
     if (a.fuga == 0 && a.tipo != Tipo::mutante && a.fase != Fase::dolore)
         for (const Bomba& b : bombe)
             if (b.da > 16 + static_cast<int>(i) * 7 % 18 && lontano(a.p, b.p) < 3.4f && m_.vede(occhi, {b.p.x, b.p.y, b.p.z + 0.08f})) { scappa(a, b.p); break; }
+    if (a.fuga == 0 && a.tipo != Tipo::mutante && a.fase != Fase::dolore)
+        for (const Fuoco& f : fuochi)
+            if (lontano(a.p, f.p) < f.raggio + 0.45f && std::abs(a.p.z - f.p.z) < 0.5f) { scappa(a, f.p); break; }
     if (a.tipo == Tipo::ufficiale && a.allertata) comanda(a);
 
     auto decidi = [&] {

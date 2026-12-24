@@ -12,6 +12,19 @@ float giro(float a) {
     while (a < -PI) a += 2 * PI;
     return a;
 }
+// Quanti colpi bastano per fidarsi di un'arma, e quanto piace a chi gioca così: la balestra a chi si nasconde, il fuoco a chi va addosso
+int abbastanza(const Arma& a) { const Calibro c = scheda(a).calibro; return speciale(c) ? MINIMI[static_cast<std::size_t>(c)] / 2 : 20; }
+bool carica(const Giocatore& g, const Arma& a) { return a.c_e() && a.colpi + g.riserva(scheda(a).calibro) >= abbastanza(a); }
+int gradita(const Arma& a, Stile s) {
+    const int v = pregio(a);
+    switch (a.modello) {
+        case Modello::balestra: return v + (s == Stile::ombra ? 60 : s == Stile::assalto ? -70 : -25);
+        case Modello::segnalatore: return v - 45;           // serve a far luce e confusione, non a vincere uno scontro
+        case Modello::lanciafiamme: return v + (s == Stile::assalto ? 8 : s == Stile::ombra ? -60 : -6);
+        case Modello::doppietta: return v + (s == Stile::ombra ? -40 : 0);
+        default: return v;
+    }
+}
 }  // namespace
 
 void Pilota::verso(const Mondo& m, const Punto& q, Comandi& c, bool corri) {
@@ -45,19 +58,20 @@ Pilota::Meta Pilota::scegli(const Mondo& m) const {
     if (g.salute < 45) cerca(Cosa::medicina, 60, sempre), cerca(Cosa::vita, 60, sempre);
     const Calibro mio = scheda(g.arma()).calibro;
     const int colpi = g.riserva() + g.arma().colpi;
-    auto buone = [mio, &g](const Cosa& k) { return k.calibro == mio && g.riserva(mio) < g.massima(mio); };      // a scorta piena restano a terra
-    if (colpi < 30 && r.nodo < 0) cerca(Cosa::munizioni, 60, buone);
+    auto buone = [mio, &g](const Cosa& k) { return (k.calibro == mio || (speciale(mio) && !speciale(k.calibro))) && (g.riserva(mio) < g.massima(mio) || g.riserva(k.calibro) < g.massima(k.calibro)); };      // a scorta piena restano a terra
+    if (colpi < (speciale(mio) ? abbastanza(g.arma()) : 30) && r.nodo < 0) cerca(Cosa::munizioni, 60, buone);
+    if (r.nodo < 0) cerca(Cosa::munizioni, 4, [&g](const Cosa& k) { return k.nome == "dardo" && g.usa(Calibro::dardi) && g.riserva(Calibro::dardi) < g.massima(Calibro::dardi); });
     if (r.nodo < 0 && g.salute < 85) cerca(Cosa::medicina, 9, sempre);
-    if (r.nodo < 0 && colpi < 100) cerca(Cosa::munizioni, 9, buone);
+    if (r.nodo < 0 && (colpi < 100 || g.riserva(Calibro::corto) < 60)) cerca(Cosa::munizioni, 9, buone);
     if (r.nodo < 0) cerca(Cosa::tesoro, 5, sempre), cerca(Cosa::reperto, 9, sempre), cerca(Cosa::siero, 5, sempre), cerca(Cosa::chiave, 9, [&g](const Cosa& k) { return (g.chiavi & k.quanto) == 0; });
     // casse e armi migliori: ci si ferma davanti, si guarda e si preme E
-    if (r.nodo < 0 && colpi >= 30) {
+    if (r.nodo < 0 && colpi >= (speciale(mio) ? 1 : 30)) {
         auto merita = [&](const Cosa& k) {
             if (k.tipo == Cosa::veste) return pregio(k.capo) > pregio(g.vesti[k.capo.posto()]);
             if (stile_ == Stile::ombra && k.tipo == Cosa::arma) return k.pezzo.corta() && k.pezzo.ha(Modulo::silenziatore) && pregio(k.pezzo) > pregio(g.armi[0]);
             if (k.tipo == Cosa::cassa) return !k.aperta;
             const Scheda q = scheda(k.pezzo);
-            return pregio(k.pezzo) > pregio(g.armi[static_cast<std::size_t>(g.posto(k.pezzo))]) && (q.calibro == Calibro::corto || g.riserva(q.calibro) + k.pezzo.colpi >= 20);
+            return gradita(k.pezzo, stile_) > gradita(g.armi[static_cast<std::size_t>(g.posto(k.pezzo))], stile_) && (q.calibro == Calibro::corto || g.riserva(q.calibro) + k.pezzo.colpi + k.quanto >= abbastanza(k.pezzo));
         };
         // quella scelta prima resta la meta anche se la strada si allunga un poco: altrimenti si va avanti e indietro
         for (std::size_t i = 0; i < m.cose.size(); ++i) {
@@ -192,16 +206,25 @@ Comandi Pilota::decidi(const Mondo& m) {
         const bool calma = ombra && !b->allertata;
         const float ferma = calma ? std::max(0.12f, 1.0f - static_cast<float>(visto_ - riflessi_) / 45.0f) : 1.0f, punto = b->tipo == Tipo::cane ? 0.28f : calma ? 0.81f : 0.58f;
         const float a = std::atan2(b->p.y - g.p.y, b->p.x - g.p.x), d = std::max(0.3f, std::hypot(b->p.x - g.p.x, b->p.y - g.p.y)), alzo = (b->p.z + punto - g.occhio().z) / d;
-        const float e = giro(a + ex_ * ferma - g.ang), h = alzo + ey_ * ferma - g.alzo;
+        const Scheda mia = scheda(g.arma());
+        // un dardo cala lungo la strada: si mira un po' più in alto
+        const float cala = mia.modo == Scheda::dardo ? 1.2f * d / 900.0f : mia.modo == Scheda::razzo ? 1.0f * d / 256.0f : 0.0f;
+        const float e = giro(a + ex_ * ferma - g.ang), h = alzo + cala + ey_ * ferma - g.alzo;
         c.gira = std::clamp(e * 0.22f, -0.075f, 0.075f), c.alza = std::clamp(h * 0.22f, -0.04f, 0.04f);
         c.spara = std::abs(e) < 0.06f && std::abs(h) < 0.06f && g.rinculo < 0.6f;
         const float giusto = std::clamp(0.10f / d, 0.012f, 0.05f);          // quanto è larga una testa vista da qui
         if (calma) c.spara = c.spara && visto_ > riflessi_ + 10 && std::abs(e) < giusto && std::abs(h) < giusto && d < 11.0f;
+        if (mia.gittata < 10.0f && d > mia.gittata * 0.95f) c.spara = false;       // da qui non arriva
         // la rotante si tiene premuta: le canne devono girare già prima di avere la mira, e la raffica tiene giù le teste
         if (scheda(g.arma()).avvio > 0) c.spara = std::abs(e) < (g.giri < scheda(g.arma()).avvio ? 0.9f : 0.16f) && std::abs(h) < 0.25f;
         if (!scheda(g.arma()).automatica && g.attesa <= 1 && ++grilletto_ % 2) c.spara = false;     // un colpo di dito per volta
         if (--schiva_ <= 0) schiva_ = 25 + caso_.fino(45), lato_ = caso_.fino(2) ? 1.0f : -1.0f;
         c.lato = lato_ * 0.9f, c.avanti = d > 7 ? 0.4f : d < 3 ? -0.6f : 0.0f;
+        if (mia.gittata < 10.0f) {                           // con un'arma corta ci si avvicina, o la si cambia
+            c.avanti = d > mia.gittata * 0.7f ? 1.0f : d < 1.6f ? -0.6f : 0.0f, c.lato = lato_ * (d > mia.gittata * 0.7f ? 0.5f : 0.9f);
+            if (d > mia.gittata * 1.3f && g.cambio == 0 && !calma)
+                for (int k : {1, 2, 0}) if (const Arma& q = g.armi[static_cast<std::size_t>(k)]; k != g.mano && carica(g, q) && scheda(q).gittata > 20.0f) { c.impugna = k; break; }
+        }
         if (capo(b->tipo)) {                                // con chi comanda si gira largo, sempre dalla stessa parte finché si può
             schiva_ = std::max(schiva_, 2);
             if (fermo_ > 6) lato_ = -lato_, fermo_ = 0;
@@ -210,7 +233,8 @@ Comandi Pilota::decidi(const Mondo& m) {
         }
         strada_.clear();
         if (calma) {                                        // fermi e bassi se è di fronte; se dà le spalle ci si avvicina con il coltello
-            c.lato = 0, c.avanti = d > 9.0f ? 0.5f : 0.0f, c.corri = false, c.abbassati = d < 9.0f;
+            const float tiro = std::min(9.0f, mia.gittata * 0.8f);          // con un'arma corta prima ci si avvicina
+            c.lato = 0, c.avanti = d > tiro ? 0.5f : 0.0f, c.corri = false, c.abbassati = d < 9.0f;
             const int chi = static_cast<int>(b - m.guardie.data());
             if (visto_ == riflessi_ + 1) calma_ = 0, incerto_ = false;
             else incerto_ |= chi != agguato_;                // uno si vede in piedi e l'altro da abbassati: la pazienza è una sola, o si resta lì a scegliere
@@ -274,15 +298,17 @@ Comandi Pilota::decidi(const Mondo& m) {
     if (g.salute < 45) c.cura = m.tempo % 20 == 0;
     if (b && g.salute < 70 && m.tempo % 35 == 0) { for (int k = 0; k < 6; ++k) if (g.tasche[static_cast<std::size_t>(k)].tipo == Tasca::siero) c.tasca = k; }
     else if (!b && m.tempo % 70 == 0) { for (int k = 0; k < 6; ++k) if (const Tasca& t = g.tasche[static_cast<std::size_t>(k)]; t.tipo == Tasca::modulo && adatto(g.arma().modello, t.quale) && !g.arma().ha(t.quale) && g.arma().moduli[1] == Modulo::niente) c.tasca = k; }
-    if (!b && g.cambio == 0 && g.ricarica == 0 && m.tempo % 70 == 35 && !(ombra && g.armi[0].ha(Modulo::silenziatore) && g.armi[0].colpi + g.riserva(Calibro::corto) > 0)) {          // con calma, l'arma migliore che ha di che sparare
+    if (!b && !meta_.tieni && g.cambio == 0 && g.ricarica == 0 && m.tempo % 70 == 35 && !(ombra && !g.arma().muta() && g.armi[0].ha(Modulo::silenziatore) && g.armi[0].colpi + g.riserva(Calibro::corto) > 0)) {          // con calma, l'arma migliore che ha di che sparare
         int meglio = g.mano;
         for (int k = 0; k < 3; ++k)
-            if (const Arma& a = g.armi[static_cast<std::size_t>(k)]; a.c_e() && a.colpi + g.riserva(scheda(a).calibro) >= 20 && (stile_ != Stile::assalto || scheda(a).automatica || !scheda(g.arma()).automatica) && (pregio(a) > pregio(g.armi[static_cast<std::size_t>(meglio)]) || g.arma().colpi + g.riserva() < 20)) meglio = k;
+            if (const Arma& a = g.armi[static_cast<std::size_t>(k)]; carica(g, a) && (a.muta() || !(ombra && ignari && m.allarme == 0 && g.arma().muta())) && (stile_ != Stile::assalto || scheda(a).automatica || !scheda(g.arma()).automatica) && (gradita(a, stile_) > gradita(g.armi[static_cast<std::size_t>(meglio)], stile_) || !carica(g, g.arma()))) meglio = k;
         if (meglio != g.mano) c.impugna = meglio;
     }
     if (g.arma().colpi == 0 && g.riserva() == 0 && g.cambio == 0)
         for (int k : {2, 1, 0}) if (const Arma& a = g.armi[static_cast<std::size_t>(k)]; a.c_e() && a.colpi + g.riserva(scheda(a).calibro) > 0) { c.impugna = k; break; }
-    if (ombra && ignari && m.allarme == 0 && !b && g.mano != 0 && g.cambio == 0 && g.armi[0].ha(Modulo::silenziatore)) c.impugna = 0;
+    if (b && b->allertata && !scheda(g.arma()).automatica && scheda(g.arma()).caricatore == 1 && g.arma().colpi == 0 && g.cambio == 0)       // un colpo solo, e adesso lo sanno: si passa a qualcosa di più svelto
+        for (const int almeno : {2, 1}) for (int k : {1, 2, 0}) if (const Arma& a = g.armi[static_cast<std::size_t>(k)]; c.impugna < 0 && k != g.mano && carica(g, a) && scheda(a).caricatore >= almeno) c.impugna = k;      // non dalla balestra al lanciarazzi e ritorno
+    if (ombra && ignari && m.allarme == 0 && !b && g.mano != 0 && g.cambio == 0 && !g.arma().muta() && g.armi[0].ha(Modulo::silenziatore)) c.impugna = 0;
     if (ombra && !b && m.allarme == 0)                       // con qualcuno a pochi passi si va bassi anche senza vederlo
         for (const Guardia& q : m.guardie) c.abbassati |= q.viva() && !q.allertata && std::hypot(q.p.x - g.p.x, q.p.y - g.p.y) < 6.5f;
     if (ombra && !b && m.tempo % 50 == 0 && ignari) strada_.clear();        // le ronde si spostano: la strada si ripensa
@@ -326,6 +352,13 @@ Comandi Pilota::decidi(const Mondo& m) {
             const float a = giro(std::atan2(dy, dx) - g.ang);
             c.avanti = std::cos(a), c.lato = std::sin(a), c.corri = true, c.abbassati = false;
         }
+    for (const Fuoco& q : m.fuochi) {                       // dal fuoco si esce, e se sta sulla strada si aspetta che cali
+        const float dx = g.p.x - q.p.x, dy = g.p.y - q.p.y, d = std::hypot(dx, dy);
+        if (std::abs(g.p.z - q.p.z) > 0.6f || d > q.raggio + 0.75f) continue;
+        const float a = giro(std::atan2(dy, dx) - g.ang);
+        if (d < q.raggio + 0.18f) c.avanti = std::cos(a), c.lato = std::sin(a), c.corri = true, c.abbassati = false;
+        else if (c.avanti * std::cos(a) + c.lato * std::sin(a) < -0.35f) c.avanti = c.lato = 0, fermo_ = 0;
+    }
     // via dalle granate degli altri
     for (const Bomba& q : m.bombe)
         if (const float dx = g.p.x - q.p.x, dy = g.p.y - q.p.y, d = std::hypot(dx, dy); d < 3.4f && q.da > 20 && !q.fiala && mappa.vede(g.occhio(), {q.p.x, q.p.y, q.p.z + 0.1f})) {
@@ -341,6 +374,9 @@ Comandi Pilota::decidi(const Mondo& m) {
         if (fermo_ % 60 == 1) strada_.clear();
     }
     prima_ = g.p;
+    // mezzo minuto davanti a chi non sospetta, senza il tiro buono: magari in piedi lo vede e abbassato no. Si passa oltre
+    if (!b || b->allertata || std::hypot(g.p.x - posto_.x, g.p.y - posto_.y) > 1.0f) { if (std::hypot(g.p.x - posto_.x, g.p.y - posto_.y) > 1.0f || (b && b->allertata)) posto_ = g.p, da_posto_ = 0; }
+    else if (++da_posto_ > 30 * TIC) lasciata_ = TUTTI, lasciata_fino_ = m.tempo + 20 * TIC, da_posto_ = 0;
     // venticinque secondi nello stesso posto, e nessuno in vista: la strada disegnata sulle celle non è quella vera. Si gira a caso finché se ne esce
     if (b || std::hypot(g.p.x - ancora_.x, g.p.y - ancora_.y) > 1.5f) ancora_ = g.p, da_ancora_ = 0;
     else if (++da_ancora_ > 25 * TIC) vaga_ = 160, da_ancora_ = 12 * TIC;

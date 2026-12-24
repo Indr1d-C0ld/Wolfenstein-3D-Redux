@@ -19,7 +19,7 @@ Cella roccia() {
 }
 float avvolgi(float a) { a = std::fmod(a, 2 * PI); return a < 0 ? a + 2 * PI : a; }
 bool piccolo(const std::string& t) {                        // ciò che si può appoggiare su un tavolo
-    for (const char* k : {"calice", "croce", "scrigno", "corona", "medaglia", "pasto", "cura", "caricatore", "cartucce", "granata", "mappa", "modulo", "siero", "carica", "dispaccio", "combinazione", "chiave_oro", "chiave_argento", "pistola", "mitra", "fucile", "rotante", "ciotola", "vita", "reperto", "veste", "giubba", "stivali", "cintura", "amuleto", "vaso", "giara"})
+    for (const char* k : {"calice", "croce", "scrigno", "corona", "medaglia", "pasto", "cura", "caricatore", "cartucce", "granata", "mappa", "modulo", "siero", "carica", "dispaccio", "combinazione", "chiave_oro", "chiave_argento", "pistola", "mitra", "fucile", "rotante", "doppietta", "balestra", "segnalatore", "lanciafiamme", "pallettoni", "dardi", "razzi", "tanica", "ciotola", "vita", "reperto", "veste", "giubba", "stivali", "cintura", "amuleto", "vaso", "giara"})
         if (t == k) return true;
     return t.starts_with("r_");
 }

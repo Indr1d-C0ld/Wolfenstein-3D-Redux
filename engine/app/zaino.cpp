@@ -16,9 +16,9 @@ std::string migliaia(int v) {
 }
 // Le cinque misure che si confrontano, da 0 a 1; l'ultima è scritta in secondi
 struct Misura { const char* nome; float v; std::string testo; };
-std::array<Misura, 5> misure(const Arma& a, const Vantaggi& v) {
-    const Scheda s = scheda(a, v);
-    const int danno = s.danno + s.sorte / 2, minuto = 60 * TIC / std::max(1, s.cadenza);
+std::array<Misura, 5> misure(const Arma& a, const Corredo& di) {
+    const Scheda s = di.mia(a);
+    const int danno = (s.danno + s.sorte / 2) * s.pallini, minuto = 60 * TIC / std::max(1, s.cadenza);
     char r[16];
     std::snprintf(r, sizeof r, "%d,%d s", s.ricarica / TIC, s.ricarica % TIC * 10 / TIC);
     return {{{"DANNO", std::min(1.0f, static_cast<float>(danno) / 110.0f), std::to_string(danno)},
@@ -87,7 +87,7 @@ int Scena::carta(Tela& t, const Arma& a, const Arma* contro, int x, int y, int w
     medio.disegna(t, x, y, nome(a), colore(a.rarita), Allinea::sinistra, ui_[nero]);
     piccolo.disegna(t, x + w, y + 5, nome(a.rarita), colore(a.rarita), Allinea::destra);
     y += 24;
-    const auto mie = misure(a, doti_), sue = contro && contro->c_e() ? misure(*contro, doti_) : mie;
+    const auto mie = misure(a, chi_), sue = contro && contro->c_e() ? misure(*contro, chi_) : mie;
     const int barra = w - 128, x0 = x + 76;
     for (std::size_t k = 0; k < mie.size(); ++k, y += 12) {
         piccolo.disegna(t, x, y, mie[k].nome, ui_[osso]);
@@ -138,6 +138,13 @@ void Scena::grosso(Tela& t, const std::string& s, int x, int y, int k, std::uint
                 if (prova.at(i, j)) t.rettangolo_pieno(x + i * k + (giro ? 0 : k), y + (j - 6) * k + (giro ? 0 : k), k, k, giro ? c : ui_[nero]);
 }
 
+std::string Scena::scorte(const Corredo& c, bool tutto) const {
+    std::string s = (tutto ? "Colpi corti " : "Corti ") + std::to_string(c.riserva(Calibro::corto)) + " su " + std::to_string(c.massima(Calibro::corto)) + (tutto ? "    Colpi lunghi " : "    Lunghi ") + std::to_string(c.riserva(Calibro::lungo)) + " su " + std::to_string(c.massima(Calibro::lungo));
+    for (std::size_t k = static_cast<std::size_t>(Calibro::pallettoni); k < CALIBRI; ++k)
+        if (const auto q = static_cast<Calibro>(k); c.usa(q)) s += std::string("    ") + nome(q) + " " + std::to_string(c.riserva(q)) + " su " + std::to_string(c.massima(q));
+    return s;
+}
+
 // In fondo a destra, sopra l'arma: che cosa si è fatto e quanto vale
 void Scena::avvisi(Tela& t) const {
     int y = H - 128;
@@ -159,7 +166,7 @@ void Scena::targhetta(Tela& t, const Mondo& m) const {
     if (c.tipo == Cosa::arma) {
         const Arma& mia = m.g.armi[static_cast<std::size_t>(m.g.posto(c.pezzo))];
         static Tela prova;                                  // prima si misura quanto è alta, poi si disegna
-        doti_ = m.g.doti;
+        chi_ = m.g;
         const int h = carta(prova, c.pezzo, &mia, 0, 0, w - 24) + 38;
         targa(t, x, y, w, h, 2);
         t.rettangolo_pieno(x, y, 3, h, colore(c.pezzo.rarita));
@@ -227,13 +234,11 @@ void Scena::tasche(Tela& t, const Mondo& m) const {
 void Scena::zaino(Tela& t, const Mondo& m, int voce) const {
     const Giocatore& g = m.g;
     const bool abiti = voce >= 9;
-    doti_ = g.doti;
+    chi_ = g;
     vela(t, 0, 0, W, H);
     grande.disegna(t, 32, 22, "INVENTARIO", ui_[bianco], Allinea::sinistra, ui_[nero]);
     medio.disegna(t, 230, 27, "Armi e tasche", ui_[abiti ? grigio : ambra], Allinea::sinistra, ui_[nero]), medio.disegna(t, 402, 27, "Abiti e vantaggi", ui_[abiti ? ambra : grigio], Allinea::sinistra, ui_[nero]);
-    char r[160];
-    std::snprintf(r, sizeof r, "Livello %d    Colpi corti %d su %d    Colpi lunghi %d su %d    Granate %d su %d    Moneta %s", g.livello, g.scorta[0], g.massima(Calibro::corto), g.scorta[1], g.massima(Calibro::lungo), g.granate, g.granate_massime(), migliaia(g.monete).c_str());
-    piccolo.disegna(t, 32, 56, r, ui_[osso]);
+    piccolo.disegna(t, 32, 56, "Livello " + std::to_string(g.livello) + "    " + scorte(g, true) + "    Granate " + std::to_string(g.granate) + " su " + std::to_string(g.granate_massime()) + "    Moneta " + migliaia(g.monete), ui_[osso]);
     std::string sotto, poi, tasti = "FRECCE  scegli   TAB  altro foglio   ";
     if (abiti) {
         for (int k = 0; k < 4; ++k) {
@@ -278,7 +283,7 @@ void Scena::zaino(Tela& t, const Mondo& m, int voce) const {
             if (!a.c_e()) { medio.disegna(t, x + w / 2, y + 140, "Posto libero", ui_[grigio], Allinea::centro); continue; }
             t.rettangolo_pieno(x, y, 3, h, colore(a.rarita));
             icona(t, immagine(a.modello), x + w / 2, y + 58, 220, 84);
-            carta(t, a, nullptr, x + 12, y + 101, w - 24);
+            if (const int giu = y + 101 + carta(t, a, nullptr, x + 12, y + 101, w - 24); giu < y + 230) a_capo(t, che_fa(a.modello), x + 12, giu + 8, w - 24, ui_[grigio]);
         }
         for (int k = 0; k < 6; ++k) {
             const Tasca& q = g.tasche[static_cast<std::size_t>(k)];
@@ -334,10 +339,8 @@ void Scena::bottega(Tela& t, const Corredo& c, const std::vector<Offerta>& v, in
     grande.disegna(t, 48, 34, "BOTTEGA", ui_[bianco], Allinea::sinistra, ui_[nero]);
     medio.disegna(t, 48, 66, avanti == "Livello seguente" ? "I tesori pagano il livello " + std::to_string(livello) : "Prima del piano " + std::to_string(livello), ui_[osso], Allinea::sinistra, ui_[nero]);
     grande.disegna(t, W - 48, 34, migliaia(c.monete), ui_[ambra], Allinea::destra, ui_[nero]);
-    char r[120];
-    std::snprintf(r, sizeof r, "Salute %d    Corti %d su %d    Lunghi %d su %d    Granate %d su %d    Tasche libere %d", c.salute, c.scorta[0], c.massima(Calibro::corto), c.scorta[1], c.massima(Calibro::lungo), c.granate, c.granate_massime(),
-                  static_cast<int>(std::count_if(c.tasche.begin(), c.tasche.end(), [](const Tasca& q) { return q.tipo == Tasca::vuota; })));
-    piccolo.disegna(t, W - 48, 70, r, ui_[osso], Allinea::destra);
+    const auto libere = std::count_if(c.tasche.begin(), c.tasche.end(), [](const Tasca& q) { return q.tipo == Tasca::vuota; });
+    piccolo.disegna(t, W - 48, 70, "Salute " + std::to_string(c.salute) + "    " + scorte(c, false) + "    Granate " + std::to_string(c.granate) + " su " + std::to_string(c.granate_massime()) + "    Tasche libere " + std::to_string(libere), ui_[osso], Allinea::destra);
     auto titolo = [](const Offerta& o) -> std::string {
         switch (o.tipo) {
             case Offerta::arma: return nome(o.pezzo);
@@ -348,6 +351,7 @@ void Scena::bottega(Tela& t, const Corredo& c, const std::vector<Offerta>& v, in
             case Offerta::lunghi: return "30 colpi lunghi";
             case Offerta::granata: return "Granata a manico";
             case Offerta::veste: return nome(o.capo);
+            case Offerta::speciali: { const Calibro q = scheda(o.pezzo).calibro; return std::string(nome(q)) + (q == Calibro::miscela ? ", una tanica" : ", " + std::to_string(DA_BOTTEGA[static_cast<std::size_t>(q)])); }
             default: return "Il medico, subito";
         }
     };
@@ -360,11 +364,12 @@ void Scena::bottega(Tela& t, const Corredo& c, const std::vector<Offerta>& v, in
             case Offerta::lunghi: return "cartucce";
             case Offerta::granata: return "granata";
             case Offerta::veste: return immagine(o.capo);
+            case Offerta::speciali: return immagine(scheda(o.pezzo).calibro);
             default: return "cura";
         }
     };
-    const int n = static_cast<int>(v.size()), passo = n > 8 ? 37 : 42, mezzo = (passo - 5) / 2;
-    doti_ = c.doti;
+    const int n = static_cast<int>(v.size()), passo = n > 10 ? 380 / n : n > 8 ? 37 : 42, mezzo = (passo - 5) / 2;
+    chi_ = c;
     for (int k = 0; k < n; ++k) {
         const Offerta& o = v[static_cast<std::size_t>(k)];
         const int y = 96 + k * passo;
@@ -391,6 +396,7 @@ void Scena::bottega(Tela& t, const Corredo& c, const std::vector<Offerta>& v, in
         if (o.tipo == Offerta::arma) {
             const Arma& mia = c.armi[static_cast<std::size_t>(c.cede(o.pezzo))];
             int q = 216 + carta(t, o.pezzo, &mia, 550, 216, 344);
+            if (q < 410) q = a_capo(t, che_fa(o.pezzo.modello), 550, q + 6, 344, ui_[osso]);
             if (mia.c_e() && !o.venduta) piccolo.disegna(t, 550, std::min(q + 6, 448), "In cambio di " + nome(mia) + ", che vale " + migliaia(resto(c, o)), ui_[osso]);
         } else if (o.tipo == Offerta::veste) {
             const Indumento& mio = c.vesti[o.capo.posto()];
@@ -398,7 +404,7 @@ void Scena::bottega(Tela& t, const Corredo& c, const std::vector<Offerta>& v, in
         } else {
             medio.disegna(t, 550, 216, titolo(o), ui_[bianco], Allinea::sinistra, ui_[nero]);
             const std::string s = o.tipo == Offerta::modulo ? std::string("Un pezzo da montare: ") + spiega(o.quale) + ". Finisce in tasca, si monta dall'inventario." : o.tipo == Offerta::cura ? "Va in tasca e si usa con H quando serve." : o.tipo == Offerta::siero ? "Dodici secondi più veloci e più saldi. Dopo si paga in salute."
-                                  : o.tipo == Offerta::corti ? "Per pistola e mitra." : o.tipo == Offerta::lunghi ? "Per fucile e rotante." : o.tipo == Offerta::granata ? "Si lancia con G. Stana chi sta dietro un riparo, e chi la vede scappa." : "Riporta la salute a cento prima di ripartire.";
+                                  : o.tipo == Offerta::corti ? "Per pistola e mitra." : o.tipo == Offerta::lunghi ? "Per fucile e rotante." : o.tipo == Offerta::speciali ? std::string(o.pezzo.modello == Modello::doppietta ? "Per la doppietta" : o.pezzo.modello == Modello::balestra ? "Per la balestra" : o.pezzo.modello == Modello::segnalatore ? "Per la pistola lanciarazzi" : "Per il lanciafiamme") + ", e per nient'altro." : o.tipo == Offerta::granata ? "Si lancia con G. Stana chi sta dietro un riparo, e chi la vede scappa." : "Riporta la salute a cento prima di ripartire.";
             a_capo(t, s, 550, 242, 344, ui_[osso]);
             if (o.tipo == Offerta::modulo) {
                 int q = 282;

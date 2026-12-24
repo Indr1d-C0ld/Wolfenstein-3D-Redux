@@ -162,8 +162,14 @@ int main(int n, char** a) {
             for (int turno = 0; turno < std::max(1, fila); ++turno) {
             Spedizione s(primo + static_cast<std::uint32_t>(i + 1000 * turno));
             Caso d(s.seme ^ 0x3c6ef372u);
-            auto istruisci = [&](Corredo& c) { if (fila) c.innati = vita.vantaggi(s.rigore), c.raccolta = vita.raccolta(), c.rivesti(); };
+            auto istruisci = [&](Corredo& c) { if (fila) c.innati = vita.vantaggi(s.rigore), c.raccolta = vita.raccolta(), c.mestiere = vita.mestiere(), c.rivesti(); };
             if (fila) for (int giro = 0; giro < 40 && vita.liberi() > 0; ++giro) vita.impara(d.fino(PERIZIE));       // a caso: chi gioca sceglie meglio
+            if (fila) {                                     // si comincia con quella che si conosce meglio, pistola e mitra a parte
+                vita.preferita = Modello::niente;
+                Modello mia = Modello::niente;
+                for (int k = static_cast<int>(Modello::fucile); k <= MODELLI; ++k) if (const auto q = static_cast<Modello>(k); vita.confidenza(q) >= std::max(PER_COMINCIARE, mia == Modello::niente ? 0 : vita.confidenza(mia))) mia = q;
+                vita.preferisci(mia), vita.arma_la_notte(s.corredo), vita.arma_la_notte(s.arrivo);
+            }
             istruisci(s.corredo), istruisci(s.arrivo);
             cronista.data(turno + 1), cronista.carriera();
             const int esperienza = vita.esperienza;

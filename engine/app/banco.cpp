@@ -1,5 +1,6 @@
 // Banco di prova senza finestra: immagini da punti di vista fissi, tempi, conteggio dei colori.
 //   officina-banco <dati> immagini <cartella> [aspetto]      officina-banco <dati> tempi [fili]
+//   officina-banco <dati> arsenale <cartella>                le otto armi: ferme, in azione, in ricarica, con i pezzi montati
 //   officina-banco <dati> partita [fili]                     in fondo si puo' aggiungere: --mappa <nome o file.map>, oppure --genera <seme>
 #include <algorithm>
 #include <array>
@@ -70,6 +71,53 @@ int main(int n, char** a) {
             s.tic(m), s.tic(m);
             s.disegna(tela, m, 1), s.interfaccia(tela, m, true);
             tela.salva_bmp(std::string(a[3]) + "/" + q.nome + ".bmp", s.palette());
+        }
+    } else if (cosa == "arsenale" && n > 3) {               // le otto armi in mano, i pezzi montati, il fuoco e i dardi, in una sala vera
+        const Mappa::Vista* sala = &viste[0];
+        for (const Mappa::Vista& v : viste) if (v.nome == "partenza") sala = &v;
+        auto scatta = [&](Mondo& m, const std::string& nome) { s.disegna(tela, m, 1), s.interfaccia(tela, m, true), tela.salva_bmp(std::string(a[3]) + "/" + nome + ".bmp", s.palette()); };
+        auto pronta = [&](Mondo& m, Modello k, std::array<Modulo, 2> pezzi = {}, Rarita r = Rarita::comune) {
+            posa(m, *sala);
+            Arma x{k, r, pezzi, {}, 0};
+            x.colpi = scheda(x).caricatore, m.g.mano = m.g.prossima = k == Modello::pistola ? 0 : 1, m.g.armi[static_cast<std::size_t>(m.g.mano)] = x, m.g.scorta = Corredo::SCORTA_BASE, m.invulnerabile = true;
+        };
+        auto davanti = [](Mondo& m, std::size_t i, float d, float l, Tipo t) {
+            Guardia& g = m.guardie[i];
+            const float c = std::cos(m.g.ang), z = std::sin(m.g.ang);
+            g.p = {m.g.p.x + c * d - z * l, m.g.p.y + z * d + c * l, m.g.p.z}, g.ang = m.g.ang + 3.1416f, g.tipo = t, g.vita = 90, g.fase = Fase::ronda, g.ronda.clear();
+        };
+        for (int k = 1; k <= MODELLI; ++k) {
+            const auto q = static_cast<Modello>(k);
+            const std::string base = std::to_string(k) + "_" + immagine(q);
+            {
+                Mondo m(mappa, 7);
+                pronta(m, q), m.tic({}), s.nuova(), s.tic(m), scatta(m, base + "_ferma");
+                davanti(m, 0, 3.2f, 0.3f, Tipo::guardia), davanti(m, 1, 4.0f, -0.9f, Tipo::ss);
+                Comandi c;
+                c.spara = true;
+                for (int i = 0; i < 90 && m.g.da_sparo > 0; ++i) m.tic(c), s.tic(m);
+                for (int i = 0; i < (q == Modello::lanciafiamme ? 26 : 1); ++i) m.tic(c), s.tic(m);
+                scatta(m, base + "_colpo");
+                for (int i = 0; i < (q == Modello::lanciafiamme ? 60 : 8); ++i) m.tic({}), s.tic(m);
+                scatta(m, base + "_dopo");
+                for (int i = 0; i < 70; ++i) m.tic({}), s.tic(m);
+                scatta(m, base + "_poi");
+            }
+            for (int parte = 1; parte < 4; ++parte) {
+                Mondo m(mappa, 7);
+                pronta(m, q), m.g.arma().colpi = q == Modello::doppietta ? 0 : m.g.arma().colpi / 2;
+                if (scheda(m.g.arma()).caricatore == 1) m.g.arma().colpi = 0;
+                Comandi c;
+                c.ricarica = true, m.tic(c);
+                while (m.g.ricarica > m.g.durata * (4 - parte) / 4) m.tic({});
+                s.nuova(), s.tic(m), scatta(m, base + "_carica" + std::to_string(parte));
+            }
+            std::vector<Modulo> vanno;
+            for (int j = 1; j < static_cast<int>(Modulo::QUANTI); ++j) if (adatto(q, static_cast<Modulo>(j))) vanno.push_back(static_cast<Modulo>(j));
+            for (std::size_t j = 0; j < vanno.size(); j += 2) {
+                Mondo m(mappa, 7);
+                pronta(m, q, {vanno[j], j + 1 < vanno.size() ? vanno[j + 1] : Modulo::niente}, j ? Rarita::unico : Rarita::scelto), m.tic({}), s.nuova(), s.tic(m), scatta(m, base + "_pezzi" + std::to_string(j / 2));
+            }
         }
     } else if (cosa == "tempi" || cosa == "partita") {       // giro fra le viste, oppure una partita giocata dal pilota simulato
         Mondo m(mappa, 7);

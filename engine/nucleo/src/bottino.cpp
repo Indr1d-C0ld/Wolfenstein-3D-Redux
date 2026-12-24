@@ -15,6 +15,7 @@ float giro(float a) {
     while (a < -PI) a += 2 * PI;
     return a;
 }
+int primi(const Arma& a) { return PRIMI[static_cast<std::size_t>(scheda(a).calibro)]; }      // un'arma speciale si trova con un po' di ciò che vuole
 Suono tono(Rarita r) { return static_cast<Suono>(static_cast<int>(Suono::raro0) + static_cast<int>(r)); }
 }  // namespace
 
@@ -77,6 +78,8 @@ Cosa Mondo::crea(const std::string& tipo, const Punto& p, float ang) {
         {"chiave_oro", Cosa::chiave, 1, "chiave_oro"}, {"chiave_argento", Cosa::chiave, 2, "chiave_arg"}, {"mappa", Cosa::mappa, 1, "mappa"}, {"modulo", Cosa::modulo, 1, "modulo"}, {"granata", Cosa::granata, 1, "granata"},
         {"medaglia", Cosa::tesoro, 250, "medaglia"}, {"croce", Cosa::tesoro, 100, "croce"}, {"calice", Cosa::tesoro, 500, "calice"}, {"scrigno", Cosa::tesoro, 1000, "scrigno"}, {"corona", Cosa::tesoro, 5000, "corona"},
         {"pistola", Cosa::arma, 1, "pistola"}, {"mitra", Cosa::arma, 2, "mitra"}, {"fucile", Cosa::arma, 3, "fucile"}, {"rotante", Cosa::arma, 4, "rotante"},
+        {"doppietta", Cosa::arma, 5, "doppietta"}, {"balestra", Cosa::arma, 6, "balestra"}, {"segnalatore", Cosa::arma, 7, "segnalatore"}, {"lanciafiamme", Cosa::arma, 8, "lanciafiamme"},
+        {"pallettoni", Cosa::munizioni, 8, "pallettoni"}, {"dardi", Cosa::munizioni, 5, "dardi"}, {"razzi", Cosa::munizioni, 3, "razzi"}, {"tanica", Cosa::munizioni, 80, "tanica"}, {"dardo", Cosa::munizioni, 1, "dardo"},
         {"veste", Cosa::veste, -1, ""}, {"giubba", Cosa::veste, 0, ""}, {"stivali", Cosa::veste, 1, ""}, {"cintura", Cosa::veste, 2, ""}, {"amuleto", Cosa::veste, 3, ""}, {"reperto", Cosa::reperto, 0, ""},
         {"carica", Cosa::ordigno, 1, "carica"}, {"dispaccio", Cosa::foglio, 1, "dispaccio"}, {"combinazione", Cosa::foglio, 2, "combinazione"},
         {"cassa1", Cosa::cassa, 1, "cassa"}, {"cassa2", Cosa::cassa, 2, "cassa"}, {"cassa3", Cosa::cassa, 3, "cassa"}};
@@ -87,8 +90,8 @@ Cosa Mondo::crea(const std::string& tipo, const Punto& p, float ang) {
     if (incarico_di(tipo) != Incarico::nessuno) { c.tipo = Cosa::lavoro; return c; }
     if (q == std::end(VOCI)) return c;
     c.tipo = q->tipo, c.quanto = q->quanto, c.nome = q->immagine;
-    if (tipo == "cartucce") c.calibro = Calibro::lungo;
-    if (c.tipo == Cosa::arma) c.pezzo = forgia(static_cast<Modello>(c.quanto), sorteggia(Rarita::comune, 0, false, fortuna_), fortuna_);
+    if (c.tipo == Cosa::munizioni) c.calibro = tipo == "cartucce" ? Calibro::lungo : tipo == "pallettoni" ? Calibro::pallettoni : tipo == "dardi" || tipo == "dardo" ? Calibro::dardi : tipo == "razzi" ? Calibro::razzi : tipo == "tanica" ? Calibro::miscela : Calibro::corto;
+    if (c.tipo == Cosa::arma) c.pezzo = forgia(static_cast<Modello>(c.quanto), sorteggia(Rarita::comune, 0, false, fortuna_), fortuna_), c.quanto = primi(c.pezzo);
     if (c.tipo == Cosa::modulo) c.quale = static_cast<Modulo>(1 + fortuna_.fino(static_cast<int>(Modulo::QUANTI) - 1));
     if (c.tipo == Cosa::veste) c.capo = cuci(q->quanto, sorteggia(Rarita::campo, 0, false, fortuna_, g.doti[Vantaggio::fortuna]), fortuna_), c.nome = immagine(c.capo);
     if (c.tipo == Cosa::reperto) c.quanto = reperto_a_sorte(Rarita::comune, g.doti[Vantaggio::fortuna], fortuna_), c.nome = std::string("r_") + reperto(c.quanto).sigla;
@@ -140,7 +143,7 @@ void Mondo::bottino(Guardia& a) {
     auto giu = [&](Cosa c) { const float v = inizio + 2 * PI * k++ / std::max(1.0f, tutto); lascia(std::move(c), a.p, v, 0.36f + 0.08f * fortuna_.uno()); };
     if (a.arma.c_e()) {
         Cosa c = crea("arredo", a.p, fortuna_.fra(0, 2 * PI));
-        c.tipo = Cosa::arma, c.pezzo = a.arma, c.nome = immagine(a.arma.modello), c.raggio = 0;
+        c.tipo = Cosa::arma, c.pezzo = a.arma, c.nome = immagine(a.arma.modello), c.raggio = 0, c.quanto = primi(a.arma);
         giu(c);
     }
     for (const std::string& q : a.addosso) giu(crea(q, a.p, fortuna_.fra(0, 2 * PI)));
@@ -181,6 +184,7 @@ void Mondo::prendi(std::size_t i) {
         const int k = g.posto(c.pezzo);
         Arma vecchia = g.armi[static_cast<std::size_t>(k)];
         g.armi[static_cast<std::size_t>(k)] = c.pezzo;
+        g.aggiungi(scheda(c.pezzo).calibro, c.quanto);
         // i colpi della vecchia tornano in tasca: a terra resta solo il ferro
         if (vecchia.c_e()) {
             g.aggiungi(scheda(vecchia).calibro, vecchia.colpi), vecchia.colpi = 0;
@@ -216,13 +220,13 @@ void Mondo::apri_cassa(std::size_t i) {
         const Rarita r = sorteggia(minima, g.sfortuna, g.uniche == 0, fortuna_, buona);
         Modello m = primo;
         while (m == primo || m == Modello::niente) {        // la pistola esce più di rado: ce l'hanno già tutti
-            const int v = fortuna_.fino(10);
-            m = v < 2 ? Modello::pistola : v < 5 ? Modello::mitra : v < 8 ? Modello::fucile : Modello::rotante;
+            const int v = fortuna_.fino(17);
+            m = v < 2 ? Modello::pistola : v < 5 ? Modello::mitra : v < 8 ? Modello::fucile : v < 10 ? Modello::rotante : v < 12 ? Modello::doppietta : v < 14 ? Modello::balestra : v < 15 ? Modello::segnalatore : Modello::lanciafiamme;
         }
         primo = m;
         Cosa c = crea("arredo", q.p, q.ang);
-        c.tipo = Cosa::arma, c.pezzo = forgia(m, r, fortuna_), c.nome = immagine(m), c.raggio = 0;
-        if (r == Rarita::unico) g.uniche = static_cast<std::uint8_t>(g.uniche | 1 << static_cast<int>(m));
+        c.tipo = Cosa::arma, c.pezzo = forgia(m, r, fortuna_), c.nome = immagine(m), c.raggio = 0, c.quanto = primi(c.pezzo);
+        if (r == Rarita::unico) g.uniche = static_cast<std::uint16_t>(g.uniche | 1 << static_cast<int>(m));
         alta = std::max(alta, r), offerta.push_back(c);
     };
     auto metti_veste = [&] {
@@ -255,7 +259,7 @@ void Mondo::apri_cassa(std::size_t i) {
         cose.push_back(c);
     }
     suona(tono(alta), q.p);
-    g.aggiungi(Calibro::corto, 16), g.aggiungi(Calibro::lungo, 5 * q.quanto);
+    g.aggiungi(Calibro::corto, 16), g.aggiungi(Calibro::lungo, 5 * q.quanto), g.spartisci(true);
 }
 
 bool Mondo::usa_tasca(int k) {
@@ -312,11 +316,13 @@ void Mondo::raccogli() {
         if (!c.presente || c.gruppo >= 0 || c.tipo == Cosa::cassa || c.tipo == Cosa::veste || c.tipo == Cosa::barile || c.tipo == Cosa::arredo || c.tipo == Cosa::lampada || c.tipo == Cosa::fiamma || c.tipo == Cosa::vapore || c.tipo == Cosa::tubo || c.tipo == Cosa::lavoro) continue;
         // ciò che sta su un tavolo si prende allungando la mano
         const float sopra = c.p.z - g.p.z;
-        if (norma(c.p.x - g.p.x, c.p.y - g.p.y) > (sopra > 0.2f || c.tipo == Cosa::chiave ? 0.95f : 0.5f) || std::abs(sopra) > 0.6f) continue;
+        const bool dardo = c.nome == "dardo";               // uno piantato nel muro si strappa via anche da più in alto
+        if (norma(c.p.x - g.p.x, c.p.y - g.p.y) > (sopra > 0.2f || dardo || c.tipo == Cosa::chiave ? 0.95f : 0.5f) || std::abs(sopra) > (dardo ? 1.3f : 0.6f)) continue;
         Suono s = Suono::raccogli;
         switch (c.tipo) {
-            case Cosa::munizioni:
-                if (g.aggiungi(c.calibro, c.quanto) == 0) continue;
+            case Cosa::munizioni:                           // in ogni scatola c'è qualcosa anche per le armi speciali che si portano
+                if (g.aggiungi(c.calibro, c.quanto) + (speciale(c.calibro) ? 0 : g.spartisci(c.quanto > 6)) == 0) continue;
+                if (c.nome == "dardo") ++g.ripresi;
                 break;
             case Cosa::arma: {
                 // i colpi si prendono sempre; il ferro resta, a meno che sia un doppione comune di ciò che si ha
@@ -366,7 +372,7 @@ void Mondo::raccogli() {
                 notizia = std::string(r.nome) + (nuovo ? std::string(": nuovo nella raccolta. ") + r.testo : ": ce l'hai già, diventa " + std::to_string(g.doti.piu(Vantaggio::moneta, r.valore)) + " in moneta.");
                 break;
             }
-            default: g.salute = 100, g.aggiungi(Calibro::corto, c.quanto), g.aggiungi(Calibro::lungo, c.quanto / 3), s = Suono::tesoro; break;
+            default: g.salute = 100, g.aggiungi(Calibro::corto, c.quanto), g.aggiungi(Calibro::lungo, c.quanto / 3), g.spartisci(true), s = Suono::tesoro; break;
         }
         c.presente = false;
         suona(s, g.p);

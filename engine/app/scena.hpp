@@ -1,5 +1,6 @@
 #pragma once
 // Dal mondo allo schermo: figure, lampi, arma in mano, interfaccia. Lo usano sia il gioco sia il banco di prova.
+#include <array>
 #include <memory>
 #include <string>
 #include <vector>
@@ -37,8 +38,11 @@ struct Annunci {
 // La serie classica usa i fotogrammi WL6 dove esistono da ogni lato, e quelli frontali solo se lo si ha davvero di fronte.
 struct Aspetto_nemico { std::string nome; bool vecchia = false; };
 Aspetto_nemico figura_nemico(const Guardia& a, std::size_t quale, bool classica, int vista16);
+const char* in_mano(Modello m);                             // il nome delle sue immagini viste da chi la tiene
 std::string figura_lavoro(const std::string& nome, int tempo);              // l'immagine di un oggetto d'incarico, in questo istante
 int vista_di(float ang, const Punto& p, const Punto& occhio, int viste);      // 0 di fronte, poi in senso orario
+
+const char* che_fa(Modello m);                             // una riga per arma: a che cosa serve
 
 class Scena {
 public:
@@ -62,10 +66,11 @@ public:
     // zaino.cpp: targhette, inventario, bottega
     void zaino(Tela& t, const Mondo& m, int voce) const;    // voce: 0-2 armi, 3-8 tasche, 9-12 ciò che si indossa (il secondo foglio)
     // fascicolo.cpp: la carriera a schermo intero, e la pagella di un piano
-    enum Foglio { fg_grado, fg_perizie, fg_raccolta, fg_registro, fg_obiettivi, fg_albo, FOGLI };
+    enum Foglio { fg_grado, fg_perizie, fg_armi, fg_raccolta, fg_registro, fg_obiettivi, fg_albo, FOGLI };
     void fascicolo(Tela& t, const Carriera& c, int foglio, int voce, bool conferma, const Fatti* finora = nullptr) const;       // finora: il piano e la notte in corso, per l'avanzamento
     void pagella(Tela& t, const Mondo& m, const Pagella& p, double da) const;       // da: secondi da quando si è aperta, per i numeri che corrono
     void insegna(Tela& t, int grado, int cx, int cy, int alto) const;
+    void armeria(Tela& t, const Carriera& c, int voce) const;                      // armeria.cpp: le otto armi, la confidenza, le finiture
     // traguardi.cpp: il foglio degli obiettivi, e l'avviso di quello appena raggiunto
     void obiettivi(Tela& t, const Carriera& c, int voce, const Fatti& f) const;
     void traguardo(Tela& t, const Annunci& a, int x, int y) const;                 // non disegna niente se non c'è nulla da dire
@@ -86,11 +91,13 @@ public:
 private:
     struct Caratteri { Carattere a, b, c; };
     void arma(Tela& t, const Mondo& m, float fra);
+    int finitura(const Arma& a) const { return a.rarita == Rarita::unico ? FINITURE - 1 : finiture[static_cast<std::size_t>(a.modello)]; }       // le uniche sono sempre in parata
     void targa(Tela& t, int x, int y, int w, int h, int veli = 1) const;
     int carta(Tela& t, const Arma& a, const Arma* contro, int x, int y, int w) const;       // nome, rarità, misure, moduli e tratti; restituisce l'altezza
     int panno(Tela& t, const Indumento& a, const Indumento* contro, int x, int y, int w) const;       // lo stesso per un capo d'abbigliamento
     void grosso(Tela& t, const std::string& s, int x, int y, int k, std::uint8_t c, Allinea a = Allinea::sinistra) const;      // il carattere grande, ogni punto k volte
     void avvisi(Tela& t) const;                             // ciò che si è appena guadagnato
+    std::string scorte(const Corredo& c, bool tutto) const; // colpi corti e lunghi, e quelli delle armi speciali che si portano
     void targhetta(Tela& t, const Mondo& m) const;          // ciò che si ha davanti e si può prendere con E
     void tasche(Tela& t, const Mondo& m) const;
     void indole(Tela& t, const Mondo& m) const;             // il carattere di chi si sta guardando
@@ -109,6 +116,7 @@ public:
     float fov = 82.0f, dondolio = 1.0f;
     Incarico dono = Incarico::nessuno;                      // ciò che il piano di sotto ha lasciato a questo
     bool segue = true;                                      // dopo questo piano ce n'è un altro
+    std::array<std::uint8_t, MODELLI + 1> finiture{};       // per ogni arma, quella scelta sul fascicolo
     float gira = 0, alza = 0;                               // mouse già mosso ma non ancora entrato in un passo
 
 private:
@@ -137,7 +145,7 @@ private:
     void rivela(const Mondo& m);
     bool rivelata_ = false;
     std::vector<std::uint8_t> viste_;                       // celle gia' viste, per la pianta
-    mutable Vantaggi doti_;                                 // di chi si stanno leggendo le misure delle armi
+    mutable Corredo chi_;                                   // di chi si stanno leggendo le misure delle armi
     struct Avviso { Merito::Tipo che; int quante, punti, da; };
     std::vector<Avviso> avvisi_;
     int chiavi_ = 0, tesori_ = 0;                           // gia' annunciati

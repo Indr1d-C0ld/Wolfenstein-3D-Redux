@@ -756,7 +756,7 @@ TEST_SUITE("scontro") {
                 CHECK(m.g.arma().colpi == scheda(m.g.arma()).caricatore);
                 return t;
             };
-            const float giusto = scheda(ferro(k)).finestra + FINESTRA * 0.5f;
+            const float giusto = scheda(ferro(k)).finestra + scheda(ferro(k)).larga * 0.5f;
             const int normale = quanto(0);
             CHECK(quanto(giusto) < normale * 3 / 4);
             CHECK(quanto(0.34f) > normale * 5 / 4);

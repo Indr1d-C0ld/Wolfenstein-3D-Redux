@@ -6,19 +6,25 @@ namespace officina {
 
 namespace {
 struct Unica { Modello modello; const char *nome, *storia; std::array<Modulo, 2> moduli; std::array<Tratto, 2> tratti; };
-constexpr std::array<Unica, 4> UNICHE{{
+constexpr std::array<Unica, MODELLI> UNICHE{{
     {Modello::pistola, "La Muta", "Il guardiano la portava scarica. Diceva che bastava il silenzio.", {Modulo::silenziatore, Modulo::mirino}, {Tratto::imboscata, Tratto::recupero}},
     {Modello::mitra, "Turno di notte", "Sul calcio ci sono otto tacche. La nona è rimasta a metà.", {Modulo::caricatore, Modulo::calcio}, {Tratto::recupero, Tratto::lesta}},
     {Modello::fucile, "Ultima parola", "Finora nessuno ha risposto.", {Modulo::mirino, Modulo::canna}, {Tratto::ultimo, Tratto::freddo}},
     {Modello::rotante, "La Sirena", "Canta prima di sparare. Chi la sa, scappa.", {Modulo::caricatore, Modulo::molla}, {Tratto::freddo, Tratto::recupero}},
+    {Modello::doppietta, "Le due comari", "Una parla, l'altra conferma.", {Modulo::canna, Modulo::calcio}, {Tratto::recupero, Tratto::lesta}},
+    {Modello::balestra, "La Sarta", "Cuce da lontano, e non si sente l'ago.", {Modulo::mirino, Modulo::molla}, {Tratto::imboscata, Tratto::recupero}},
+    {Modello::segnalatore, "Capodanno", "Un anno intero di guardia, per un minuto di festa.", {Modulo::caricatore, Modulo::molla}, {Tratto::freddo, Tratto::recupero}},
+    {Modello::lanciafiamme, "Il Fornaio", "Si alza prima di tutti gli altri. Il pane lo fa lui.", {Modulo::caricatore, Modulo::canna}, {Tratto::freddo, Tratto::recupero}},
 }};
 const Unica& unica(Modello m) { return UNICHE[static_cast<std::size_t>(m) - 1]; }
 }  // namespace
 
-const char* nome(Modello m) { constexpr const char* n[] = {"", "Pistola P38", "MP40", "Fucile K98", "Rotante"}; return n[static_cast<std::size_t>(m)]; }
+const char* nome(Modello m) { constexpr const char* n[] = {"", "Pistola P38", "MP40", "Fucile K98", "Rotante", "Doppietta", "Balestra", "Pistola lanciarazzi", "Lanciafiamme"}; return n[static_cast<std::size_t>(m)]; }
 const char* nome(Modulo m) { constexpr const char* n[] = {"", "Caricatore lungo", "Calcio", "Mirino", "Silenziatore", "Canna pesante", "Molla tarata"}; return n[static_cast<std::size_t>(m)]; }
 const char* nome(Tratto t) { constexpr const char* n[] = {"", "Ultimo colpo", "Mano lesta", "Imboscata", "Recupero", "Sangue freddo"}; return n[static_cast<std::size_t>(t)]; }
-const char* immagine(Modello m) { constexpr const char* n[] = {"", "pistola", "mitra", "fucile", "rotante"}; return n[static_cast<std::size_t>(m)]; }
+const char* immagine(Modello m) { constexpr const char* n[] = {"", "pistola", "mitra", "fucile", "rotante", "doppietta", "balestra", "segnalatore", "lanciafiamme"}; return n[static_cast<std::size_t>(m)]; }
+const char* nome(Calibro c) { constexpr const char* n[] = {"Colpi corti", "Colpi lunghi", "Pallettoni", "Dardi", "Razzi", "Miscela"}; return n[static_cast<std::size_t>(c)]; }
+const char* immagine(Calibro c) { constexpr const char* n[] = {"caricatore", "cartucce", "pallettoni", "dardi", "razzi", "tanica"}; return n[static_cast<std::size_t>(c)]; }
 const char* spiega(Modulo m) {
     constexpr const char* n[] = {"", "metà colpi in più nel caricatore", "il rinculo cala di un terzo", "tiro più stretto da fermi", "lo sparo si sente da vicino soltanto", "più danno, anche da lontano", "ricarica più rapida di un quarto"};
     return n[static_cast<std::size_t>(m)];
@@ -35,8 +41,13 @@ bool adatto(Modello m, Modulo q) {
     if (m == Modello::pistola) return q != Modulo::calcio;
     if (m == Modello::fucile) return q != Modulo::silenziatore;
     if (m == Modello::rotante) return q != Modulo::silenziatore && q != Modulo::mirino;
+    if (m == Modello::doppietta) return q != Modulo::silenziatore && q != Modulo::caricatore;
+    if (m == Modello::balestra) return q != Modulo::silenziatore && q != Modulo::canna;
+    if (m == Modello::segnalatore) return q == Modulo::caricatore || q == Modulo::molla || q == Modulo::mirino;
+    if (m == Modello::lanciafiamme) return q == Modulo::caricatore || q == Modulo::molla || q == Modulo::canna;
     return true;
 }
+bool adatto(Modello m, Tratto t) { return t != Tratto::ultimo || m <= Modello::rotante; }       // con uno o due colpi in canna sarebbe sempre l'ultimo
 
 Scheda scheda(const Arma& a) {
     Scheda s;
@@ -45,13 +56,20 @@ Scheda scheda(const Arma& a) {
         case Modello::mitra: s = {15, 9, 48, 8, 24, 84, 0, 0.010f, 0.006f, 0.055f, 1.0f, 30.0f, 1.0f, 0.020f, true, false, Calibro::corto, 20, 0.50f}; break;
         case Modello::fucile: s = {82, 20, 190, 66, 5, 126, 0, 0.0025f, 0.012f, 0.040f, 3.4f, 36.0f, 0.96f, 0.004f, false, true, Calibro::lungo, 45, 0.54f}; break;
         case Modello::rotante: s = {15, 8, 40, 5, 60, 170, 22, 0.018f, 0.007f, 0.040f, 0.55f, 36.0f, 0.74f, 0.016f, true, false, Calibro::lungo, 16, 0.56f}; break;
+        // nove pallini: a due passi buttano a terra, a dieci caselle solleticano
+        case Modello::doppietta: s = {11, 6, 19, 20, 2, 116, 0, 0.052f, 0.010f, 0.020f, 3.6f, 37.0f, 0.97f, 0.075f, false, false, Calibro::pallettoni, 60, 0.52f, 0.15f, 9, Scheda::colpo, 9.0f}; break;
+        // il dardo ci mette il suo tempo e cala: chi non se l'aspetta cade, e nessuno sente niente
+        case Modello::balestra: s = {88, 18, 210, 12, 1, 98, 0, 0.0020f, 0.012f, 0.010f, 0.5f, 2.2f, 0.98f, 0, false, false, Calibro::dardi, 0, 0.55f, 0.15f, 1, Scheda::dardo, 22.0f}; break;
+        // più che ferire acceca, rischiara, incendia e chiama gente dove cade
+        case Modello::segnalatore: s = {24, 8, 60, 16, 1, 74, 0, 0.008f, 0.006f, 0.010f, 1.7f, 18.0f, 1.04f, 0, false, false, Calibro::razzi, 30, 0.50f, 0.15f, 1, Scheda::razzo, 18.0f}; break;
+        case Modello::lanciafiamme: s = {7, 4, 7, 3, 100, 150, 9, 0.055f, 0.004f, 0, 0.10f, 13.0f, 0.80f, 0, true, false, Calibro::miscela, 40, 0.58f, 0.15f, 1, Scheda::getto, 4.4f}; break;
         default: s.danno = 0; return s;
     }
     if (a.ha(Modulo::caricatore)) s.caricatore += (s.caricatore + 1) / 2;
     if (a.ha(Modulo::calcio)) s.calcio *= 0.66f, s.apre *= 0.66f;
     if (a.ha(Modulo::mirino)) s.cono *= 0.55f, s.moto *= 0.8f;
     if (a.ha(Modulo::silenziatore)) s.rumore = 8.0f;
-    if (a.ha(Modulo::canna)) s.danno = s.danno * 6 / 5, s.testa = s.testa * 6 / 5, s.cala *= 0.4f;
+    if (a.ha(Modulo::canna)) s.danno = s.danno * 6 / 5, s.testa = s.testa * 6 / 5, s.cala *= a.modello == Modello::doppietta ? 0.6f : 0.4f, s.gittata *= 1.25f;
     if (a.ha(Modulo::molla)) s.ricarica = s.ricarica * 3 / 4;
     if (a.rarita >= Rarita::cimelio) s.danno = s.danno * 11 / 10;
     return s;
@@ -63,18 +81,36 @@ Scheda scheda(const Arma& a, const Vantaggi& v) {
     s.cono *= v.meno(mira), s.moto *= v.meno(mira);
     s.calcio *= v.meno(rinculo), s.apre *= v.meno(rinculo);
     s.ricarica = std::max(20, v.meno(ricarica, s.ricarica));
-    s.testa = v.piu(testa, s.testa), s.danno = v.piu(s.calibro == Calibro::corto ? corti : lunghi, s.danno);
+    if (!speciale(s.calibro)) s.testa = v.piu(testa, s.testa), s.danno = v.piu(s.calibro == Calibro::corto ? corti : lunghi, s.danno);
+    else if (s.pallini == 1) s.testa = v.piu(testa, s.testa);
+    return s;
+}
+
+int confidenza(std::int64_t caduti) { return static_cast<int>(std::count_if(SOGLIE_MANO.begin(), SOGLIE_MANO.end(), [caduti](int q) { return caduti >= q; })); }
+const char* nome_confidenza(int g) { constexpr const char* n[] = {"Estranea", "Conosciuta", "Di casa", "Compagna", "Parte della mano"}; return n[static_cast<std::size_t>(std::clamp(g, 0, 4))]; }
+const char* spiega_confidenza(int g) {
+    constexpr const char* n[] = {"", "ricarica più rapida di un ventesimo", "mira più ferma di un decimo, e ci si può entrare nella notte", "un ventesimo di danno in più", "il momento buono della ricarica dura un terzo di più"};
+    return n[static_cast<std::size_t>(std::clamp(g, 0, 4))];
+}
+const char* nome_finitura(int k) { constexpr const char* n[] = {"Di serie", "Brunita", "Nichelata", "Da trincea", "Da parata"}; return n[static_cast<std::size_t>(std::clamp(k, 0, 4))]; }
+Scheda Corredo::mia(const Arma& a) const {
+    Scheda s = scheda(a, doti);
+    const int k = mestiere[static_cast<std::size_t>(a.modello)];
+    if (k >= 1) s.ricarica = std::max(20, s.ricarica * 19 / 20);
+    if (k >= 2) s.cono *= s.pallini > 1 || s.modo == Scheda::getto ? 1.0f : 0.9f, s.moto *= 0.9f, s.apre *= 0.9f;
+    if (k >= 3) s.danno = (s.danno * 21 + 10) / 20, s.testa = (s.testa * 21 + 10) / 20;
+    if (k >= 4) s.larga += 0.05f;
     return s;
 }
 
 int pregio(const Arma& a) {
-    constexpr int BASE[] = {0, 55, 100, 104, 122};
+    constexpr int BASE[] = {0, 55, 100, 104, 122, 106, 92, 84, 112};
     int v = BASE[static_cast<std::size_t>(a.modello)] + 14 * static_cast<int>(a.rarita);
     for (Modulo m : a.moduli) v += m != Modulo::niente ? 10 : 0;
     return v;
 }
 int prezzo(const Arma& a) {
-    constexpr int BASE[] = {0, 1200, 2000, 2600, 3600};
+    constexpr int BASE[] = {0, 1200, 2000, 2600, 3600, 2400, 2200, 1800, 3400};
     constexpr float PER[] = {0.5f, 1.0f, 1.8f, 3.6f, 6.0f};
     return static_cast<int>(static_cast<float>(BASE[static_cast<std::size_t>(a.modello)]) * PER[static_cast<std::size_t>(a.rarita)]) / 100 * 100;
 }
@@ -89,7 +125,7 @@ Arma forgia(Modello m, Rarita r, Caso& c) {
             const auto q = static_cast<Modulo>(1 + c.fino(static_cast<int>(Modulo::QUANTI) - 1));
             if (adatto(m, q) && !a.ha(q)) a.moduli[static_cast<std::size_t>(k++)] = q;
         }
-        if (r == Rarita::cimelio) a.tratti[0] = static_cast<Tratto>(1 + c.fino(static_cast<int>(Tratto::QUANTI) - 1));
+        if (r == Rarita::cimelio) do a.tratti[0] = static_cast<Tratto>(1 + c.fino(static_cast<int>(Tratto::QUANTI) - 1)); while (!adatto(m, a.tratti[0]));
     }
     a.colpi = scheda(a).caricatore;
     return a;
@@ -116,6 +152,13 @@ int Corredo::cura(int quanto) {
     salute = std::min(100, salute + doti.piu(Vantaggio::cure, quanto));
     return salute - prima;
 }
+bool Corredo::usa(Calibro c) const { return std::any_of(armi.begin(), armi.end(), [c](const Arma& a) { return a.c_e() && scheda(a).calibro == c; }); }
+int Corredo::spartisci(bool scatola) {
+    int presi = 0;
+    for (std::size_t k = 0; k < CALIBRI; ++k) if (const auto c = static_cast<Calibro>(k); speciale(c) && usa(c)) presi += aggiungi(c, scatola ? DA_SCATOLA[k] : DA_CARICATORE[k]);
+    return presi;
+}
+void Corredo::minimo(Calibro c) { if (speciale(c) && usa(c)) riserva(c) = std::max(MINIMI[static_cast<std::size_t>(c)], riserva(c)); }
 bool Corredo::intasca(Tasca t) {
     const auto q = std::find_if(tasche.begin(), tasche.end(), [](const Tasca& k) { return k.tipo == Tasca::vuota; });
     if (q == tasche.end()) return false;
@@ -146,6 +189,7 @@ void rifornisci(Corredo& c) {
         }
     c.armi[0].colpi = scheda(c.armi[0]).caricatore;
     c.riserva(Calibro::corto) = std::max(SCORTA_MINIMA, c.riserva(Calibro::corto));
+    for (std::size_t k = 0; k < CALIBRI; ++k) c.minimo(static_cast<Calibro>(k));
     c.salute = std::max(60, c.salute);
     c.granate = std::max(1, c.granate);
 }
@@ -170,7 +214,7 @@ std::vector<Offerta> bottega(const Corredo& c, std::uint32_t seme) {
     std::vector<Offerta> v;
     // un'arma che non sia peggiore di quella che si ha già, due moduli adatti a ciò che si porta, scorte e cure
     for (int prove = 0; prove < 12 && v.empty(); ++prove) {
-        const Arma a = forgia(static_cast<Modello>(1 + d.fino(4)), sorteggia(Rarita::campo, c.sfortuna, false, d, c.doti[Vantaggio::fortuna]), d);
+        const Arma a = forgia(static_cast<Modello>(1 + d.fino(MODELLI)), sorteggia(Rarita::campo, c.sfortuna, false, d, c.doti[Vantaggio::fortuna]), d);
         if (const Arma* g = c.gemella(a.modello); !g || pregio(a) > pregio(*g)) v.push_back({Offerta::arma, a, Modulo::niente, prezzo(a), false, {}});
     }
     std::array<bool, static_cast<std::size_t>(Modulo::QUANTI)> visto{};
@@ -187,6 +231,9 @@ std::vector<Offerta> bottega(const Corredo& c, std::uint32_t seme) {
     }
     v.push_back({Offerta::corti, {}, Modulo::niente, 500, false, {}});
     v.push_back({Offerta::lunghi, {}, Modulo::niente, 800, false, {}});
+    for (std::size_t k = 0; k < c.armi.size(); ++k)         // per ogni arma speciale, i suoi colpi
+        if (const Arma& a = c.armi[k]; a.c_e() && speciale(scheda(a).calibro) && std::none_of(v.begin(), v.end(), [&a](const Offerta& o) { return o.tipo == Offerta::speciali && o.pezzo.modello == a.modello; }))
+            v.push_back({Offerta::speciali, {a.modello, Rarita::comune, {}, {}, 0}, Modulo::niente, 600, false, {}});
     v.push_back({Offerta::granata, {}, Modulo::niente, 600, false, {}});
     v.push_back({Offerta::cura, {}, Modulo::niente, 900, false, {}});
     if (d.fino(100) < 50) v.push_back({Offerta::siero, {}, Modulo::niente, 1100, false, {}});
@@ -206,6 +253,7 @@ const char* impedimento(const Corredo& c, const Offerta& o) {
     if (o.tipo == Offerta::medico && c.salute >= 100) return "Stai già bene";
     if (o.tipo == Offerta::corti && c.riserva(Calibro::corto) >= c.massima(Calibro::corto)) return "Scorta piena";
     if (o.tipo == Offerta::lunghi && c.riserva(Calibro::lungo) >= c.massima(Calibro::lungo)) return "Scorta piena";
+    if (o.tipo == Offerta::speciali) if (const Calibro q = scheda(o.pezzo).calibro; c.riserva(q) >= c.massima(q)) return "Scorta piena";
     if (o.tipo == Offerta::granata && c.granate >= c.granate_massime()) return "Cintura piena";
     return c.monete + resto(c, o) < o.costo ? "Non basta" : nullptr;
 }
@@ -217,14 +265,15 @@ bool compra(Corredo& c, Offerta& o) {
             const int k = c.cede(o.pezzo);
             c.armi[static_cast<std::size_t>(k)] = o.pezzo, c.mano = k;
             const Scheda s = scheda(o.pezzo);
-            c.aggiungi(s.calibro, s.caricatore);
+            c.aggiungi(s.calibro, std::max(s.caricatore, PRIMI[static_cast<std::size_t>(s.calibro)]));
             break;
         }
         case Offerta::modulo: c.intasca({Tasca::modulo, o.quale}); break;
         case Offerta::cura: c.intasca({Tasca::cura, Modulo::niente}); break;
         case Offerta::siero: c.intasca({Tasca::siero, Modulo::niente}); break;
-        case Offerta::corti: c.aggiungi(Calibro::corto, 48); break;
-        case Offerta::lunghi: c.aggiungi(Calibro::lungo, 30); break;
+        case Offerta::corti: c.aggiungi(Calibro::corto, DA_BOTTEGA[0]); break;
+        case Offerta::lunghi: c.aggiungi(Calibro::lungo, DA_BOTTEGA[1]); break;
+        case Offerta::speciali: { const Calibro q = scheda(o.pezzo).calibro; c.aggiungi(q, DA_BOTTEGA[static_cast<std::size_t>(q)]); break; }
         case Offerta::medico: c.salute = 100; break;
         case Offerta::granata: ++c.granate; break;
         case Offerta::veste: c.indossa(o.capo); break;

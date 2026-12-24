@@ -157,6 +157,10 @@ const std::map<std::string, Strada>& strade() {
         {"mestieri", [](Banco& b, bool si) { for (int k = 0; k < 6 + si; ++k) b.vita.conti[static_cast<std::size_t>(Conto::radio) + static_cast<std::size_t>(k)] = 1; b.chi.carriera(); }},
         {"straordinari", [](Banco& b, bool si) { for (int k = 0; k < 6; ++k) b.s.compiuti[static_cast<std::size_t>(k)] = Incarico::radio; b.s.cadute = !si, b.finita(); }},
         {"miccia", [](Banco& b, bool si) { b.m.impegno.quale = Incarico::deposito, b.m.impegno.stato = Impegno::aperto, b.m.impegno.innesco = si ? 40 : -1, b.esce(); }},
+        // arsenale
+        {"era_aperto", conto(Conto::sfondate, 1)}, {"niente_sprechi", conto(Conto::dardi, 30)}, {"legna", conto(Conto::accesi, 100)}, {"non_e_un_arma", conto(Conto::segnalatore, 1)}, {"parte_della_mano", conto(Conto::balestra, 300)},
+        {"sorridete", [](Banco& b, bool si) { b.m.g.abbagliati = 4 + si, b.passo(); }}, {"mela", [](Banco& b, bool si) { b.m.g.per_causa[static_cast<std::size_t>(Causa::balestra)] = 7 + si, b.passo(); }},
+        {"armeria", [](Banco& b, bool si) { for (int k = 0; k < MODELLI; ++k) b.vita.conti[static_cast<std::size_t>(Conto::pistola) + static_cast<std::size_t>(k)] = k ? 40 : 39 + si; b.chi.carriera(); }},
         // editor
         {"geometra", esame([](Rapporto& r, bool si) { if (!si) r.difetti = {"manca l'uscita"}; })}, {"fabbro", esame([](Rapporto& r, bool si) { r.serrature = 2 + si; })}, {"doppi_fondi", esame([](Rapporto& r, bool si) { r.segreti = 2 + si; })},
         {"affollata", esame([](Rapporto& r, bool si) { r.nemici = 29 + si; })}, {"arredatore", esame([](Rapporto& r, bool si) { r.tipi = 24 + si; })}, {"assemblea", esame([](Rapporto& r, bool si) { r.capi = 2 + si; })},
@@ -211,10 +215,10 @@ TEST_SUITE("obiettivi") {
             const Carriera vuota;
             CHECK_MESSAGE(avanzamento(k, Fatti{vuota}) < o.quanto, o.sigla);       // chi comincia non ne ha nessuno
         }
-        CHECK(sigle.size() == 104);
-        CHECK(nomi.size() == 104);
-        CHECK(testi.size() == 104);
-        CHECK(capitoli.size() == 13);
+        CHECK(sigle.size() == 112);
+        CHECK(nomi.size() == 112);
+        CHECK(testi.size() == 112);
+        CHECK(capitoli.size() == 14);
         CHECK(obiettivo_di("inventato") == -1);
         for (const int n : metalli) CHECK(n >= 8);
         CHECK(nascosti >= 10);
@@ -229,7 +233,7 @@ TEST_SUITE("obiettivi") {
         const auto r = Carriera::leggi(t);
         REQUIRE(r.has_value());
         CHECK(*r == c);
-        CHECK(r->raggiunti() == 35);
+        CHECK(r->raggiunti() == (OBIETTIVI + 2) / 3);
 
         const std::string vecchio = senza(t, {"obiettivo ", "fuori "});             // com'era il file della tappa 6
         CHECK(vecchio.size() < t.size());

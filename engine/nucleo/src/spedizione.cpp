@@ -29,6 +29,7 @@ void scrivi_corredo(std::ostream& s, const Corredo& c) {
         s << ' ' << static_cast<int>(a.modello) << ' ' << static_cast<int>(a.rarita);
         for (const auto& p : a.pregi) s << ' ' << static_cast<int>(p.che) << ' ' << static_cast<int>(p.quanto);
     }
+    for (std::size_t k = 2; k < CALIBRI; ++k) s << ' ' << c.scorta[k];
 }
 // Tutto ciò che si legge si riporta nei limiti del gioco: un file toccato a mano non deve rompere niente
 bool leggi_corredo(std::istream& s, Corredo& c) {
@@ -41,7 +42,7 @@ bool leggi_corredo(std::istream& s, Corredo& c) {
     }
     for (Tasca& t : c.tasche) t.tipo = static_cast<Tasca::Tipo>(n(0, 3)), t.quale = static_cast<Modulo>(n(0, static_cast<int>(Modulo::QUANTI) - 1));
     c.mano = n(0, 2), c.scorta[0] = n(0, 2 * Corredo::SCORTA_BASE[0]), c.scorta[1] = n(0, 2 * Corredo::SCORTA_BASE[1]), c.salute = n(1, 100), c.monete = n(0, 9999999), c.granate = n(0, Corredo::GRANATE_BASE + tetto(Vantaggio::granate)), c.sfortuna = n(0, 99);
-    c.uniche = static_cast<std::uint8_t>(n(0, 255)), c.livello = n(1, Spedizione::RIGHE + 1), c.unici = static_cast<std::uint16_t>(n(0, 65535));
+    c.uniche = static_cast<std::uint16_t>(n(0, 65535)), c.livello = n(1, Spedizione::RIGHE + 1), c.unici = static_cast<std::uint16_t>(n(0, 65535));
     for (std::size_t k = 0; k < c.vesti.size(); ++k) {
         Indumento& a = c.vesti[k];
         a.modello = static_cast<std::uint8_t>(n(0, Indumento::MODELLI)), a.rarita = static_cast<Rarita>(n(0, 3 + (a.modello > 0)));
@@ -50,6 +51,8 @@ bool leggi_corredo(std::istream& s, Corredo& c) {
     }
     c.rivesti();
     if (!s) return false;
+    for (std::size_t k = 2; k < CALIBRI; ++k) c.scorta[k] = n(0, 2 * Corredo::SCORTA_BASE[k]);        // le notti di prima non ne hanno: la riga finisce qui, e restano a zero
+    s.clear();
     if (!c.arma().c_e()) c.mano = c.seguente(1);
     return c.arma().c_e();
 }
@@ -221,6 +224,7 @@ void Spedizione::caduto(const Mondo& m) {
     corredo.cura(25), corredo.granate = std::max(2, corredo.granate);
     corredo.riserva(Calibro::corto) = std::max(96, corredo.riserva(Calibro::corto));
     if (std::any_of(corredo.armi.begin(), corredo.armi.end(), [](const Arma& a) { return a.c_e() && scheda(a).calibro == Calibro::lungo; })) corredo.riserva(Calibro::lungo) = std::max(30, corredo.riserva(Calibro::lungo));
+    for (std::size_t k = 0; k < CALIBRI; ++k) corredo.minimo(static_cast<Calibro>(k));
     strada[static_cast<std::size_t>(riga)] = -1, stato = Stato::mappa;
 }
 bool Spedizione::riposa() {

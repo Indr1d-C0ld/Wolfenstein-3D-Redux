@@ -26,7 +26,7 @@ static M3 giro(float imb, float becc, float roll) {                             
     const V z{sy * cp, sp, cy * cp}, x0{cy, 0, -sy}, y0{-sy * sp, cp, -cy * sp};
     return {x0 * cr + y0 * sr, y0 * cr - x0 * sr, z};                               // x, y, z del pezzo nello spazio dell'occhio
 }
-enum Mat : std::uint8_t { NIENTE, ACCIAIO, BACHELITE, PELLE, MANICA, OTTONE, CANNA, POLSINO, LEGNO, TURCHESE, FELDGRAU, LAMA, MATERIALI };
+enum Mat : std::uint8_t { NIENTE, ACCIAIO, BACHELITE, PELLE, MANICA, OTTONE, CANNA, POLSINO, LEGNO, TURCHESE, FELDGRAU, LAMA, ROSSO, CORDA, AVORIO, MATERIALI };
 struct Ris { float d; Mat m; };
 static void uni(Ris& r, float d, Mat m) { if (d < r.d) r = {d, m}; }
 static float smin(float a, float b, float k) { const float h = std::max(k - std::abs(a - b), 0.0f) / k; return std::min(a, b) - h * h * k * 0.25f; }
@@ -69,8 +69,18 @@ struct Posa {
     float gira = 0;                                                                 // canne della rotante, in radianti
     V braccio{-0.150f, -0.190f, -0.170f};                                           // coltello e granata: dal polso al gomito, nello spazio di chi guarda
     float lastrina = -1;                                                            // cinque cartucce: da 1 sopra l'arma a 0 dentro; -1 non c'e'
+    // le armi di arsenale054.cpp, e i pezzi montati su tutte
+    int pezzo = 0;                                                                  // il modulo da mostrare, con i numeri di Modulo in armi.hpp
+    float apri = 0, corda = 1;                                                      // canne basculanti; corda della balestra: 0 a riposo, 1 agganciata
+    int gusci = 0;                                                                  // cartucce in culatta: 0 nessuna, 1 sparate, 2 nuove
+    V guscio{0, 0, 0};
+    bool dardo = true;
 };
 struct Modello {
+#ifdef ARSENALE
+    void speciale(V p, Ris& e) const;
+    void pezzi(V p, Ris& e) const;
+#endif
     Posa s;
     M3 r;
     explicit Modello(Posa p) : s(p), r(giro(p.imb, p.becc, p.roll)) {}
@@ -346,7 +356,7 @@ struct Modello {
     Ris campo(V o) const {
         const V p = per(r, o - s.dove);                                             // z lungo la canna, da dietro in avanti
         Ris e{1.0f, NIENTE};
-        if (s.tipo >= 4) {                                                          // il pugno sinistro, e l'avambraccio che torna sempre verso chi guarda
+        if (s.tipo == 4 || s.tipo == 5) {                                           // il pugno sinistro, e l'avambraccio che torna sempre verso chi guarda
             if (s.tipo == 4) coltello(p, e); else if (s.ha_car) granata(p, e);
             const V polso{-0.050f, -0.098f, 0.222f};
             mano(p, e, polso, polso + per(r, s.braccio));
@@ -356,10 +366,16 @@ struct Modello {
             case 1: pistola(p, e); break;
             case 2: fucile(p, e); break;
             case 3: rotante(p, e); break;
+#ifdef ARSENALE
+            case 6: case 7: case 8: case 9: speciale(p, e); break;
+#endif
             default: mitra(p, e); break;
         }
+#ifdef ARSENALE
+        if (s.pezzo) pezzi(p, e);
+#endif
         const V q = p - s.mano;
-        if (s.tipo == 2) { if (s.ha_mano) mano({q.x, q.z - 0.404f, 0.231f - q.y}, e, {-0.044f, -0.112f, 0.276f}, {-0.170f, -0.360f, 0.470f}); }     // palmo sotto l'astina, dita che risalgono
+        if (s.tipo == 2 || ((s.tipo == 6 || s.tipo == 7) && s.mano_giro == 0)) { if (s.ha_mano) mano({q.x, q.z - 0.404f, 0.231f - q.y}, e, {-0.044f, -0.112f, 0.276f}, {-0.170f, -0.360f, 0.470f}); }     // palmo sotto l'astina, dita che risalgono
         else if (s.ha_mano) mano(q, e);
         destra(p - s.destra, e);
         return e;
@@ -368,10 +384,11 @@ struct Modello {
 static int L = 900, A = 340, X0 = 60, Y0 = 230;                           // riquadro dello schermo 960 x 540; coltello e granata ne usano uno piu' alto
 constexpr float FUOCO = 700.0f;
 static int SU = 2;
-static void quadro(const Posa& posa, std::vector<std::uint8_t>& out, std::atomic<int>& riga) {
+static void quadro(const Posa& posa, std::vector<std::uint8_t>& out, std::atomic<int>& riga, const std::vector<std::uint8_t>* dove = nullptr) {      // `dove`: solo quei punti, gli altri restano 255
     const Modello m(posa);
     const V luce = norm({-0.55f, 0.80f, -0.32f}), contro = norm({0.85f, 0.30f, 0.45f});
     for (int y; (y = riga.fetch_add(1)) < A;) for (int x = 0; x < L; ++x) {
+        if (dove && !(*dove)[static_cast<std::size_t>(y * L + x)]) { out[static_cast<std::size_t>(y * L + x) * 2] = 255; continue; }
         std::array<float, MATERIALI> peso{}, tono{};
         for (int sy = 0; sy < SU; ++sy) for (int sx = 0; sx < SU; ++sx) {
             const V d = norm({(static_cast<float>(X0 + x) + (static_cast<float>(sx) + 0.5f) / static_cast<float>(SU) - 480.0f) / FUOCO, -(static_cast<float>(Y0 + y) + (static_cast<float>(sy) + 0.5f) / static_cast<float>(SU) - 270.0f) / FUOCO, 1.0f});
@@ -410,6 +427,9 @@ static void quadro(const Posa& posa, std::vector<std::uint8_t>& out, std::atomic
                 case TURCHESE: v = 0.10f + 0.34f * ld * ombra + 0.12f * cielo + 0.15f * lc + 1.1f * specchio + 0.45f * std::pow(lucido, 26.0f) * ombra + 0.20f * spigolo; break;
                 case FELDGRAU: v = 0.20f + 0.42f * ld * ombra + 0.20f * cielo + 0.16f * lc + 0.6f * specchio + 0.28f * std::pow(lucido, 24.0f) * ombra + 0.18f * spigolo + 0.05f * (rumore(g * 160.0f) - 0.5f); if (spigolo > 0.55f && rumore(g * 170.0f) > 0.66f) v += 0.18f; break;
                 case LAMA: v = 0.16f + 0.34f * std::abs(dot(n, luce)) + 0.16f * cielo + 0.18f * lc + 0.75f * std::pow(lucido, 9.0f) + 0.14f * spigolo + 0.05f * (rumore({g.x * 60, g.y * 26, g.z * 340}) - 0.5f); break;
+                case ROSSO: v = 0.16f + 0.44f * ld * ombra + 0.16f * cielo + 0.12f * lc + 0.30f * std::pow(lucido, 22.0f) * ombra + 0.12f * spigolo; break;
+                case CORDA: v = 0.26f + 0.42f * ld * ombra + 0.18f * cielo + 0.12f * lc + 0.10f * std::sin((g.x + g.z * 0.6f) * 1500.0f); break;
+                case AVORIO: v = 0.42f + 0.40f * ld * ombra + 0.16f * cielo; break;
                 case NIENTE: case MATERIALI: break;
             }
             v *= 1.0f - cl(buio, 0, 0.78f);
@@ -518,6 +538,7 @@ static std::vector<Posa> pose_di(int tipo) {
     }
     return pose;
 }
+#ifndef ARSENALE
 int main(int n, char** v) {
     if (n < 2) return 2;
     const int fili = n > 2 ? std::atoi(v[2]) : 6, solo = n > 3 ? std::atoi(v[3]) : -1, tipo = n > 4 ? std::atoi(v[4]) : 0;
@@ -546,3 +567,4 @@ int main(int n, char** v) {
     std::fwrite(bocca, 4, 2, f);
     return std::fclose(f) ? 1 : 0;
 }
+#endif

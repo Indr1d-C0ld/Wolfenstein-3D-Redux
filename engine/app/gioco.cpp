@@ -367,7 +367,7 @@ int main(int n, char** a) try {
         cronista.nuovi.clear(), salva_profilo();
     }
     auto annuncia = [&](bool uno) { if (uno) annunci.aggiungi(cronista.nuovi), salva_profilo(); };
-    auto istruisci = [&](Corredo& c, int rigore) { c.innati = carriera.vantaggi(rigore), c.raccolta = carriera.raccolta(), c.rivesti(); };
+    auto istruisci = [&](Corredo& c, int rigore) { c.innati = carriera.vantaggi(rigore), c.raccolta = carriera.raccolta(), c.mestiere = carriera.mestiere(), c.rivesti(); };
     auto aggiorna = [&] { if (notte) istruisci(notte->corredo, notte->rigore); istruisci(viaggio, in_notte && notte ? notte->rigore : 0); };
     aggiorna();
     // Il livello si prepara in un filo a parte, così la finestra resta viva; vero se si può giocare
@@ -585,6 +585,7 @@ int main(int n, char** a) try {
     auto notte_nuova = [&](int seme, int rigore) {
         if (notte && notte->stato != Spedizione::Stato::finita && notte->riga > 0) carriera.registra(*notte);      // quella lasciata a metà va comunque nell'albo
         notte = Spedizione(seme ? static_cast<std::uint32_t>(seme) : 1 + static_cast<std::uint32_t>(SDL_GetTicksNS() / 1000 % 999983), rigore);
+        carriera.arma_la_notte(notte->corredo), carriera.arma_la_notte(notte->arrivo);
         ++carriera.conti[static_cast<std::size_t>(Conto::notti)];
         cartina.salta_orologio(), avviso.clear(), aggiorna(), salva(), salva_profilo(), alla_mappa();
     };
@@ -786,8 +787,20 @@ int main(int n, char** a) try {
                 const int era = pagina * 100 + scelto, righe = pagina == Scena::fg_perizie ? 5 : 6, capitoli = static_cast<int>(Capitolo::QUANTI);
                 const bool su = t == SDL_SCANCODE_UP || t == SDL_SCANCODE_W, giu = t == SDL_SCANCODE_DOWN || t == SDL_SCANCODE_S, sx = t == SDL_SCANCODE_LEFT || t == SDL_SCANCODE_A, dx = t == SDL_SCANCODE_RIGHT || t == SDL_SCANCODE_D;
                 const bool indietro = t == SDL_SCANCODE_PAGEUP || (t == SDL_SCANCODE_TAB && (e.key.mod & SDL_KMOD_SHIFT)), avanti_ = t == SDL_SCANCODE_TAB || t == SDL_SCANCODE_PAGEDOWN;
-                const bool griglia = pagina == Scena::fg_perizie || pagina == Scena::fg_raccolta;
+                const bool armi = pagina == Scena::fg_armi, griglia = armi || pagina == Scena::fg_perizie || pagina == Scena::fg_raccolta;
                 if (indietro || avanti_ || (!griglia && (sx || dx))) pagina = (pagina + (indietro || (!griglia && sx) ? Scena::FOGLI - 1 : 1)) % Scena::FOGLI, scelto = 0;
+                else if (armi) {                            // su e giù l'arma, di lato la finitura fra quelle guadagnate
+                    if (su || giu) scelto = (scelto + (giu ? 1 : MODELLI - 1)) % MODELLI;
+                    const auto m = static_cast<Modello>(std::clamp(scelto, 0, MODELLI - 1) + 1);
+                    if (sx || dx) {
+                        const int quante = carriera.confidenza(m) + 1;
+                        carriera.rifinisci(m, (carriera.finiture[static_cast<std::size_t>(m)] + (dx ? 1 : quante - 1)) % quante), salva_profilo(), audio.suona(quante > 1 ? "monta" : "chiusa", 0.45f);
+                    }
+                    if (t == SDL_SCANCODE_RETURN || t == SDL_SCANCODE_KP_ENTER || t == SDL_SCANCODE_SPACE) {
+                        if (carriera.preferisci(m)) audio.suona("impugna", 0.7f), salva_profilo();
+                        else audio.suona("chiusa", 0.5f);
+                    }
+                }
                 else if (griglia) {                         // le perizie si leggono per colonne, i reperti per righe
                     int riga = pagina == Scena::fg_perizie ? scelto % 5 : scelto / 5, col = pagina == Scena::fg_perizie ? scelto / 5 : scelto % 5;
                     riga = (riga + (giu ? 1 : su ? righe - 1 : 0)) % righe, col = (col + (dx ? 1 : sx ? 4 : 0)) % 5;
@@ -929,6 +942,7 @@ int main(int n, char** a) try {
             else if (che == Editor::Chiede::esce) { serba(), editor.reset(), in_editor = false, opz.scelta.disegno.reset(), cerca_luoghi(), passa(Quadro::titolo); }
             if (!vivo) break;
         }
+        partita->scena.finiture = carriera.finiture;
         const bool copertina = quadro == Quadro::titolo && foglio == 0, fuori = quadro == Quadro::mappa || quadro == Quadro::finale || copertina;
         if (quadro == Quadro::titolo) audio.musica(Brano::titolo, 0);
         else if (quadro == Quadro::editor) audio.musica(Brano::mappa, 0);

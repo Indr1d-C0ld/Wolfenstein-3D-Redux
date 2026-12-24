@@ -286,7 +286,11 @@ void Notte::mappa(Tela& t, const Spedizione& s, int colonna, double ora, const s
     piccolo_.disegna(t, q, FONDO + 28, r, osso_);
     int y = FONDO + 42;
     for (const Arma& a : c.armi)
-        if (a.c_e()) piccolo_.disegna(t, q, y, nome(a), a.rarita == Rarita::unico ? rosso_ : static_cast<int>(a.rarita) == 3 ? ambra_ : static_cast<int>(a.rarita) == 2 ? azzurro_ : static_cast<int>(a.rarita) == 1 ? verde_ : osso_), y += 12;
+        if (a.c_e()) {
+            const Calibro che = scheda(a).calibro;
+            if (speciale(che)) piccolo_.disegna(t, q + piccolo_.misura(nome(a)) + 12, y, std::string(nome(che)) + " " + std::to_string(c.riserva(che)), grigio_);      // la scorta che serve solo a lei
+            piccolo_.disegna(t, q, y, nome(a), a.rarita == Rarita::unico ? rosso_ : static_cast<int>(a.rarita) == 3 ? ambra_ : static_cast<int>(a.rarita) == 2 ? azzurro_ : static_cast<int>(a.rarita) == 1 ? verde_ : osso_), y += 12;
+        }
     imm(t, "insegna.bottega", W - 60, FONDO + 60);
     grande_.disegna(t, W - 64, FONDO + 78, migliaia(c.monete), ambra_, Allinea::destra, nero_);
     std::snprintf(r, sizeof r, "Nemici %d   Cadute %d", s.abbattuti, s.cadute);

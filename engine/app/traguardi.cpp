@@ -28,22 +28,22 @@ template <class F> void posa(Tela& t, const Immagine* q, int x, int y, F&& color
 }  // namespace
 
 void Scena::obiettivi(Tela& t, const Carriera& c, int voce, const Fatti& f) const {
-    constexpr int CAPITOLI = static_cast<int>(Capitolo::QUANTI), Y0 = 58, RIGA = 32, X0 = 224, CARTA = 348, ALTA = 100;
+    constexpr int CAPITOLI = static_cast<int>(Capitolo::QUANTI), Y0 = 56, RIGA = 30, X0 = 224, CARTA = 348, ALTA = 100;
     voce = std::clamp(voce, 0, CAPITOLI - 1);
     std::array<int, static_cast<std::size_t>(Metallo::QUANTI)> ho{}, tutti{};
     for (int q = 0; q < CAPITOLI; ++q) {                    // a sinistra i capitoli: una tacca per obiettivo, del suo metallo
         const int y = Y0 + q * RIGA;
         int n = 0;
-        if (q == voce) t.rettangolo_pieno(32, y, 180, 31, ui_[nero]), t.rettangolo_pieno(32, y, 3, 31, ui_[ambra]);
+        if (q == voce) t.rettangolo_pieno(32, y, 180, 29, ui_[nero]), t.rettangolo_pieno(32, y, 3, 29, ui_[ambra]);
         for (int k = 0; k < PER_CAPITOLO; ++k) {
             const auto quale = static_cast<std::size_t>(q * PER_CAPITOLO + k);
             const Metallo m = obiettivo(static_cast<int>(quale)).metallo;
             const bool si = c.obiettivi[quale] > 0;
             n += si, ++tutti[static_cast<std::size_t>(m)], ho[static_cast<std::size_t>(m)] += si;
-            t.rettangolo_pieno(42 + k * 13, y + 23, 10, 5, si ? colore(m) : ui_[fumo]);
+            t.rettangolo_pieno(42 + k * 13, y + 22, 10, 4, si ? colore(m) : ui_[fumo]);
         }
-        medio.disegna(t, 42, y + 2, nome(static_cast<Capitolo>(q)), ui_[q == voce ? bianco : n ? osso : grigio], Allinea::sinistra, ui_[nero]);
-        piccolo.disegna(t, 204, y + 22, std::to_string(n) + " su 8", ui_[n == PER_CAPITOLO ? ambra : grigio], Allinea::destra);
+        medio.disegna(t, 42, y + 1, nome(static_cast<Capitolo>(q)), ui_[q == voce ? bianco : n ? osso : grigio], Allinea::sinistra, ui_[nero]);
+        piccolo.disegna(t, 204, y + 20, std::to_string(n) + " su 8", ui_[n == PER_CAPITOLO ? ambra : grigio], Allinea::destra);
     }
     const std::uint8_t* buio = tab_.luce(0, Tabelle::NORMALE * 3 / 8);
     for (int k = 0; k < PER_CAPITOLO; ++k) {                // a destra le otto schede, tutte leggibili senza sceglierle

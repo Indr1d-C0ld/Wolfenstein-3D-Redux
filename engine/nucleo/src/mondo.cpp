@@ -23,7 +23,8 @@ const char* nome(Suono s) {
     constexpr const char* n[] = {"sparo", "sparo_nemico", "vuoto", "ricarica", "passo", "passo_metallo", "passo_nemico", "atterra", "colpo_muro", "colpo_metallo", "colpo_carne", "fischietto",
                                  "dolore_nemico", "morte_nemico", "dolore", "morte", "raccogli", "leva", "quadro", "saracinesca", "scoppio", "bossolo", "fuoco_vivo", "scatto", "vittoria", "porta", "porta_chiude", "chiusa", "chiave", "tesoro", "segreto", "sparo_pistola", "sparo_fucile", "sparo_rotante", "smorzato", "otturatore", "impugna", "cassa", "monta", "siero", "piene", "raro0", "raro1", "raro2", "raro3", "raro4",
                                  "coltello", "lama", "lancio", "rimbalzo", "abbaio", "ringhio", "morso", "guaito", "ordine", "grido", "perfetta", "inceppata", "sfiora", "trascina", "giri", "fiala", "schianto", "sveglia", "colpo_legno", "vetro", "coccio", "spruzzo", "crollo", "sfrigola", "sfiato",
-                                 "incarico", "mancato", "innesco", "scasso", "morse", "motore", "gorgoglio", "bussa"};
+                                 "incarico", "mancato", "innesco", "scasso", "morse", "motore", "gorgoglio", "bussa",
+                                 "sparo_doppietta", "corda", "sparo_razzo", "getto", "pianta", "incendio", "abbaglio"};
     return n[static_cast<std::size_t>(s)];
 }
 
@@ -78,7 +79,7 @@ Mondo::Mondo(Mappa m, std::uint32_t seme, int guardie_iniziali, const Corredo& c
         if (capo(p.tipo) || !p.chi.empty()) {                // chi ha un nome ha anche un'arma che vale la pena prendergli; quella unica una volta per notte
             const Rarita q = !capo(p.tipo) ? (p.grado > 1 ? Rarita::cimelio : Rarita::scelto) : g.uniche == 0 && p.grado >= 2 ? Rarita::unico : Rarita::cimelio;
             a.arma = forgia(p.tipo == Tipo::castellano ? Modello::rotante : p.tipo == Tipo::primario ? Modello::pistola : p.tipo == Tipo::fonditore ? Modello::fucile : Modello::pistola, q, fortuna_);
-            if (q == Rarita::unico) g.uniche = static_cast<std::uint8_t>(g.uniche | 1 << static_cast<int>(a.arma.modello));
+            if (q == Rarita::unico) g.uniche = static_cast<std::uint16_t>(g.uniche | 1 << static_cast<int>(a.arma.modello));
             tesori += static_cast<int>(std::count_if(a.addosso.begin(), a.addosso.end(), [](const std::string& s) { return s == "medaglia" || s == "scrigno"; }));
             return;
         }
@@ -132,6 +133,10 @@ std::uint64_t Mondo::firma() const {
     for (const Guardia& a : guardie) num(a.pressione), num(a.morale), num(a.ang), mescola(static_cast<std::uint64_t>(a.braccio * 4 + a.gamba * 2 + a.trovato));
     for (const Bomba& b : bombe) num(b.p.x), num(b.p.y), num(b.p.z);
     for (const Nube& n : nubi) num(n.p.x), num(n.p.y), mescola(static_cast<std::uint64_t>(n.vita));
+    for (std::size_t k = 2; k < CALIBRI; ++k) if (g.scorta[k]) mescola(k * 4096 + static_cast<std::uint64_t>(g.scorta[k]));
+    for (const Volo& v : voli) num(v.p.x), num(v.p.y), num(v.p.z), mescola(static_cast<std::uint64_t>(v.resta));
+    for (const Fuoco& f : fuochi) num(f.p.x), num(f.p.y), mescola(static_cast<std::uint64_t>(f.vita));
+    for (const Guardia& a : guardie) if (a.brucia || a.abbagliato) mescola(static_cast<std::uint64_t>(a.brucia * 1024 + a.abbagliato));
     mescola(static_cast<std::uint64_t>(g.granate * 4096 + g.lama * 64 + g.lancio));
     if (impegno.quale != Incarico::nessuno) mescola(static_cast<std::uint64_t>(impegno.stato * 64 + impegno.fatti)), mescola(static_cast<std::uint64_t>((impegno.innesco + 1) * 8192 + impegno.gesto)), mescola(static_cast<std::uint64_t>(impegno.fuoco));
     return h;
@@ -442,7 +447,7 @@ void Mondo::arma(const Comandi& c) {
     if (a_mani(c)) return;
     if (c.impugna >= 0) impugna(c.impugna);
     if (g.cambio > 0) {                                     // la pistola esce dalla fondina in metà tempo
-        for (int passi = g.armi[static_cast<std::size_t>(g.prossima)].corta() ? 2 : 1; passi > 0 && g.cambio > 0; --passi) {
+        for (int passi = g.armi[static_cast<std::size_t>(g.prossima)].lesta() ? 2 : 1; passi > 0 && g.cambio > 0; --passi) {
             if (--g.cambio == CAMBIO / 2) g.mano = g.prossima, g.rinculo = 0, g.da_sparo = 1000, g.attesa = 0;
             if (g.cambio > CAMBIO / 2 && g.mano == g.prossima) g.cambio = CAMBIO / 2;
         }
@@ -457,7 +462,7 @@ void Mondo::arma(const Comandi& c) {
         if (g.intoppo > 0) { --g.intoppo; return; }
         const float u = 1.0f - static_cast<float>(g.ricarica) / static_cast<float>(std::max(1, g.durata));
         if (c.ricarica && !ricarica_prima_ && g.tentata == 0 && u > 0.25f) {
-            const bool giusto = u >= s.finestra && u <= s.finestra + FINESTRA;
+            const bool giusto = u >= s.finestra && u <= s.finestra + s.larga;
             g.perfette += giusto, g.tentata = giusto ? 1 : 2, g.intoppo = giusto ? 0 : g.durata * 7 / 20;
             suona(giusto ? Suono::perfetta : Suono::inceppata, g.p);
         }
@@ -474,6 +479,8 @@ void Mondo::arma(const Comandi& c) {
         if (g.siero > 0) g.ricarica = g.ricarica * 7 / 10;
         g.durata = g.ricarica, g.giri = 0, g.tentata = g.intoppo = 0;
         suona(Suono::ricarica, g.p);
+        if (a.modello == Modello::doppietta)                // si apre, e i bossoli vuoti saltano fuori
+            for (int k = a.colpi; k < 2; ++k) grani.push_back({{g.p.x + std::cos(g.ang) * 0.24f, g.p.y + std::sin(g.ang) * 0.24f, g.p.z + g.occhi - 0.20f}, {-std::cos(g.ang) * 0.006f + vista_.fra(-0.006f, 0.006f), -std::sin(g.ang) * 0.006f + vista_.fra(-0.006f, 0.006f), vista_.fra(0.018f, 0.026f)}, Grana::bossolo, 420, 420, Materia::mattone, 0});
         return;
     }
     // la rotante prende giri finché si tiene premuto; pistola e fucile vogliono un colpo di dito per volta
@@ -487,7 +494,7 @@ void Mondo::arma(const Comandi& c) {
     const bool ultimo = a.ha(Tratto::ultimo) && a.colpi == 1;
     --a.colpi, ++g.sparati;
     g.attesa = s.cadenza, g.da_sparo = 0;
-    constexpr Suono VOCE[] = {Suono::vuoto, Suono::sparo_pistola, Suono::sparo, Suono::sparo_fucile, Suono::sparo_rotante};
+    constexpr Suono VOCE[] = {Suono::vuoto, Suono::sparo_pistola, Suono::sparo, Suono::sparo_fucile, Suono::sparo_rotante, Suono::sparo_doppietta, Suono::corda, Suono::sparo_razzo, Suono::getto};
     suona(a.ha(Modulo::silenziatore) ? Suono::smorzato : VOCE[static_cast<std::size_t>(a.modello)], g.p);
     if (a.modello == Modello::fucile) suona(Suono::otturatore, g.p);
     rumore(g.p, s.rumore);
@@ -497,45 +504,14 @@ void Mondo::arma(const Comandi& c) {
     const float calcio = (g.basso ? 0.6f : 1.0f) * s.calcio;
     g.alzo = std::clamp(g.alzo + (0.0075f + 0.006f * g.rinculo) * calcio, -0.55f, 0.55f);
     g.ang = giro(g.ang + caso_.fra(-0.007f, 0.007f) * calcio * (0.5f + g.rinculo));
+    if (speciale(s.calibro)) return;                         // niente bossoli: li tiene dentro, o non ne ha
     const float cs = std::cos(g.ang), sn = std::sin(g.ang);
     grani.push_back({{g.p.x + cs * 0.30f - sn * 0.10f, g.p.y + sn * 0.30f + cs * 0.10f, g.p.z + g.occhi - 0.13f},
                      {-sn * 0.022f + vista_.fra(-0.004f, 0.004f), cs * 0.022f + vista_.fra(-0.004f, 0.004f), vista_.fra(0.012f, 0.022f)}, Grana::bossolo, 420, 420, s.calibro == Calibro::lungo ? Materia::vino : Materia::ferro, 0});      // il calibro lungo ha il bossolo più grande
 }
 
-void Mondo::sparo_giocatore(const Scheda& s, bool ultimo) {
-    const Punto o = g.occhio();
-    const bool freddo = g.arma().ha(Tratto::freddo) && g.salute < 40;
-    // contano arma, movimento e rinculo; abbassarsi aiuta
-    const float vel = norma(g.vx, g.vy) * TIC;
-    const float cono = (s.cono + s.apre * g.rinculo * g.rinculo + s.moto * vel + (g.a_terra ? 0.0f : 0.05f)) * (g.basso ? 0.6f : 1.0f) * (freddo || g.siero > 0 ? 0.6f : 1.0f);
-    const float a = caso_.fra(0, 2 * PI), r = cono * std::sqrt(caso_.uno());
-    const float ang = g.ang + r * std::cos(a), alzo = g.alzo + r * std::sin(a);
-    Punto d{std::cos(ang), std::sin(ang), alzo};
-    const float n = std::sqrt(1.0f + alzo * alzo);
-    d.x /= n, d.y /= n, d.z /= n;
-    Colpito muro = m_.raggio(o, d, 60.0f);
-    // il fucile passa il legno: una cassa o una parete di assi non è un riparo
-    float buco = 1e6f;
-    auto legno = [this](const Colpito& k) {
-        if (k.faccia > 3) return false;
-        const Sup q = m_.at(k.cx, k.cy).fascia(k.p.z, k.faccia);
-        return q == Sup::legno || q == Sup::cassa || q == Sup::cassa_bassa;
-    };
-    if (s.trapassa && muro.preso && legno(muro)) {
-        for (float q = muro.t + 0.04f; q < muro.t + 1.6f; q += 0.04f) {
-            const Punto e{o.x + d.x * q, o.y + d.y * q, o.z + d.z * q};
-            const int x = static_cast<int>(e.x), y = static_cast<int>(e.y);
-            if (!m_.dentro(x, y)) break;
-            if (x == muro.cx && y == muro.cy) continue;
-            const Cella& k = m_.at(x, y);
-            if (k.muro || k.chiusa() || e.z < k.f || e.z > k.sopra(e.x, e.y)) break;
-            impatto(muro, d);
-            buco = muro.t, muro = m_.raggio(e, d, 60.0f - q), muro.t += q;
-            break;
-        }
-    }
-    const float fondo = muro.preso ? muro.t : 60.0f, piano = std::max(1e-4f, norma(d.x, d.y));
-    struct Bersaglio { float t; int chi, barile; Parte parte; int arredo = -1; };
+std::vector<Mondo::Bersaglio> Mondo::bersagli(const Punto& o, const Punto& d, float fondo) const {
+    const float piano = std::max(1e-4f, norma(d.x, d.y));
     std::vector<Bersaglio> fila;
     for (std::size_t i = 0; i < guardie.size(); ++i) {
         const Guardia& b = guardie[i];
@@ -564,6 +540,50 @@ void Mondo::sparo_giocatore(const Scheda& s, bool ultimo) {
     for (std::size_t i = 0; i < cose.size(); ++i)
         if (float k = 0; incontra(cose[i], o, d, fondo, k)) fila.push_back({k, -1, -1, Parte::corpo, static_cast<int>(i)});
     std::sort(fila.begin(), fila.end(), [](const Bersaglio& x, const Bersaglio& y) { return x.t < y.t; });
+    return fila;
+}
+
+void Mondo::sparo_giocatore(const Scheda& s, bool ultimo) {
+    const Punto o = g.occhio();
+    const bool freddo = g.arma().ha(Tratto::freddo) && g.salute < 40;
+    // contano arma, movimento e rinculo; abbassarsi aiuta
+    const float vel = norma(g.vx, g.vy) * TIC;
+    const float cono = (s.cono + s.apre * g.rinculo * g.rinculo + s.moto * vel + (g.a_terra ? 0.0f : 0.05f)) * (g.basso ? 0.6f : 1.0f) * (freddo || g.siero > 0 ? 0.6f : 1.0f);
+    const float a = caso_.fra(0, 2 * PI), r = cono * std::sqrt(caso_.uno());
+    const float ang = g.ang + r * std::cos(a), alzo = g.alzo + r * std::sin(a);
+    Punto d{std::cos(ang), std::sin(ang), alzo};
+    const float n = std::sqrt(1.0f + alzo * alzo);
+    d.x /= n, d.y /= n, d.z /= n;
+    if (speciale(s.calibro)) {
+        const float forza = freddo ? 1.3f : 1.0f;
+        if (s.pallini > 1) rosa(s, o, g.ang, g.alzo, cono, forza);
+        else if (s.modo == Scheda::getto) divampa(s, o, d, forza);
+        else scocca(s, o, d, forza);
+        return;
+    }
+    Colpito muro = m_.raggio(o, d, 60.0f);
+    // il fucile passa il legno: una cassa o una parete di assi non è un riparo
+    float buco = 1e6f;
+    auto legno = [this](const Colpito& k) {
+        if (k.faccia > 3) return false;
+        const Sup q = m_.at(k.cx, k.cy).fascia(k.p.z, k.faccia);
+        return q == Sup::legno || q == Sup::cassa || q == Sup::cassa_bassa;
+    };
+    if (s.trapassa && muro.preso && legno(muro)) {
+        for (float q = muro.t + 0.04f; q < muro.t + 1.6f; q += 0.04f) {
+            const Punto e{o.x + d.x * q, o.y + d.y * q, o.z + d.z * q};
+            const int x = static_cast<int>(e.x), y = static_cast<int>(e.y);
+            if (!m_.dentro(x, y)) break;
+            if (x == muro.cx && y == muro.cy) continue;
+            const Cella& k = m_.at(x, y);
+            if (k.muro || k.chiusa() || e.z < k.f || e.z > k.sopra(e.x, e.y)) break;
+            impatto(muro, d);
+            buco = muro.t, muro = m_.raggio(e, d, 60.0f - q), muro.t += q;
+            break;
+        }
+    }
+    const float fondo = muro.preso ? muro.t : 60.0f;
+    const std::vector<Bersaglio> fila = bersagli(o, d, fondo);
     float t = fondo, forza = (ultimo ? 2.0f : 1.0f) * (freddo ? 1.3f : 1.0f);
     bool contato = false;
     for (const Bersaglio& b : fila) {
@@ -581,7 +601,7 @@ void Mondo::sparo_giocatore(const Scheda& s, bool ultimo) {
             t = b.t;
             break;
         }
-        causa_ = static_cast<Causa>(static_cast<int>(g.arma().modello) - 1);
+        causa_ = causa_di(g.arma().modello);
         if (!contato) ++g.a_segno, contato = true;
         const bool testa = b.parte == Parte::testa;
         g.da_centro = 0, g.parte = b.parte;
@@ -598,8 +618,6 @@ void Mondo::sparo_giocatore(const Scheda& s, bool ultimo) {
     if (g.sparati % 3 == 0 || !s.automatica) traccianti.push_back({{o.x + d.x * 0.8f, o.y + d.y * 0.8f, o.z + d.z * 0.8f - 0.06f}, {o.x + d.x * t, o.y + d.y * t, o.z + d.z * t}, 3, false});
     if (t == fondo && muro.preso && (muro.faccia != 4 || !strazia(muro.p, d))) impatto(muro, d, s.calibro == Calibro::lungo ? 1.6f : 1.0f);
 }
-
-
 
 void Mondo::ferisci(int danno, const Punto& da, bool fuoco) {
     if (esito != Esito::in_corso || danno <= 0) return;
@@ -748,7 +766,7 @@ void Mondo::tic(const Comandi& c) {
     ++da_granata_;
     osserva(), studia();
     for (std::size_t i = 0; i < guardie.size(); ++i) guardia(i);
-    muovi_bombe(), muovi_nubi();
+    muovi_bombe(), muovi_nubi(), muovi_voli(), muovi_fuochi();
     for (std::size_t i = 0; i < cose.size(); ++i)
         if (cose[i].presente && cose[i].miccia >= 0 && cose[i].miccia-- == 0) scoppio(i);
     if (leva && apertura < 100 && tempo % 2 == 0) ++apertura;

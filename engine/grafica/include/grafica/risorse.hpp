@@ -1,6 +1,7 @@
 #pragma once
 // Le immagini di una serie (.pak di strumenti/serie042.py), portate nella palette corrente.
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -26,12 +27,16 @@ public:
     void colora(const Palette& p);
     const Immagine* trova(const std::string& nome) const;
     const Immagine& prendi(const std::string& nome) const;        // lancia std::out_of_range con il nome
+    // La stessa immagine con un'altra finitura: "tinta.0" dice i colori di serie dei materiali, "tinta.k" quelli che li sostituiscono
+    const Immagine& rifinita(const std::string& nome, int k) const;
     std::size_t quante() const { return pronte_.size(); }
 
 private:
     struct Grezza { int w, h, ax, ay; bool viva; std::vector<std::uint8_t> pal, pix; };
     std::unordered_map<std::string, Grezza> grezze_;
     std::unordered_map<std::string, Immagine> pronte_;
+    mutable std::unordered_map<std::string, Immagine> rifinite_;            // si fanno la prima volta che servono
+    std::shared_ptr<const Vicino> vicino_;
 };
 
 }  // namespace officina

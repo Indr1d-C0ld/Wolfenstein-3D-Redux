@@ -21,14 +21,14 @@ const std::map<std::string, std::set<std::string>>& tipici() {
         {"ingresso", {"armatura", "stendardo", "fusto", "lavabo", "vaso", "alberello", "barile", "caricatore"}}, {"montacarichi", {"barile", "fusto", "botte", "lampada", "cura", "caricatore"}},
         {"refettorio", {"tavola", "lampadario", "pasto", "calice", "stendardo"}}, {"cucina", {"stufa", "pentole", "botte", "lavabo", "pasto", "giara"}}, {"studio", {"tavolo", "vaso", "spighe", "alberello", "armatura", "scrigno", "calice"}},
         {"caserma", {"branda", "lavabo", "lance", "tavolo"}}, {"celle", {"branda", "scheletro", "gabbia", "gabbia_ossa", "appeso", "ossa", "ciotola"}}, {"laboratorio", {"lavabo", "fusto", "tavolo", "gabbia", "cura"}},
-        {"infermeria", {"branda", "lavabo", "cura"}}, {"armeria", {"lance", "armatura", "mitra", "fucile", "rotante", "caricatore", "cartucce", "cassa1", "cassa2"}}, {"magazzino", {"botte", "fusto", "barile", "giara"}}, {"caldaia", {"stufa", "fusto", "vapore", "barile"}},
+        {"infermeria", {"branda", "lavabo", "cura"}}, {"armeria", {"lance", "armatura", "mitra", "fucile", "rotante", "doppietta", "balestra", "segnalatore", "lanciafiamme", "caricatore", "cartucce", "cassa1", "cassa2"}}, {"magazzino", {"botte", "fusto", "barile", "giara"}}, {"caldaia", {"stufa", "fusto", "vapore", "barile"}},
         {"cripta", {"ossa", "scheletro", "resti", "pozzo_secco", "colonna", "gabbia_ossa", "croce"}}, {"cortile", {"pozzo", "alberello", "rampicanti", "piantana", "spighe"}},
         {"tesoreria", {"croce", "calice", "scrigno", "corona", "vita"}}, {"cabina", {"fusto", "barile", "lampada", "lavabo", "caricatore"}},
         {"arena", {"armatura", "lance", "stendardo", "branda", "lavabo", "gabbia", "fusto", "barile", "caricatore"}}};
     return v;
 }
 bool appeso(const std::string& t) { return t == "lume" || t == "lampada" || t == "lampadario" || t == "pentole" || t == "gabbia" || t == "gabbia_ossa" || t == "appeso"; }
-bool premio(const std::string& t) { return t == "croce" || t == "calice" || t == "scrigno" || t == "corona" || t == "vita" || t == "caricatore" || t == "cartucce" || t == "mitra" || t == "fucile" || t == "rotante" || t == "cura" || t == "chiave_oro" || t == "chiave_argento" || t == "reperto" || t == "veste" || t.starts_with("cassa"); }
+bool premio(const std::string& t) { return t == "croce" || t == "calice" || t == "scrigno" || t == "corona" || t == "vita" || t == "caricatore" || t == "cartucce" || t == "mitra" || t == "fucile" || t == "rotante" || t == "doppietta" || t == "balestra" || t == "segnalatore" || t == "lanciafiamme" || t == "pallettoni" || t == "dardi" || t == "razzi" || t == "tanica" || t == "cura" || t == "chiave_oro" || t == "chiave_argento" || t == "reperto" || t == "veste" || t.starts_with("cassa"); }
 bool porta(const Posto& p, const char* che) { return std::find(p.addosso.begin(), p.addosso.end(), che) != p.addosso.end(); }
 
 class Esame {

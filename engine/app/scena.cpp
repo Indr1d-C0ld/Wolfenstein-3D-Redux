@@ -18,6 +18,7 @@ constexpr float FIGURA = 0.0043f;
 constexpr float STATURA[] = {1.0f, 1.10f, 1.05f, 0.98f, 1.0f, 1.24f, 1.16f, 1.28f};         // chi comanda li guarda tutti dall'alto
 }  // namespace
 
+const char* in_mano(Modello m) { constexpr const char* n[] = {"", "pistola", "mitra", "fucile", "rotante", "doppietta", "balestra", "segnale", "fiamme"}; return n[static_cast<std::size_t>(m)]; }
 int vista_di(float ang, const Punto& p, const Punto& occhio, int viste) {
     const int v = static_cast<int>(std::lround((ang - std::atan2(occhio.y - p.y, occhio.x - p.x)) / (2.0f * PI / static_cast<float>(viste))));
     return ((v % viste) + viste) % viste;
@@ -116,6 +117,7 @@ void Scena::aspetto(int i) {
     ris_.leggi(dati_ + "/serie/reperti.pak");
     ris_.leggi(dati_ + "/serie/obiettivi.pak");
     ris_.leggi(dati_ + "/serie/incarichi.pak");
+    ris_.leggi(dati_ + "/serie/arsenale.pak");
     if (a.serie == "classica") ris_.leggi(dati_ + "/locale/guardia.pak"), ris_.leggi(dati_ + "/locale/cast.pak");
     if (a.serie == "classica" && std::filesystem::exists(dati_ + "/locale/pareti.pak")) ris_.leggi(dati_ + "/locale/pareti.pak");
     constexpr const char* muri[][2] = {{"pietra", "cemento"}, {"pietra_alta", "cemento"}, {"muschio", "cemento"}, {"marmo", "cemento"}, {"marmo_crepa", "cemento"}, {"marmo_scarico", "cemento"}, {"carta", "cemento"}, {"blu", "cemento"}, {"blu_alta", "cemento"}, {"cella_blu", "saracinesca"}, {"cella_ossa", "saracinesca"}, {"legno", "cassa"}, {"acciaio", "lamiera"}, {"divieto", "lamiera"}, {"porta_acciaio", "rivetti"}, {"mattone_rosso", "mattone"}, {"mattone_misto", "mattone"}, {"roccia", "cemento"}, {"tessera", "mattone"}, {"intonaco", "cemento"}, {"grigio", "pavimento"}, {"binario", "lamiera"}};
@@ -169,7 +171,9 @@ void Scena::tic(Mondo& m) {
     for (const Urto& u : m.urti) if (sbuffi_.size() < 96) sbuffi_.push_back({u.p, u.che, u.forza, 0, u.seme % 2 == 1});
     for (; buie_ < m.buie.size(); ++buie_) resa_.spegni(m.buie[buie_]);
     scossa_ *= 0.92f, calore_ *= 0.988f;
-    if (m.g.da_sparo == 0) { constexpr float SCALDA[] = {0, 0.20f, 0.13f, 0.62f, 0.07f}; calore_ = std::min(1.5f, calore_ + SCALDA[static_cast<std::size_t>(m.g.arma().modello)]); }
+    if (m.g.da_sparo == 0) { constexpr float SCALDA[] = {0, 0.20f, 0.13f, 0.62f, 0.07f, 0.75f, 0, 0.55f, 0.02f};
+        static_assert(std::size(SCALDA) == MODELLI + 1);
+        calore_ = std::min(1.5f, calore_ + SCALDA[static_cast<std::size_t>(m.g.arma().modello)]); }
     m.esposizione(esposizione(m));
     for (Guardia& a : m.guardie) if (!a.viva() && (a.tempo < 3 || m.tempo % 20 == 0)) a.luce = esposizione(m, a.p);       // un caduto al buio lo trovano solo da vicino
     if (m.tempo % 6 == 0) scopri(m);
@@ -410,7 +414,20 @@ void Scena::disegna(Tela& t, const Mondo& m, float fra, bool in_mano) {
         if (f.vecchia) quadro = ris_.trova(f.nome + "." + std::to_string(vista_di(a.ang, dove, cam.p, 8)));      // le viste del 1992 sono otto; i gesti frontali non hanno numero
         else quadro = ris_.trova(f.nome + "." + std::to_string(v));
         if (!quadro) quadro = &im(f.vecchia ? f.nome : f.nome + "." + std::to_string(vista_di(a.ang, dove, cam.p, 8) * 2));       // i gesti brevi hanno un angolo sì e uno no
-        figure_.push_back({quadro, dove, FIGURA * (f.vecchia ? 1.0f : STATURA[static_cast<std::size_t>(a.tipo)]), Figura::piena, 0, 0, 0, a.da_sparo < 5 ? 12 : 0});
+        figure_.push_back({quadro, dove, FIGURA * (f.vecchia ? 1.0f : STATURA[static_cast<std::size_t>(a.tipo)]), Figura::piena, 0, 0, 0, a.arso ? -20 : a.brucia > 0 ? 14 : a.da_sparo < 5 ? 12 : 0});
+        if (a.brucia > 0) {                                 // le fiamme addosso: basse, alte, e davanti a chi guarda
+            const float dx = cam.p.x - dove.x, dy = cam.p.y - dove.y, d = std::max(0.3f, std::hypot(dx, dy));
+            for (int j = 0; j < 3; ++j) {
+                const float lato = (static_cast<float>(j) - 1.0f) * 0.12f;
+                figure_.push_back({&im("fuoco." + std::to_string((i + static_cast<std::size_t>(j)) % 3) + "." + std::to_string((m.tempo / 4 + j * 3) % 10)), {dove.x + dx / d * 0.09f - dy / d * lato, dove.y + dy / d * 0.09f + dx / d * lato, dove.z + (j == 1 ? 0.30f : 0.06f)}, 0.0052f, Figura::accesa});
+            }
+            alone({dove.x, dove.y, dove.z + 0.5f}, 0, 1.6f, 0.1f), lampi_.push_back({{dove.x, dove.y, dove.z + 0.6f}, 3.0f, 20 + m.tempo % 5});
+        }
+        if (a.abbagliato > 0 && a.viva())                   // chi non vede si riconosce: tre luci che gli girano attorno alla testa
+            for (int j = 0; j < 3; ++j) {
+                const float w = static_cast<float>(m.tempo) * 0.11f + static_cast<float>(j) * 2.094f;
+                figure_.push_back({nullptr, {dove.x + std::cos(w) * 0.19f, dove.y + std::sin(w) * 0.19f, dove.z + 0.95f * STATURA[static_cast<std::size_t>(a.tipo)] + 0.02f * std::sin(w * 2)}, 0, Figura::accesa, ui_[j ? ambra : bianco], 0.022f, 0.022f});
+            }
         if (a.fase == Fase::lancia && a.tempo < 36 && a.tempo / 5 % 2) {      // la granata alzata lampeggia: è l'avviso
             const float w = a.ang + 1.75f, k = STATURA[static_cast<std::size_t>(a.tipo)];
             alone({dove.x + std::cos(w) * 0.16f, dove.y + std::sin(w) * 0.16f, dove.z + 0.98f * k}, 8, 0.60f, 0.05f);
@@ -493,6 +510,12 @@ void Scena::disegna(Tela& t, const Mondo& m, float fra, bool in_mano) {
                 if (lontano < 0.5f) continue;
                 f.modo = Figura::meta, f.im = &im("veleno." + std::to_string(p.forma % 3) + "." + std::to_string(std::min(9, static_cast<int>((1 - eta) * 10.0f)))), f.scala = 0.0088f + 0.0050f * grezza, f.piu = 11;
                 break;
+            case Grana::vampa: {                            // il getto: nasce stretto e si allarga
+                const int k = std::min(7, static_cast<int>((1 - eta) * 8.0f));
+                f.modo = Figura::accesa, f.im = &im("lingua." + std::to_string(p.forma % 3) + "." + std::to_string(k)), f.scala = 0.0044f + 0.0092f * (1 - eta) + 0.0016f * grezza;
+                if (lontano < 0.95f) continue;
+                break;
+            }
             case Grana::fumo: {
                 const int k = std::min(7, static_cast<int>((1 - eta) * 8.0f));
                 f.modo = Figura::meta, f.im = p.che == Materia::vapore ? &im("urto.vapore." + std::to_string(std::min(6, k))) : &im("nube." + std::to_string(p.forma % 2) + "." + std::to_string(k));
@@ -508,12 +531,36 @@ void Scena::disegna(Tela& t, const Mondo& m, float fra, bool in_mano) {
             const float u = (static_cast<float>(k) + 0.5f) / 36.0f;
             figure_.push_back({nullptr, {r.a.x + (r.b.x - r.a.x) * u, r.a.y + (r.b.y - r.a.y) * u, r.a.z + (r.b.z - r.a.z) * u}, 0, Figura::accesa, grani_[r.nemico ? 0 : 7], 0.010f, 0.008f});
         }
-    const bool muta = g.arma().ha(Modulo::silenziatore);
+    for (const Volo& v : m.voli) {                          // ciò che è partito e non è ancora arrivato
+        if (v.tipo == Volo::dardo) { figure_.push_back({&arredo("dardo", v.p, std::atan2(v.v.y, v.v.x) + PI / 2), {v.p.x, v.p.y, v.p.z - 0.02f}, FIGURA * 1.15f, Figura::piena, 0, 0, 0, 12}); continue; }
+        const float forte = v.fermo ? std::min(1.0f, static_cast<float>(v.resta) / 90.0f) * (0.88f + 0.12f * std::sin(static_cast<float>(m.tempo) * 0.9f)) : std::min(1.0f, 0.15f + static_cast<float>(v.tempo) / 14.0f);       // appena partito non deve accecare chi l'ha sparato
+        figure_.push_back({&im("razzo." + std::to_string(m.tempo / 2 % 4)), {v.p.x, v.p.y, v.p.z - 0.17f * forte}, 0.0072f * (0.45f + 0.55f * forte), Figura::accesa});
+        alone(v.p, 8, 2.3f * forte, 0.10f), alone(v.p, 0, 0.9f * forte, 0.12f);
+        lampi_.push_back({{v.p.x, v.p.y, v.p.z + 0.1f}, 6.2f * (0.35f + 0.65f * forte), static_cast<int>(34.0f * forte)});
+    }
+    // il fuoco a terra: più lingue secondo quanto è largo, e una luce che trema. Di luci se ne fanno poche, le più vicine
+    std::vector<std::pair<float, const Fuoco*>> focolai;
+    for (const Fuoco& q : m.fuochi) {
+        const float vivo = std::min({1.0f, static_cast<float>(q.durata - q.vita) / 9.0f + 0.35f, static_cast<float>(q.vita) / 40.0f + 0.15f}), dx = q.p.x - cam.p.x, dy = q.p.y - cam.p.y;
+        for (int j = 0; j < (q.raggio > 0.45f ? 4 : 3); ++j) {
+            const float w = static_cast<float>(q.forma) * 0.7f + static_cast<float>(j) * 2.1f, l = j ? q.raggio * 0.58f : 0.0f, alta = (j ? 0.72f : 1.0f) * vivo * (0.8f + q.raggio * 0.7f);
+            figure_.push_back({&im("fuoco." + std::to_string((q.forma + j) % 3) + "." + std::to_string((m.tempo / 5 + q.forma + j * 3) % 10)), {q.p.x + std::cos(w) * l, q.p.y + std::sin(w) * l, q.p.z}, 0.0052f * alta, Figura::accesa});
+        }
+        alone({q.p.x, q.p.y, q.p.z + 0.18f}, 0, 1.5f * vivo * (0.7f + q.raggio), 0.05f);
+        focolai.push_back({dx * dx + dy * dy, &q});
+    }
+    std::sort(focolai.begin(), focolai.end());
+    for (std::size_t i = 0; i < std::min<std::size_t>(5, focolai.size()); ++i) {
+        const Fuoco& q = *focolai[i].second;
+        lampi_.push_back({{q.p.x, q.p.y, q.p.z + 0.4f}, 2.6f + q.raggio, static_cast<int>(20.0f * std::min(1.0f, static_cast<float>(q.vita) / 50.0f + 0.2f)) + static_cast<int>(2.6f * std::sin(static_cast<float>(m.tempo) * 0.41f + static_cast<float>(q.forma)))});
+    }
+    const bool muta = g.arma().muta();
     if (g.da_sparo < (muta ? 2 : 4)) {                      // ogni arma rischiara la stanza a modo suo
-        constexpr float ARRIVA[] = {0, 4.0f, 4.6f, 7.2f, 6.0f};
-        constexpr int FORTE[] = {0, 19, 22, 36, 28};
+        constexpr float ARRIVA[] = {0, 4.0f, 4.6f, 7.2f, 6.0f, 7.6f, 0, 4.8f, 5.4f};
+        constexpr int FORTE[] = {0, 19, 22, 36, 28, 42, 0, 26, 30};
+        static_assert(std::size(ARRIVA) == MODELLI + 1 && std::size(FORTE) == MODELLI + 1);
         const auto quale = static_cast<std::size_t>(g.arma().modello);
-        lampi_.push_back({{cam.p.x + cs * 0.5f, cam.p.y + sn * 0.5f, cam.p.z}, muta ? 2.0f : ARRIVA[quale], (muta ? 8 : FORTE[quale]) - g.da_sparo * 5});
+        if (ARRIVA[quale] > 0) lampi_.push_back({{cam.p.x + cs * 0.5f, cam.p.y + sn * 0.5f, cam.p.z}, muta ? 2.0f : ARRIVA[quale], (muta ? 8 : FORTE[quale]) - g.da_sparo * 5});
     }
 
     for (const Nube& n : m.nubi)                            // un barlume nel cuore del vapore: si trova anche al buio. Fin dove arriva lo dicono i banchi
@@ -532,29 +579,34 @@ void Scena::arma(Tela& t, const Mondo& m, float) {
     int liv = std::clamp(l.livello + 6 + (g.da_sparo < 4 ? 16 - g.da_sparo * 4 : 0), 14, 60), tinta = g.da_sparo < 4 ? 2 : l.tinta;
     const std::uint8_t* tavola = tab_.luce(resa_.smorza(tinta), liv);
     const Arma& mia = g.arma();
-    const Scheda scheda_arma = scheda(mia);
-    const std::string base = "arma." + std::string(immagine(mia.modello)) + ".";
+    const Scheda scheda_arma = g.mia();
+    const std::string quale = in_mano(mia.modello), base = "arma." + quale + ".";
+    const int tinta_arma = finitura(mia);
     // ogni arma ha i suoi quadri: ricarica, rinculo, e per il fucile e la rotante il giro dell'otturatore e delle canne
-    constexpr int QUADRI[] = {1, 18, 24, 22, 24}, CICLO = 12;
-    std::string n = base + "ferma";
+    constexpr int QUADRI[] = {1, 18, 24, 22, 24, 24, 24, 20, 24}, CICLO = 12;
+    static_assert(std::size(QUADRI) == MODELLI + 1);
+    std::string n = "ferma";
     if (g.ricarica > 0) {
         const int q = QUADRI[static_cast<std::size_t>(mia.modello)];
-        n = base + "carica" + std::to_string(std::clamp(q - 1 - g.ricarica * q / std::max(1, g.durata), 0, q - 1));
+        n = "carica" + std::to_string(std::clamp(q - 1 - g.ricarica * q / std::max(1, g.durata), 0, q - 1));
     } else if (mia.modello == Modello::rotante) {
         const int passo = g.giri >= scheda_arma.avvio ? 1 : g.giri > 12 ? 2 : 4, q = g.giri > 0 ? m.tempo / passo % 4 : 0;
-        if (q) n = base + "gira" + std::to_string(q);
+        if (q) n = "gira" + std::to_string(q);
     } else if (g.da_sparo < 6) {
-        n = base + (g.da_sparo < 3 ? "colpo0" : "colpo1");
+        n = mia.modello == Modello::lanciafiamme ? (m.tempo / 2 % 2 ? "colpo0" : "colpo1") : g.da_sparo < 3 ? "colpo0" : "colpo1";
     } else if (mia.modello == Modello::fucile && g.da_sparo < scheda_arma.cadenza) {
-        n = base + "ciclo" + std::to_string(std::clamp((g.da_sparo - 8) * CICLO / (scheda_arma.cadenza - 8), 0, CICLO - 1));
-    }
-    const Immagine &a = im(n), &volata = im("volata." + std::string(immagine(mia.modello)));
+        n = "ciclo" + std::to_string(std::clamp((g.da_sparo - 8) * CICLO / (scheda_arma.cadenza - 8), 0, CICLO - 1));
+    } else if (mia.colpi == 0 && (mia.modello == Modello::balestra || mia.modello == Modello::segnalatore)) n = "vuota";       // corda a riposo, cane abbassato
+    // dove esce il colpo: il silenziatore e la canna pesante spostano la volata
+    const Immagine* bocca = nullptr;
+    for (Modulo q : {Modulo::silenziatore, Modulo::canna}) if (!bocca && mia.ha(q)) bocca = ris_.trova("volata." + quale + "." + std::to_string(static_cast<int>(q)));
+    const Immagine &a = ris_.rifinita(base + n, tinta_arma), &volata = bocca ? *bocca : im("volata." + quale);
     // nel cambio la vecchia scende e la nuova sale
     const float giu = g.cambio > CAMBIO / 2 ? static_cast<float>(CAMBIO - g.cambio) / (CAMBIO * 0.5f) : static_cast<float>(g.cambio) / (CAMBIO * 0.5f);
     // con il coltello, la granata o un corpo per le mani l'arma si abbassa; la pistola resta in vista, le altre vogliono due mani
     const int gesto = g.lama > 0 ? g.lama : g.lancio, dura = g.lama > 0 ? LAMA : LANCIO;
     const float via = g.trascina >= 0 ? 1.0f : gesto > 0 ? std::min({1.0f, static_cast<float>(dura - gesto) / 7.0f, static_cast<float>(gesto) / 7.0f}) : 0.0f;
-    const int fondo = g.trascina >= 0 || !mia.corta() ? 330 : 90;
+    const int fondo = g.trascina >= 0 || !mia.lesta() ? 330 : 90;
     x += W / 2, y += H + static_cast<int>(calcio * 5.0f * std::max(1.0f, scheda_arma.calcio)) + static_cast<int>(giu * giu * 320.0f + via * static_cast<float>(fondo));
     // la vampata: due istanti, il gas che esce e le lingue che si staccano; col silenziatore resta uno sbuffo grigio
     // l'ancora è presa ad arma ferma: nel rinculo la canna sale, e la vampa con lei
@@ -566,9 +618,13 @@ void Scena::arma(Tela& t, const Mondo& m, float) {
     };
     const auto ferma = cima(im(base + "ferma")), ora = g.da_sparo < 6 && g.ricarica == 0 ? cima(a) : ferma;
     const int bx = x + volata.ax + ora.first - ferma.first, by = y - volata.ay + ora.second - ferma.second;
-    const bool muta = mia.ha(Modulo::silenziatore);
-    if (g.da_sparo < 4 && g.cambio == 0 && !muta && mia.c_e()) {
-        const Immagine& fiamma = im("vampa." + std::string(immagine(mia.modello)) + "." + std::to_string(g.sparati * 7 / 3 % 3) + "." + (g.da_sparo < 2 ? "0" : "1"));
+    const bool muta = mia.muta(), getto = mia.modello == Modello::lanciafiamme;
+    if (getto && g.ricarica == 0 && g.trascina < 0 && mia.colpi > 0) {                  // la fiammella d'innesco, sempre accesa
+        const Immagine& q = im("innesco." + std::to_string(m.tempo / 4 % 6));
+        Resa::immagine(t, q, bx - 20 - q.ax, by - 17 - q.ay, 1, nullptr);
+    }
+    if (g.da_sparo < (getto ? 5 : 4) && g.cambio == 0 && !muta && mia.c_e()) {
+        const Immagine& fiamma = getto ? im("getto." + std::to_string(m.tempo / 8 % 3) + "." + std::to_string(m.tempo / 2 % 4)) : im("vampa." + quale + "." + std::to_string(g.sparati * 7 / 3 % 3) + "." + (g.da_sparo < 2 ? "0" : "1"));
         const Immagine& luce = resa_.alone(0);
         for (int j = 0; j < luce.h; ++j)                    // l'alone sull'aria attorno alla volata, raddoppiato
             for (int i = 0; i < luce.w; ++i)
@@ -578,7 +634,7 @@ void Scena::arma(Tela& t, const Mondo& m, float) {
                         if (px >= 0 && py >= 0 && px < W && py < H) t.riga(py)[px] = tab_.somma(t.riga(py)[px], e);
                     }
         Resa::immagine(t, fiamma, bx - fiamma.ax, by - fiamma.ay, 1, nullptr);
-    } else if (g.da_sparo < 14 && g.cambio == 0 && mia.c_e()) {                                        // poi resta il fumo dello sparo
+    } else if (g.da_sparo < 14 && g.cambio == 0 && mia.c_e() && mia.modello != Modello::balestra) {                                        // poi resta il fumo dello sparo
         const Immagine& sbuffo = im("nube." + std::to_string(g.sparati % 2) + "." + std::to_string(std::min(7, 1 + g.da_sparo / 2)));
         velo(t, sbuffo, bx - sbuffo.ax + g.sparati % 3 * 3 - 3, by - sbuffo.ay - g.da_sparo * 2);
     }
@@ -587,6 +643,19 @@ void Scena::arma(Tela& t, const Mondo& m, float) {
         velo(t, filo, bx - filo.ax, by - filo.ay + 4);
     }
     Resa::immagine(t, a, x - a.ax, y - a.ay, 1, tavola);
+    for (Modulo q : {Modulo::canna, Modulo::silenziatore, Modulo::caricatore, Modulo::calcio, Modulo::mirino, Modulo::molla})      // i pezzi montati, dal più lontano al più vicino
+        if (mia.ha(q)) if (const std::string pezzo = "pz." + quale + "." + std::to_string(static_cast<int>(q)) + "." + n; ris_.trova(pezzo)) {
+            const Immagine& p = ris_.rifinita(pezzo, tinta_arma);
+            Resa::immagine(t, p, x - p.ax, y - p.ay, 1, tavola);
+        }
+    if (getto && g.ricarica == 0) {                         // la lancetta del manometro dice quanta miscela resta
+        const Immagine& perno = im("ago." + quale);
+        const float w = -2.1f + 4.2f * static_cast<float>(mia.colpi) / static_cast<float>(std::max(1, scheda_arma.caricatore)) + 0.05f * std::sin(static_cast<float>(m.tempo) * 0.7f) * (g.da_sparo < 6 ? 1.0f : 0.2f);
+        const int cx = x + perno.ax + ora.first - ferma.first, cy = y - perno.ay + ora.second - ferma.second;
+        for (int u = -3; u <= 24; ++u)
+            for (int s = 0; s < 2; ++s) t.pixel(cx + static_cast<int>(std::lround(std::sin(w) * static_cast<float>(u) * 0.5f + std::cos(w) * static_cast<float>(s))), cy - static_cast<int>(std::lround(std::cos(w) * static_cast<float>(u) * 0.5f - std::sin(w) * static_cast<float>(s))), tavola[ui_[u < 18 ? rosso : inchiostro]]);
+        t.rettangolo_pieno(cx - 2, cy - 2, 5, 5, tavola[ui_[fumo]]), t.pixel(cx - 1, cy - 1, tavola[ui_[osso]]);
+    }
     if (gesto > 0) {
         constexpr int GESTO = 12;
         const Immagine& mano = im((g.lama > 0 ? "arma.coltello.taglio" : "arma.granata.lancia") + std::to_string(std::clamp((dura - gesto) * GESTO / dura, 0, GESTO - 1)));
@@ -614,10 +683,10 @@ void Scena::gesti(Tela& t, const Mondo& m) const {
         targa(t, x - 5, y - 5, w + 10, 16);
         t.rettangolo_pieno(x, y, w, 6, ui_[fumo]);
         t.rettangolo_pieno(x, y, static_cast<int>(u * static_cast<float>(w)), 6, g.tentata ? c : ui_[grigio]);
-        t.rettangolo_pieno(x + static_cast<int>(f * static_cast<float>(w)), y, static_cast<int>(FINESTRA * static_cast<float>(w)), 6, g.tentata == 0 ? ui_[ambra] : g.tentata == 1 ? ui_[verde] : ui_[grigio]);
+        t.rettangolo_pieno(x + static_cast<int>(f * static_cast<float>(w)), y, static_cast<int>(g.mia().larga * static_cast<float>(w)), 6, g.tentata == 0 ? ui_[ambra] : g.tentata == 1 ? ui_[verde] : ui_[grigio]);
         t.rettangolo_pieno(x + static_cast<int>(u * static_cast<float>(w)) - 1, y - 3, 3, 12, c);
         if (g.tentata == 2 && g.intoppo > 0) piccolo.disegna(t, cx, y + 16, "INCEPPATA", ui_[rosso], Allinea::centro);
-        else if (g.tentata == 0 && u > f - 0.12f && u < f + FINESTRA) piccolo.disegna(t, cx, y + 16, "R", ui_[ambra], Allinea::centro);
+        else if (g.tentata == 0 && u > f - 0.12f && u < f + g.mia().larga) piccolo.disegna(t, cx, y + 16, "R", ui_[ambra], Allinea::centro);
     }
     if (g.da_centro < 42 && g.parte != Parte::corpo) {
         const char* s = g.parte == Parte::testa ? "TESTA" : g.parte == Parte::braccio ? "BRACCIO" : "GAMBA";
