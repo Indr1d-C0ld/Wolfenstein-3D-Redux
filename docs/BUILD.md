@@ -73,7 +73,7 @@ Officina is moving from ECWolf to its own **C++20 and SDL3** engine at **960 × 
 ~~~sh
 bash engine/costruisci.sh          # CMake, Ninja, a C++20 compiler and SDL3 3.2 or later
 engine/build/officina data
-engine/build/prove                 # 79 tests: rules, generator, simulated games, editor, 256 colours
+engine/build/prove                 # 88 tests: rules, generator, simulated games, editor, achievements, 256 colours
 engine/build/officina-banco data tempi 8
 ~~~
 
@@ -155,6 +155,7 @@ engine/build/officina-genera lotto 1 100 2                  # batch: check a hun
 engine/build/officina-genera gioca 1 20 2                   # play: simulate twenty levels
 engine/build/officina-genera gioca 1 20 2 -1 1              # the same levels, quietly; 2 for assault
 engine/build/officina-genera notte 1 4                      # night: simulate four whole nights
+engine/build/officina-genera notte 1 3 2 10                 # three ten-night assault careers, with the achievements reached
 python3 strumenti/pianta046.py level.map plan.png 14        # draw the floor plan, needs Pillow
 ~~~
 
@@ -194,11 +195,30 @@ Every floor ends with a grade from D to S, weighing discovery, craft, skin and t
 - **Clothing.** Jacket, boots, belt and charm: sixteen items and eight unique pieces, with perks that grow with rarity. They last one night.
 - **Thirty relics in six sets.** They stay in your collection for good. A complete set gives a permanent advantage.
 - **Seven levels of rigour.** Winning a night opens the next: a stronger garrison, weaker healing, falls that cost an hour.
-- **Dossier.** Rank, skills, collection, 46 statistics and the ten best nights can be read from the title screen and between floors.
+- **Dossier.** Rank, skills, collection, 46 statistics, achievements and the ten best nights can be read from the title screen and between floors.
 
 | Skills | Collection |
 |---|---|
 | ![Twenty-five skills in five branches](images/051-perizie.png) | ![Thirty relics in six sets](images/051-raccolta.png) |
+
+### Achievements
+
+![The achievements page: six of eight reached in the Materia chapter, one at 431 of 700, one still hidden](images/052-obiettivi.png)
+
+Ninety-six achievements in twelve chapters: the night, the commanders, shadow, assault, weapons, materials, secrets and treasure, collection, wardrobe, rigour, craft and editor. You can finish a floor without firing a shot, blow up four barrels, drag a body into the dark or dress in nothing but heirlooms.
+
+- **Four metals.** Iron, bronze, silver and gold show how hard each one is, and each metal has its own frame. Ten are iron and come almost at once, eighteen are gold.
+- **Thirteen are hidden.** The page shows a padlock until you reach them.
+- **Notice.** It slides in from the side, away from the crosshair and the messages, with its own sound; the gold one is longer. When several arrive together they appear one at a time.
+- **Page.** Open the dossier and go to «Obiettivi»; up and down choose the chapter. It shows date, metal and progress.
+- **What counts.** The night and generated levels with normal doses. Tests started from the editor, levels with altered doses, the Foundry and the Districts do not count. A map you drew, played from «Un livello solo», counts only towards the editor chapter.
+- **Existing profiles.** They still load. Whatever your statistics already prove is recognised at the first start.
+
+![The notice of an achievement during a fight](images/052-avviso.png)
+
+![The icons of the eighty-three visible achievements and the padlock of the hidden ones](images/052-icone.png)
+
+Nine careers of the simulated player, ten nights each: 18 to 23 achievements after the first night, 49 to 54 after the tenth, 60 different ones in all. The others ask for stealth, secrets, rigours or the editor, which it does not use: for each of the ninety-six an automatic test builds the situation that earns it and the one that just misses.
 
 ### The map editor
 
@@ -275,5 +295,7 @@ The same player tackles the same levels in two ways. Averages over games won, 80
 If you own Wolfenstein 3D, `cast` and `pareti` do for the other enemies and for the classic walls what `classica` does for the guard; the results stay in `data/locale/`. The 1992 game drew aiming, firing, pain and death from the front only: for the other sides, and for the new gestures, the engine uses the repository models.
 
 **Commanders, effects, relics and the night view** are original too: `capi050.py`, `effetti050.py`, `reperti051.py` and `notte050.py` in `strumenti/` each rewrite their own pack in `data/serie/`.
+
+**Achievement icons.** Ninety-six emblems and a padlock, modelled in `strumenti/obiettivi052.hpp` and rendered twice: at 48 pixels for the notice and at 96 for the page. `python3 strumenti/obiettivi052.py` rewrites `data/serie/obiettivi.pak`; `python3 strumenti/obiettivi052.py foglio test.png 96 0 1 2` draws only the listed icons. `python3 strumenti/suoni042.py obiettivi` rebuilds the two notice sounds.
 
 The first-person weapons, knife and grenade are original models rendered by `strumenti/arma043.cpp`; a full rebuild takes several minutes. If you own Wolfenstein 3D, `python3 strumenti/serie042.py classica` redraws the 1992 guard at four times the resolution from your own `VSWAP.WL6` (in `pre_assets/Wolf3D/WOLF3D/WOLF3D/`) and writes it to `data/locale/`, which is never committed. It needs Python with NumPy, SciPy and Pillow, plus the game palette in `.re/run/lab/gamepal.dac`.

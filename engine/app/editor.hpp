@@ -2,6 +2,7 @@
 // L'editor di mappe dentro al gioco: una pianta con le superfici vere, gli strumenti a sinistra, le proprietà a destra.
 // Si disegna e si reagisce nello stesso giro; di SDL non sa niente, così anche le prove possono muovere il mouse.
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "nucleo/bozza.hpp"
@@ -41,6 +42,7 @@ public:
     void comincia(Mappa m, const std::string& file = {});   // file: vuoto finché non la si salva
     bool apri(const std::string& file);
     bool salva();
+    bool appena_salvata() { return std::exchange(salvata_, false); }                // una volta sola per salvataggio
     const std::string& file() const { return file_; }
     void avvisa(const std::string& s) { avviso_ = s, da_avviso_ = -1; }
     bool scrive() const { return campo_ != 0; }             // si sta battendo un testo
@@ -107,6 +109,7 @@ private:
     Ingresso in_;
     double ora_ = 0;
     Chiede chiede_ = Chiede::niente;
+    bool salvata_ = false;
 
     Strumento strumento_ = sala;
     Pannello pannello_ = p_strumento;

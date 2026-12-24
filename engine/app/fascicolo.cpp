@@ -56,15 +56,15 @@ void Scena::insegna(Tela& t, int grado, int cx, int cy, int alto) const {
         }
 }
 
-void Scena::fascicolo(Tela& t, const Carriera& c, int foglio, int voce, bool conferma) const {
-    static constexpr const char* NOMI[FOGLI] = {"Grado", "Perizie", "Raccolta", "Registro", "Albo"};
+void Scena::fascicolo(Tela& t, const Carriera& c, int foglio, int voce, bool conferma, const Fatti* finora) const {
+    static constexpr const char* NOMI[FOGLI] = {"Grado", "Perizie", "Raccolta", "Registro", "Obiettivi", "Albo"};
     t.riempi(ui_[inchiostro]);
     grande.disegna(t, 32, 18, "FASCICOLO", ui_[bianco], Allinea::sinistra, ui_[nero]);
-    int x = 232;
+    int x = 214;
     for (int k = 0; k < FOGLI; ++k) {
         const int fine = medio.disegna(t, x, 23, NOMI[k], ui_[k == foglio ? ambra : grigio], Allinea::sinistra, ui_[nero]);
         if (k == foglio) t.rettangolo_pieno(x, 43, fine - x, 2, ui_[ambra]);
-        x = fine + 26;
+        x = fine + 20;
     }
     const int liberi = c.liberi();
     if (liberi > 0) piccolo.disegna(t, W - 32, 27, std::to_string(liberi) + (liberi == 1 ? " punto da spendere" : " punti da spendere"), ui_[verde], Allinea::destra, ui_[nero]);
@@ -171,6 +171,9 @@ void Scena::fascicolo(Tela& t, const Carriera& c, int foglio, int voce, bool con
         const std::int64_t s = c.conto(Conto::sparati);
         std::snprintf(r, sizeof r, "Mira di una vita: %lld%%", static_cast<long long>(s ? 100 * c.conto(Conto::a_segno) / s : 0));
         medio.disegna(t, 32, 458, r, ui_[ambra], Allinea::sinistra, ui_[nero]);
+    } else if (foglio == fg_obiettivi) {
+        obiettivi(t, c, voce, finora ? *finora : Fatti{c});
+        tasti = "SU GIÙ  capitolo   " + tasti;
     } else {
         medio.disegna(t, 32, 60, "Le dieci notti migliori", ui_[osso], Allinea::sinistra, ui_[nero]);
         constexpr int X[] = {60, 170, 300, 420, 540, 660, 780, 900};

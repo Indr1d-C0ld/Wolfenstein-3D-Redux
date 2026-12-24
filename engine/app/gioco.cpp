@@ -330,6 +330,21 @@ int main(int n, char** a) try {
                 avviso = "Il fascicolo non si legge: ne comincio uno nuovo e tengo da parte il vecchio.";
             }
         }
+    // Gli obiettivi: chi li controlla, e chi li annuncia uno alla volta
+    Cronista cronista(carriera);
+    Annunci annunci;
+    auto oggi = [&] {
+        SDL_Time adesso = 0;
+        SDL_DateTime d{};
+        if (SDL_GetCurrentTime(&adesso) && SDL_TimeToDateTime(adesso, &d, true)) cronista.data(d.year * 10000 + d.month * 100 + d.day);
+    };
+    oggi();
+    if (cronista.carriera()) {                              // un profilo di prima che ci fossero: ciò che è già fatto vale, e si dice una volta sola
+        const std::size_t k = cronista.nuovi.size();
+        avviso = k == 1 ? "Un obiettivo l'avevi già raggiunto: sta nel fascicolo." : std::to_string(k) + " obiettivi li avevi già raggiunti: stanno nel fascicolo.";
+        cronista.nuovi.clear(), salva_profilo();
+    }
+    auto annuncia = [&](bool uno) { if (uno) annunci.aggiungi(cronista.nuovi), salva_profilo(); };
     auto istruisci = [&](Corredo& c, int rigore) { c.innati = carriera.vantaggi(rigore), c.raccolta = carriera.raccolta(), c.rivesti(); };
     auto aggiorna = [&] { if (notte) istruisci(notte->corredo, notte->rigore); istruisci(viaggio, in_notte && notte ? notte->rigore : 0); };
     aggiorna();
@@ -488,10 +503,16 @@ int main(int n, char** a) try {
         else return;
         partita->applica(), audio.suona("scatto", 0.6f);
     };
+    auto cronaca = [&] {                                    // provare la propria mappa non conta mai; giocarla dal menu vale solo per il capitolo dell'editor
+        const Scelta& q = partita->scelta;
+        oggi(), cronista.comincia(in_editor ? Origine::prova : in_notte ? Origine::notte : q.mia() ? Origine::propria : !q.mappa.empty() || q.dosi != Dosi{} ? Origine::ritoccata : Origine::livello);
+    };
+    cronaca();
+    auto passo = [&](const Comandi& c) { partita->tic(c), annuncia(cronista.tic(partita->mondo, in_notte ? &*notte : nullptr)); };
     auto gioca = [&] {
         aggiorna(), pagella.reset();
         if (opz.scelta != partita->scelta && !prepara()) { vivo = false; return; }
-        partita->riparti(viaggio, in_notte ? &*notte : nullptr), pianta = false, passa(Quadro::gioco);
+        partita->riparti(viaggio, in_notte ? &*notte : nullptr), pianta = false, cronaca(), passa(Quadro::gioco);
     };
     // --- la notte: dalla mappa si entra in un piano, dal piano si torna alla mappa
     auto alla_mappa = [&] {
@@ -508,13 +529,15 @@ int main(int n, char** a) try {
         const bool di_notte = in_notte && notte->stato == Spedizione::Stato::dentro;
         pagella = carriera.chiudi(partita->mondo, partita->passi, q.piano ? q.piano->grandezza : q.mappa.empty() ? q.grandezza : 1, q.piano ? q.piano->grado : 0, di_notte ? notte->rigore : 0, !q.mappa.empty() || (!q.piano && q.dosi != Dosi{}));
         da_pagella = Finestra::secondi();
+        bool uno = cronista.chiude(partita->mondo, *pagella, di_notte ? &*notte : nullptr);
         if (di_notte) {
             if (partita->mondo.esito == Esito::vinta) notte->superato(partita->mondo, partita->passi);
             else notte->caduto(partita->mondo), avviso = notte->rigore >= 4 ? "Ti riporti alla sosta. È passata un'ora." : "Ti riporti alla sosta. È passata mezz'ora.";
             if (notte->stato == Spedizione::Stato::finita) carriera.registra(*notte);
+            uno = cronista.notte(*notte) || uno;
             salva();
         }
-        aggiorna(), salva_profilo();
+        aggiorna(), salva_profilo(), annuncia(uno);
     };
     auto in_bottega = [&] {
         cliente = partita->mondo.g, ++cliente.livello, istruisci(cliente, 0);
@@ -730,7 +753,7 @@ int main(int n, char** a) try {
                 if (t == SDL_SCANCODE_DELETE || t == SDL_SCANCODE_BACKSPACE) partita->gesto([&] { if (voce >= 9) m.lascia_veste(voce - 9); else if (voce >= 3) m.lascia_tasca(voce - 3); else m.lascia_arma(voce); });
                 if (t == SDL_SCANCODE_ESCAPE || t == SDL_SCANCODE_I) passa(Quadro::gioco);
             } else if (quadro == Quadro::fascicolo) {
-                const int era = pagina * 100 + scelto, righe = pagina == Scena::fg_perizie ? 5 : 6;
+                const int era = pagina * 100 + scelto, righe = pagina == Scena::fg_perizie ? 5 : 6, capitoli = static_cast<int>(Capitolo::QUANTI);
                 const bool su = t == SDL_SCANCODE_UP || t == SDL_SCANCODE_W, giu = t == SDL_SCANCODE_DOWN || t == SDL_SCANCODE_S, sx = t == SDL_SCANCODE_LEFT || t == SDL_SCANCODE_A, dx = t == SDL_SCANCODE_RIGHT || t == SDL_SCANCODE_D;
                 const bool indietro = t == SDL_SCANCODE_PAGEUP || (t == SDL_SCANCODE_TAB && (e.key.mod & SDL_KMOD_SHIFT)), avanti_ = t == SDL_SCANCODE_TAB || t == SDL_SCANCODE_PAGEDOWN;
                 const bool griglia = pagina == Scena::fg_perizie || pagina == Scena::fg_raccolta;
@@ -740,9 +763,10 @@ int main(int n, char** a) try {
                     riga = (riga + (giu ? 1 : su ? righe - 1 : 0)) % righe, col = (col + (dx ? 1 : sx ? 4 : 0)) % 5;
                     scelto = pagina == Scena::fg_perizie ? col * 5 + riga : riga * 5 + col;
                 }
+                else if (pagina == Scena::fg_obiettivi && (su || giu)) scelto = (scelto + (giu ? 1 : capitoli - 1)) % capitoli;
                 if (era != pagina * 100 + scelto) audio.suona("scatto", 0.5f), conferma = false;
                 if (pagina == Scena::fg_perizie && (t == SDL_SCANCODE_RETURN || t == SDL_SCANCODE_KP_ENTER || t == SDL_SCANCODE_SPACE)) {
-                    if (carriera.impara(scelto)) audio.suona("raro2", 0.6f), aggiorna(), salva_profilo(), salva();
+                    if (carriera.impara(scelto)) audio.suona("raro2", 0.6f), aggiorna(), salva_profilo(), salva(), annuncia(cronista.carriera());
                     else audio.suona("chiusa", 0.5f);
                     conferma = false;
                 }
@@ -778,7 +802,7 @@ int main(int n, char** a) try {
                 if (t == SDL_SCANCODE_DOWN || t == SDL_SCANCODE_S) voce = (voce + 1) % k, audio.suona("scatto", 0.5f);
                 if (t == SDL_SCANCODE_RETURN || t == SDL_SCANCODE_KP_ENTER || t == SDL_SCANCODE_SPACE || t == SDL_SCANCODE_E) {
                     if (voce == k - 1) prosegui();
-                    else if (Offerta& o = banco[static_cast<std::size_t>(voce)]; in_notte ? notte->acquista(banco, static_cast<std::size_t>(voce)) : compra(cliente, o)) audio.suona(o.tipo == Offerta::arma ? "raro" + std::to_string(static_cast<int>(o.pezzo.rarita)) : "tesoro", 0.7f);
+                    else if (Offerta& o = banco[static_cast<std::size_t>(voce)]; in_notte ? notte->acquista(banco, static_cast<std::size_t>(voce)) : compra(cliente, o)) audio.suona(o.tipo == Offerta::arma ? "raro" + std::to_string(static_cast<int>(o.pezzo.rarita)) : "tesoro", 0.7f), annuncia(in_notte ? cronista.notte(*notte, true) : cronista.compra());
                     else audio.suona("chiusa", 0.5f);
                 }
                 if (t == SDL_SCANCODE_ESCAPE) prosegui();
@@ -828,7 +852,7 @@ int main(int n, char** a) try {
         }
         if (prova && da_solo && quadro == Quadro::gioco) {
             if (partita->passi == 0) chi_guida = Pilota(static_cast<std::uint32_t>(da_solo + 31 * immagini));
-            for (int i = 0; i < TIC && partita->mondo.esito == Esito::in_corso; ++i) partita->tic(chi_guida.decidi(partita->mondo));
+            for (int i = 0; i < TIC && partita->mondo.esito == Esito::in_corso; ++i) passo(chi_guida.decidi(partita->mondo));
             if (partita->passi > 15 * 60 * TIC) {           // un piano così lungo vuol dire che qualcosa lo tiene fermo: si dice dove, e la prova finisce
                 const Mondo& m = partita->mondo;
                 std::printf("pilota: FERMO, notte %u riga %d, in %.2f %.2f %.2f, %d vivi, salute %d, chiavi %d, leva %d\n", notte ? notte->seme : 0u, notte ? notte->riga : -1, m.g.p.x, m.g.p.y, m.g.p.z, m.vive(), m.g.salute, m.g.chiavi, m.leva);
@@ -841,7 +865,7 @@ int main(int n, char** a) try {
             resto += dt * TIC;
             for (; resto >= 1.0; resto -= 1.0) {
                 c.gira = partita->scena.gira, c.alza = partita->scena.alza, partita->scena.gira = partita->scena.alza = 0;
-                partita->tic(c);
+                passo(c);
                 c.salta = c.ricarica = c.usa = c.cura = c.coltello = c.granata = c.trascina = tasti.spara = tasti.salta = tasti.ricarica = tasti.usa = tasti.cura = tasti.coltello = tasti.granata = tasti.trascina = false;
                 c.impugna = c.tasca = tasti.impugna = tasti.tasca = -1;
             }
@@ -866,6 +890,7 @@ int main(int n, char** a) try {
             else if (rilascio) mano.lascia = true, rilascio = false;
             const Editor::Chiede che = editor->giro(tela, partita->scena, mano, ora);
             finestra.scrittura(editor->scrive());
+            if (editor->appena_salvata()) oggi(), annuncia(cronista.disegna(esamina(editor->bozza().mappa()), static_cast<int>(disegnate(opz.cartella()).size())));
             if (che == Editor::Chiede::scena) scena_editor();
             else if (che == Editor::Chiede::prova) dall_editor(false);
             else if (che == Editor::Chiede::giro) dall_editor(true);
@@ -899,7 +924,10 @@ int main(int n, char** a) try {
         }
         using S = Scena;
         const S& s = partita->scena;
-        if (quadro == Quadro::fascicolo) s.fascicolo(tela, carriera, pagina, scelto, conferma);
+        if (quadro == Quadro::fascicolo) {
+            const Fatti f = cronista.fatti(ritorno == Quadro::pausa && !pagella ? &partita->mondo : nullptr, notte ? &*notte : nullptr);
+            s.fascicolo(tela, carriera, pagina, scelto, conferma, &f);
+        }
         else if (fuori || quadro == Quadro::editor) {}
         else if (quadro == Quadro::zaino) s.zaino(tela, partita->mondo, voce);
         else if (quadro == Quadro::bottega) in_notte ? s.bottega(tela, notte->corredo, banco, voce, notte->riga + 1, "Torna alla mappa") : s.bottega(tela, cliente, banco, voce, cliente.livello);
@@ -943,6 +971,11 @@ int main(int n, char** a) try {
             if (quadro == Quadro::fine && pagella) s.pagella(tela, partita->mondo, *pagella, ora - da_pagella);
             else for (int r = 0; r < 4; ++r) s.piccolo.disegna(tela, 48, H - 76 + r * 14, aiuto[r], s.colore(S::osso), Allinea::sinistra, s.colore(S::nero));
         }
+        // l'avviso di un obiettivo sta dove non copre niente; sulla mappa della notte, nell'inventario e al titolo aspetta
+        const bool a_vista = quadro == Quadro::gioco || quadro == Quadro::pausa || quadro == Quadro::fine || quadro == Quadro::bottega || quadro == Quadro::fascicolo || quadro == Quadro::editor;
+        if (a_vista && annunci.giro(dt)) audio.suona(obiettivo(annunci.fila.front()).metallo == Metallo::oro ? "obiettivo_oro" : "obiettivo", 0.7f);
+        const bool in_fondo = quadro == Quadro::bottega || quadro == Quadro::fascicolo;
+        if (a_vista) s.traguardo(tela, annunci, in_fondo ? W - 32 - Annunci::LARGO : quadro == Quadro::editor ? 48 : 16, in_fondo ? H - 66 : quadro == Quadro::editor ? 452 : quadro == Quadro::gioco ? 148 : 4);
         ms_disegno += ((Finestra::secondi() - d0) * 1000 - ms_disegno) * 0.05;
         if (statistiche) {
             char r[120];

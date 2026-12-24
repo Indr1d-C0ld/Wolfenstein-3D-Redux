@@ -4,6 +4,9 @@
 #ifdef REPERTI
 #include "reperti051.hpp"                                                           // reperti051.cpp: stesso banco, altri modelli
 #endif
+#ifdef OBIETTIVI
+#include "obiettivi052.hpp"                                                         // obiettivi052.cpp: gli emblemi, che riusano anche questi oggetti
+#endif
 static void sedia(S& s, float x, float verso) {
     for (float z : {-6.0f, 6.0f}) { s.u(s.cassa({x + verso * 6.6f, 15.5f, z}, {0.9f, 15.5f, 0.9f}), LEGNOY); s.u(s.cassa({x - verso * 6.0f, 6.0f, z}, {0.85f, 6.0f, 0.85f}), LEGNOY); }
     s.u(s.cassa({x, 12.6f, 0}, {7.4f, 0.9f, 7.2f}, 0.5f), LEGNOX);
@@ -478,6 +481,9 @@ static void modello(int k, S& s) {
     case 74: granata(s, {0, 3.55f, 0}); break;
     case 75: granata(s, {0, 14.0f, 0}); break;                                      // in volo: gira su se stessa nel piano dello schermo
     default:
+#ifdef OBIETTIVI
+        if (k >= 200) { emblema(k - 200, s); break; }
+#endif
 #ifdef REPERTI
         if (k >= 100) { reperto(k, s); break; }
 #endif
@@ -486,15 +492,22 @@ static void modello(int k, S& s) {
     }
 }
 struct Voce { int n, viste; };
-#ifdef REPERTI
+#ifdef OBIETTIVI
+static const std::vector<Voce> VOCI = [] { std::vector<Voce> v; for (int k = 200; k < 297; ++k) v.push_back({k, 1}); return v; }();
+#elif defined REPERTI
 static const std::vector<Voce> VOCI = [] { std::vector<Voce> v; for (int k = 100; k < 146; ++k) v.push_back({k, 16}); return v; }();
 #else
 constexpr Voce VOCI[] = {{3, 1}, {4, 16}, {5, 1}, {6, 1}, {7, 16}, {8, 1}, {9, 1}, {10, 1}, {11, 16}, {12, 16}, {13, 1}, {14, 1}, {15, 1}, {16, 1}, {17, 16}, {18, 16}, {19, 1}, {20, 16}, {21, 16}, {22, 16}, {23, 16}, {24, 16}, {25, 1}, {26, 16}, {27, 16}, {28, 16},
     {29, 16}, {30, 16}, {31, 16}, {32, 1}, {33, 16}, {34, 1}, {35, 16}, {36, 16}, {37, 1}, {38, 1}, {39, 1}, {41, 16}, {43, 16}, {47, 16}, {48, 16}, {49, 16}, {50, 16}, {51, 16}, {52, 16}, {53, 16}, {54, 16}, {55, 16}, {56, 16}, {57, 16}, {58, 16},
     {60, 16}, {61, 16}, {62, 16}, {63, 16}, {64, 16}, {65, 16}, {66, 16}, {67, 16}, {68, 16}, {69, 16}, {70, 16}, {71, 16}, {72, 16}, {73, 16}, {74, 16}, {75, 16}};
 #endif
+#ifdef OBIETTIVI
+constexpr int L = LATO, A = LATO, BASSO = LATO * 43 / 48;                           // un emblema sta in un medaglione largo ventiquattro unita', e i cerchi restano cerchi
+constexpr float Q = LATO / 24.0f, SMUSSO = 1.0f, CHINO = 0.16f;
+#else
 constexpr int L = 288, A = 304, BASSO = 284;                                        // punto di appoggio: L / 2, BASSO
 constexpr float Q = 4.0f, SMUSSO = 1.10f, CHINO = 0.16f;                            // quattro punti per unita'; altezza allungata come la guardia; sguardo un poco dall'alto
+#endif
 static void striscia(int k, int vista, int by, std::vector<std::uint8_t>& out, std::vector<float>& fondo) {
     const float an = PI / 8 * static_cast<float>(vista), ca = std::cos(an), sa = std::sin(an), cp = std::cos(CHINO), sp = std::sin(CHINO);
     auto campo = [&](V w) { S s; if (k == 75) { const V q{w.x, w.y - 14.0f, w.z}; s.p = {q.x * ca + q.y * sa, q.y * ca - q.x * sa + 14.0f, q.z}; modello(k, s); return s; } s.p = {w.x * ca + w.z * sa, w.y, -w.x * sa + w.z * ca}; modello(k, s); return s; };

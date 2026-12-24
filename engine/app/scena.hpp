@@ -12,10 +12,26 @@
 #include "grafica/tela.hpp"
 #include "nucleo/carriera.hpp"
 #include "nucleo/mondo.hpp"
+#include "nucleo/obiettivi.hpp"
 
 namespace officina {
 
 struct Aspetto { std::string nome, serie, palette; };
+
+// Gli obiettivi appena raggiunti: si dicono uno alla volta, e aspettano se lo schermo non è quello giusto
+struct Annunci {
+    static constexpr int LARGO = 304, ALTO = 60;
+    std::vector<int> fila;
+    double da = -1;                                         // secondi da quando il primo è comparso; -1 se aspetta
+    double dura() const { return fila.size() > 3 ? 2.6 : 5.0; }                    // se ne arrivano tanti insieme, si fa più in fretta
+    void aggiungi(std::vector<int>& nuovi) { fila.insert(fila.end(), nuovi.begin(), nuovi.end()), nuovi.clear(); }
+    bool giro(double dt) {                                  // vero quando ne compare uno: è il momento del suono
+        if (fila.empty()) return false;
+        if (da < 0) return da = 0, true;
+        if ((da += dt) > dura()) fila.erase(fila.begin()), da = -1;
+        return false;
+    }
+};
 
 // Quale figura mostra un nemico: il nome senza la vista, e se le viste sono quelle del 1992 (otto) o le nostre (sedici).
 // La serie classica usa i fotogrammi WL6 dove esistono da ogni lato, e quelli frontali solo se lo si ha davvero di fronte.
@@ -45,13 +61,17 @@ public:
     // zaino.cpp: targhette, inventario, bottega
     void zaino(Tela& t, const Mondo& m, int voce) const;    // voce: 0-2 armi, 3-8 tasche, 9-12 ciò che si indossa (il secondo foglio)
     // fascicolo.cpp: la carriera a schermo intero, e la pagella di un piano
-    enum Foglio { fg_grado, fg_perizie, fg_raccolta, fg_registro, fg_albo, FOGLI };
-    void fascicolo(Tela& t, const Carriera& c, int foglio, int voce, bool conferma) const;
+    enum Foglio { fg_grado, fg_perizie, fg_raccolta, fg_registro, fg_obiettivi, fg_albo, FOGLI };
+    void fascicolo(Tela& t, const Carriera& c, int foglio, int voce, bool conferma, const Fatti* finora = nullptr) const;       // finora: il piano e la notte in corso, per l'avanzamento
     void pagella(Tela& t, const Mondo& m, const Pagella& p, double da) const;       // da: secondi da quando si è aperta, per i numeri che corrono
     void insegna(Tela& t, int grado, int cx, int cy, int alto) const;
+    // traguardi.cpp: il foglio degli obiettivi, e l'avviso di quello appena raggiunto
+    void obiettivi(Tela& t, const Carriera& c, int voce, const Fatti& f) const;
+    void traguardo(Tela& t, const Annunci& a, int x, int y) const;                 // non disegna niente se non c'è nulla da dire
+    std::uint8_t colore(Metallo m) const { constexpr Colore v[] = {grigio, rame, osso, ambra}; return ui_[v[static_cast<std::size_t>(m)]]; }
     void bottega(Tela& t, const Corredo& c, const std::vector<Offerta>& v, int voce, int livello, const std::string& avanti = "Livello seguente") const;
 
-    enum Colore { nero, bianco, osso, grigio, fumo, inchiostro, rosso, ambra, verde, ciano, azzurro, COLORI };
+    enum Colore { nero, bianco, osso, grigio, fumo, inchiostro, rosso, ambra, verde, ciano, azzurro, rame, COLORI };
     std::uint8_t colore(Colore c) const { return ui_[c]; }
     std::uint8_t colore(Rarita r) const { constexpr Colore v[] = {osso, verde, azzurro, ambra, rosso}; return ui_[v[static_cast<std::size_t>(r)]]; }
     const Carattere &piccolo, &medio, &grande;

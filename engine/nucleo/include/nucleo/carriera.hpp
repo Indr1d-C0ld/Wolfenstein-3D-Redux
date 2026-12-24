@@ -7,6 +7,7 @@
 #include <string>
 #include <vector>
 
+#include "nucleo/obiettivi.hpp"
 #include "nucleo/pregi.hpp"
 
 namespace officina {
@@ -54,7 +55,9 @@ struct Carriera {
     int esperienza = 0;
     Addestramento addestramento;
     std::array<int, REPERTI> pezzi{};                       // quante volte si è trovato ciascuno
-    std::array<std::int64_t, static_cast<std::size_t>(Conto::QUANTI)> conti{};
+    using Conti = std::array<std::int64_t, static_cast<std::size_t>(Conto::QUANTI)>;
+    Conti conti{}, fuori{};                                 // fuori: la parte fatta su mappe proprie o ritoccate, che per gli obiettivi non vale
+    std::array<int, OBIETTIVI> obiettivi{};                 // quando ciascuno è stato raggiunto, come 20261224; 0: non ancora
     int rigore_vinto = -1;                                  // il più duro portato a termine
     std::vector<Impresa> albo;
 
@@ -70,6 +73,8 @@ struct Carriera {
     bool completa(int serie) const;
     Vantaggi vantaggi(int rigore = 0) const;                // perizie, serie finite, e ciò che il rigore toglie
     std::int64_t conto(Conto c) const { return conti[static_cast<std::size_t>(c)]; }
+    int raggiunti() const;                                  // quanti obiettivi
+    static Conti del_piano(const Mondo& m, int tic);        // le statistiche di un piano, chiuso o ancora in corso
 
     // Alla fine di un piano. `disegnata`: una mappa fatta a mano, che rende poco
     Pagella chiudi(const Mondo& m, int tic, int grandezza, int grado, int rigore, bool disegnata);

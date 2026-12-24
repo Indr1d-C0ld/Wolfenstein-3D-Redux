@@ -69,6 +69,22 @@ Vantaggi Carriera::vantaggi(int r) const {
     return v;
 }
 
+int Carriera::raggiunti() const { return static_cast<int>(std::count_if(obiettivi.begin(), obiettivi.end(), [](int q) { return q != 0; })); }
+
+// I reperti non ci sono: contano solo se si esce vivi
+Carriera::Conti Carriera::del_piano(const Mondo& m, int tic) {
+    const Giocatore& g = m.g;
+    Conti v{};
+    auto piu = [&v](Conto c, std::int64_t n) { v[static_cast<std::size_t>(c)] += n; };
+    piu(Conto::secondi, tic / TIC), piu(Conto::metri, static_cast<std::int64_t>(2.0f * g.passo));
+    for (std::size_t k = 0; k < g.per_tipo.size(); ++k) v[static_cast<std::size_t>(Conto::guardie) + k] += g.per_tipo[k];
+    for (std::size_t k = 0; k < g.per_causa.size(); ++k) v[static_cast<std::size_t>(Conto::pistola) + k] += g.per_causa[k];
+    piu(Conto::ricercatori, g.meriti[Merito::nemesi]), piu(Conto::sparati, g.sparati), piu(Conto::a_segno, g.a_segno), piu(Conto::testa, g.alla_testa), piu(Conto::silenziose, g.silenziose), piu(Conto::sorprese, g.meriti[Merito::sorpresa]), piu(Conto::lontani, g.meriti[Merito::lontano]);
+    piu(Conto::disarmati, g.disarmati), piu(Conto::subiti, g.subiti), piu(Conto::segreti, m.segreti_trovati), piu(Conto::casse, m.casse_aperte), piu(Conto::tesori, g.tesori), piu(Conto::moneta, g.punti);
+    piu(Conto::rotti, m.rotti), piu(Conto::studiati, g.meriti[Merito::studio]), piu(Conto::perfette, g.perfette), piu(Conto::doppioni, g.doppioni);
+    return v;
+}
+
 Pagella Carriera::chiudi(const Mondo& m, int tic, int grandezza, int grado_, int rigore_, bool disegnata) {
     const Giocatore& g = m.g;
     Pagella p;
@@ -128,12 +144,9 @@ Pagella Carriera::chiudi(const Mondo& m, int tic, int grandezza, int grado_, int
 
     // e le statistiche, che non mentono
     auto piu = [this](Conto c, std::int64_t n) { conti[static_cast<std::size_t>(c)] += n; };
-    piu(Conto::secondi, secondi), piu(Conto::metri, static_cast<std::int64_t>(2.0f * g.passo));
-    for (std::size_t k = 0; k < g.per_tipo.size(); ++k) conti[static_cast<std::size_t>(Conto::guardie) + k] += g.per_tipo[k];
-    for (std::size_t k = 0; k < g.per_causa.size(); ++k) conti[static_cast<std::size_t>(Conto::pistola) + k] += g.per_causa[k];
-    piu(Conto::ricercatori, g.meriti[Merito::nemesi]), piu(Conto::sparati, g.sparati), piu(Conto::a_segno, g.a_segno), piu(Conto::testa, g.alla_testa), piu(Conto::silenziose, g.silenziose), piu(Conto::sorprese, g.meriti[Merito::sorpresa]), piu(Conto::lontani, g.meriti[Merito::lontano]);
-    piu(Conto::disarmati, g.disarmati), piu(Conto::subiti, g.subiti), piu(Conto::segreti, m.segreti_trovati), piu(Conto::casse, m.casse_aperte), piu(Conto::tesori, g.tesori), piu(Conto::moneta, g.punti), piu(Conto::reperti, static_cast<std::int64_t>(p.reperti.size()));
-    piu(Conto::rotti, m.rotti), piu(Conto::studiati, g.meriti[Merito::studio]), piu(Conto::perfette, g.perfette), piu(Conto::doppioni, g.doppioni);
+    const Conti v = del_piano(m, tic);
+    for (std::size_t k = 0; k < v.size(); ++k) conti[k] += v[k], fuori[k] += disegnata ? v[k] : 0;
+    piu(Conto::reperti, static_cast<std::int64_t>(p.reperti.size()));
     if (disegnata) piu(Conto::disegnate, 1);
     else if (p.superato) piu(Conto::piani, 1), piu(p.voto == 'S' ? Conto::voto_s : p.voto == 'A' ? Conto::voto_a : p.voto == 'B' ? Conto::voto_b : p.voto == 'C' ? Conto::voto_c : Conto::voto_d, 1);
     else piu(Conto::cadute, 1);
@@ -163,6 +176,8 @@ std::string Carriera::scrivi() const {
     s << "\n";
     for (int k = 0; k < REPERTI; ++k) if (pezzi[static_cast<std::size_t>(k)]) s << "reperto " << reperto(k).sigla << ' ' << pezzi[static_cast<std::size_t>(k)] << "\n";
     for (std::size_t k = 0; k < conti.size(); ++k) if (conti[k]) s << "conto " << CONTI[k].chiave << ' ' << conti[k] << "\n";
+    for (std::size_t k = 0; k < fuori.size(); ++k) if (fuori[k]) s << "fuori " << CONTI[k].chiave << ' ' << fuori[k] << "\n";
+    for (int k = 0; k < OBIETTIVI; ++k) if (const int q = obiettivi[static_cast<std::size_t>(k)]) s << "obiettivo " << obiettivo(k).sigla << ' ' << q << "\n";
     for (const Impresa& i : albo) s << "impresa " << i.seme << ' ' << i.punti << ' ' << i.rigore << ' ' << i.piani << ' ' << i.minuti << ' ' << i.cadute << ' ' << i.livello << ' ' << i.finita << "\n";
     s << "fine\n";
     return s.str();
@@ -188,10 +203,15 @@ std::optional<Carriera> Carriera::leggi(const std::string& testo) {
             std::string sigla;
             int n = 0;
             if (q >> sigla >> n) if (const int k = reperto_di(sigla); k >= 0) c.pezzi[static_cast<std::size_t>(k)] = std::clamp(n, 0, 1000000);
-        } else if (parola == "conto") {
+        } else if (parola == "conto" || parola == "fuori") {
+            Conti& v = parola == "conto" ? c.conti : c.fuori;
             std::string quale;
             std::int64_t n = 0;
-            if (q >> quale >> n) for (std::size_t k = 0; k < c.conti.size(); ++k) if (quale == CONTI[k].chiave) c.conti[k] = std::max<std::int64_t>(0, n);
+            if (q >> quale >> n) for (std::size_t k = 0; k < v.size(); ++k) if (quale == CONTI[k].chiave) v[k] = std::max<std::int64_t>(0, n);
+        } else if (parola == "obiettivo") {
+            std::string sigla;
+            int quando = 0;
+            if (q >> sigla >> quando) if (const int k = obiettivo_di(sigla.c_str()); k >= 0) c.obiettivi[static_cast<std::size_t>(k)] = std::clamp(quando, 20000101, 99991231);
         } else if (parola == "impresa") {
             Impresa i;
             if (q >> i.seme >> i.punti >> i.rigore >> i.piani >> i.minuti >> i.cadute >> i.livello >> i.finita && c.albo.size() < ALBO) c.albo.push_back(i);

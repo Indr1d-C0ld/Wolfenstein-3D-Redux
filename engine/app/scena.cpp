@@ -114,13 +114,14 @@ void Scena::aspetto(int i) {
     ris_.leggi(dati_ + "/serie/capi.pak");
     ris_.leggi(dati_ + "/serie/effetti.pak");
     ris_.leggi(dati_ + "/serie/reperti.pak");
+    ris_.leggi(dati_ + "/serie/obiettivi.pak");
     if (a.serie == "classica") ris_.leggi(dati_ + "/locale/guardia.pak"), ris_.leggi(dati_ + "/locale/cast.pak");
     if (a.serie == "classica" && std::filesystem::exists(dati_ + "/locale/pareti.pak")) ris_.leggi(dati_ + "/locale/pareti.pak");
     constexpr const char* muri[][2] = {{"pietra", "cemento"}, {"pietra_alta", "cemento"}, {"muschio", "cemento"}, {"marmo", "cemento"}, {"marmo_crepa", "cemento"}, {"marmo_scarico", "cemento"}, {"carta", "cemento"}, {"blu", "cemento"}, {"blu_alta", "cemento"}, {"cella_blu", "saracinesca"}, {"cella_ossa", "saracinesca"}, {"legno", "cassa"}, {"acciaio", "lamiera"}, {"divieto", "lamiera"}, {"porta_acciaio", "rivetti"}, {"mattone_rosso", "mattone"}, {"mattone_misto", "mattone"}, {"roccia", "cemento"}, {"tessera", "mattone"}, {"intonaco", "cemento"}, {"grigio", "pavimento"}, {"binario", "lamiera"}};
     for (const auto& k : muri) ris_.ripiego(k[0], k[1]);
     ris_.colora(pal_);
     resa_.prepara(ris_, tab_);
-    const int c[COLORI][3] = {{0, 0, 0}, {250, 248, 238}, {196, 190, 176}, {120, 114, 104}, {56, 52, 50}, {24, 22, 24}, {232, 44, 30}, {255, 196, 60}, {96, 224, 128}, {120, 214, 232}, {92, 156, 255}};
+    const int c[COLORI][3] = {{0, 0, 0}, {250, 248, 238}, {196, 190, 176}, {120, 114, 104}, {56, 52, 50}, {24, 22, 24}, {232, 44, 30}, {255, 196, 60}, {96, 224, 128}, {120, 214, 232}, {92, 156, 255}, {214, 138, 70}};
     for (std::size_t k = 0; k < COLORI; ++k) ui_[k] = tab_.vicino(c[k][0], c[k][1], c[k][2]);
     const int g[10][3] = {{255, 226, 140}, {168, 156, 140}, {140, 14, 12}, {226, 178, 84}, {255, 140, 40}, {150, 172, 204}, {70, 64, 66}, {255, 246, 206}, {84, 176, 58}, {176, 236, 96}};
     for (std::size_t k = 0; k < 10; ++k) grani_[k] = tab_.vicino(g[k][0], g[k][1], g[k][2]);
@@ -278,9 +279,9 @@ const Immagine& Scena::superficie(Sup s) const {
 }
 
 void Scena::vela(Tela& t, int x, int y, int w, int h) const {
-    for (int j = y; j < y + h; ++j) {
+    for (int j = std::max(0, y); j < std::min(H, y + h); ++j) {
         std::uint8_t* r = t.riga(j);
-        for (int i = x; i < x + w; ++i) r[i] = tab_.meta(tab_.meta(r[i], ui_[inchiostro]), ui_[inchiostro]);
+        for (int i = std::max(0, x); i < std::min(W, x + w); ++i) r[i] = tab_.meta(tab_.meta(r[i], ui_[inchiostro]), ui_[inchiostro]);
     }
 }
 

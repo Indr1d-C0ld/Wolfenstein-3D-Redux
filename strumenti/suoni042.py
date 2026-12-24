@@ -1,5 +1,5 @@
 """Suoni della stanza campione: spari CC0 gia' scelti per Ironward, il resto sintetizzato qui. Mono, 32 kHz, 16 bit.
-Uso: python3 strumenti/suoni042.py"""
+Uso: python3 strumenti/suoni042.py [nuovi | obiettivi]"""
 from pathlib import Path
 import shutil,wave
 import numpy as np
@@ -143,7 +143,15 @@ def nuovi():
     salva('crollo',x,.7)
     d=.7;q=t(d);g=r(700);e=np.repeat(g.random(int(d*90)+1)>.5,int(F/90)+1)[:len(q)].astype(float);x=np.sign(np.sin(2*np.pi*100*q))*filtro(bianco(d,701),1500,7500)*np.convolve(e,np.ones(60)/60,'same')*np.exp(-q*3.);salva('sfrigola',x,.4)
     d=1.3;q=t(d);x=filtro(bianco(d,710),1700,7000)*np.minimum(1,q/.015)*np.exp(-q*1.9)+.35*filtro(bianco(d,711),420,900)*np.exp(-q*3.5);salva('sfiato',x,.42)
+def obiettivi():
+    """Tappa 7: il punzone che batte la medaglia, poi la campanella. L'oro ha una nota in piu' e una coda piu' lunga."""
+    for nome,note,d in (('obiettivo',(659,988),1.0),('obiettivo_oro',(659,880,1319),1.5)):
+        x=np.zeros(int(F*d));metti(x,filtro(bianco(.16,720),320)*cade(.16,38)*1.5+scatto(1250,721,.16),0,.75);metti(x,scatto(2600,722,.05),.055,.35)
+        for i,f in enumerate(note):k=.11+i*.10;e=d-k;metti(x,tono(f,e,4.6 if i==len(note)-1 else 7.5)+.42*tono(f*2.76,e,11)+.16*tono(f*5.40,e,19)+.10*tono(f*1.004,e,5),k,.55)
+        salva(nome,x,.42)
 if __name__=='__main__':
     import sys
-    if sys.argv[1:2]!=['nuovi']:main()
-    nuovi()
+    if sys.argv[1:2]==['obiettivi']:obiettivi()
+    else:
+        if sys.argv[1:2]!=['nuovi']:main()
+        nuovi();obiettivi()

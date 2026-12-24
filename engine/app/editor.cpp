@@ -83,7 +83,7 @@ bool Editor::salva() {
     std::filesystem::rename(dove + ".nuovo", dove, e);
     if (e) return avvisa("Non riesco a salvare: " + e.message() + "."), false;
     if (!file_.empty() && file_ != file) std::filesystem::remove(cartella_ + "/" + file_ + ".map", e);      // ha cambiato titolo: resta un file solo
-    file_ = file, b_.salvata(), elenco_letto_ = false, avvisa("Salvata: " + file + ".map");
+    file_ = file, b_.salvata(), elenco_letto_ = false, salvata_ = true, avvisa("Salvata: " + file + ".map");
     return true;
 }
 

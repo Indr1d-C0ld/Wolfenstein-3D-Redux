@@ -46,12 +46,13 @@ Officina sta passando da ECWolf a un motore proprio in **C++20 e SDL3**, a **960
 - **Combattimento.** Colpi alla testa, al braccio e alla gamba, ricarica attiva, granate, coltello, corpi da nascondere. Ogni materiale risponde ai colpi a modo suo.
 - **Nemici.** Ognuno ha un nome e un carattere. L’ufficiale divide i compiti fra i suoi, il cane segue l’odore, e il presidio impara come giochi. Ogni gesto è disegnato da tutti i lati: si vede a chi stanno sparando.
 - **Carriera.** Quaranta livelli, venticinque perizie, trenta reperti da collezione, statistiche e albo delle notti migliori.
+- **Obiettivi.** Novantasei, ognuno con la sua icona in pixel art e un avviso in gioco.
 - **Musica.** Sette brani suonati da un sintetizzatore FM scritto per il gioco, più tesi quando scatta l’allarme.
 
 ~~~sh
 bash engine/costruisci.sh          # CMake, Ninja, un compilatore C++20 e SDL3 3.2 o successiva
 engine/build/officina data
-engine/build/prove                 # 79 prove: regole, generatore, partite simulate, editor, 256 colori
+engine/build/prove                 # 88 prove: regole, generatore, partite simulate, editor, obiettivi, 256 colori
 engine/build/officina-banco data tempi 8
 ~~~
 
@@ -133,6 +134,7 @@ engine/build/officina-genera lotto 1 100 2                  # collauda cento sem
 engine/build/officina-genera gioca 1 20 2                   # fa giocare venti livelli
 engine/build/officina-genera gioca 1 20 2 -1 1              # gli stessi in silenzio; 2 per l’assalto
 engine/build/officina-genera notte 1 4                       # fa giocare quattro notti intere
+engine/build/officina-genera notte 1 3 2 10                  # tre carriere di dieci notti all’assalto, con gli obiettivi raggiunti
 python3 strumenti/pianta046.py livello.map pianta.png 14    # disegna la pianta, serve Pillow
 ~~~
 
@@ -172,11 +174,30 @@ Ogni piano si chiude con un voto da D a S, che pesa scoperta, mestiere, pelle e 
 - **Abiti.** Giubba, stivali, cintura e portafortuna: sedici capi e otto pezzi unici, con pregi che crescono con la rarità. Durano una notte.
 - **Trenta reperti in sei serie.** Restano nella raccolta per sempre. Una serie completa dà un vantaggio stabile.
 - **Sette rigori.** Vincere una notte apre il successivo: presidio più forte, cure che rendono meno, cadute che costano un’ora.
-- **Fascicolo.** Grado, perizie, raccolta, 46 statistiche e l’albo delle dieci notti migliori si consultano dal titolo e fra un piano e l’altro.
+- **Fascicolo.** Grado, perizie, raccolta, 46 statistiche, obiettivi e l’albo delle dieci notti migliori si consultano dal titolo e fra un piano e l’altro.
 
 | Perizie | Raccolta |
 |---|---|
 | ![Le venticinque perizie in cinque rami](docs/images/051-perizie.png) | ![I trenta reperti in sei serie](docs/images/051-raccolta.png) |
+
+### Gli obiettivi
+
+![Il foglio degli obiettivi: sei di otto raggiunti nel capitolo Materia, uno a 431 su 700, uno ancora nascosto](docs/images/052-obiettivi.png)
+
+Novantasei obiettivi in dodici capitoli: la notte, i comandanti, ombra, assalto, armi, materia, segreti e tesori, raccolta, guardaroba, rigori, mestiere, editor. Si può finire un piano senza sparare un colpo, far saltare quattro barili, trascinare un caduto dove è buio o vestirsi solo di Cimeli.
+
+- **Quattro metalli.** Ferro, bronzo, argento e oro dicono quanto costa arrivarci, e ognuno ha la sua cornice. Dieci sono di ferro e si prendono quasi subito, diciotto d’oro.
+- **Tredici sono nascosti.** Sul foglio c’è un lucchetto finché non li raggiungi.
+- **Avviso.** Entra di lato, lontano dal mirino e dai messaggi, con un suono suo; quello d’oro è più lungo. Se arrivano insieme, passano uno alla volta.
+- **Foglio.** Si apre dal fascicolo, alla voce «Obiettivi»: su e giù scelgono il capitolo. Mostra data, metallo e a che punto sei.
+- **Che cosa conta.** Valgono la notte e i livelli generati con le dosi normali. Non contano le prove lanciate dall’editor, i livelli con le dosi ritoccate, la Fonderia e i Quartieri. Una mappa disegnata da te, giocata da «Un livello solo», vale soltanto per il capitolo dell’editor.
+- **Profili già iniziati.** Restano validi. Ciò che le statistiche dimostrano già viene riconosciuto al primo avvio.
+
+![L’avviso di un obiettivo durante uno scontro](docs/images/052-avviso.png)
+
+![Le icone degli ottantatré obiettivi in vista e il lucchetto di quelli nascosti](docs/images/052-icone.png)
+
+Nove carriere del giocatore simulato, dieci notti ciascuna: da 18 a 23 obiettivi dopo la prima notte, da 49 a 54 dopo la decima, 60 diversi in tutto. Gli altri chiedono silenzio, segreti, rigori o l’editor, che lui non usa: per ognuno dei novantasei una prova automatica costruisce la situazione giusta e quella mancata per un soffio.
 
 ### L’editor di mappe
 
@@ -249,6 +270,8 @@ Lo stesso giocatore affronta gli stessi livelli in due modi. Medie delle partite
 | ![Guardia, SS, ufficiale e mutante che sparano, visti da otto angoli](docs/images/049-angoli.png) | ![Passo, corsa, mira, tiro con una mano, ricarica, lancio, zoppia, dolore e caduta](docs/images/049-gesti.png) |
 
 **Comandanti, effetti, reperti e panorama notturno** sono originali anche loro: `capi050.py`, `effetti050.py`, `reperti051.py` e `notte050.py`, in `strumenti/`, riscrivono ciascuno il proprio pacchetto in `data/serie/`.
+
+**Icone degli obiettivi.** Novantasei emblemi e un lucchetto, modellati in `strumenti/obiettivi052.hpp` e resi due volte: a 48 punti per l’avviso, a 96 per il foglio. `python3 strumenti/obiettivi052.py` riscrive `data/serie/obiettivi.pak`; `python3 strumenti/obiettivi052.py foglio prova.png 96 0 1 2` disegna solo le icone indicate. `python3 strumenti/suoni042.py obiettivi` rifà i due suoni dell’avviso.
 
 `python3 strumenti/serie042.py soldati` rende di nuovo i soldati: circa 23 minuti di processore, divisi fra i core. `python3 strumenti/soldati049.py foglio prova.png guardia mira fuoco0` disegna solo le pose indicate.
 
