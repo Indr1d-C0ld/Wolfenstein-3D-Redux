@@ -193,7 +193,7 @@ Le quattro armi speciali si trovano nelle casse, a terra e in bottega, sempre co
 - **Doppietta.** Nove pallini a colpo, due colpi. Da vicino butta a terra, a dieci caselle fa solo rumore. Contro una porta senza serratura la spalanca, addosso a chi ci sta dietro.
 - **Balestra.** Non la sente nessuno. Il dardo ci mette il suo tempo e cala, quindi da lontano si mira più in alto. Spesso si riprende da dove si è piantato.
 - **Pistola lanciarazzi.** Acceca per due secondi e mezzo chi guarda, resta accesa dodici secondi dove cade, dà fuoco al legno e attira gente.
-- **Lanciafiamme.** Arriva a quattro caselle. Chi prende fuoco corre e può accendere chi gli sta accanto. Le fiamme restano a terra, il legno le nutre, i barili saltano, e ci si scotta anche tu.
+- **Lanciafiamme.** Arriva a quattro caselle. Chi prende fuoco corre e può accendere chi gli sta accanto. Le fiamme restano a terra, il legno le nutre, i barili saltano, e ti scotti anche tu.
 
 | Il fuoco resta | La doppietta |
 |---|---|
