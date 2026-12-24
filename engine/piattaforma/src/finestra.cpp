@@ -54,6 +54,16 @@ void Finestra::schermo_intero() {
     SDL_SetWindowFullscreen(finestra_, intero_);
 }
 
+void Finestra::converti(SDL_Event& e) const { SDL_ConvertEventToRenderCoordinates(renderer_, &e); }
+void Finestra::mouse(float& x, float& y) const {
+    float a = 0, b = 0;
+    SDL_GetMouseState(&a, &b), SDL_RenderCoordinatesFromWindow(renderer_, a, b, &x, &y);
+}
+void Finestra::scrittura(bool si) {
+    if (si == SDL_TextInputActive(finestra_)) return;
+    if (si) SDL_StartTextInput(finestra_); else SDL_StopTextInput(finestra_);
+}
+
 double Finestra::secondi() { return static_cast<double>(SDL_GetTicksNS()) * 1e-9; }
 
 }  // namespace officina

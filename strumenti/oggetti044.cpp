@@ -1,6 +1,9 @@
 // Gli oggetti classici come modelli nostri: misure e sagome dell'originale (un'unita' = un punto dei fotogrammi 64 x 64), resi a tinte piene.
 // Uso: oggetti044 uscita.raw fili [numero ...]  ->  per ogni quadro: numero, vista, larghezza, altezza, appoggio x e y, poi materiale e tono a punto.
 #include "solidi.hpp"
+#ifdef REPERTI
+#include "reperti051.hpp"                                                           // reperti051.cpp: stesso banco, altri modelli
+#endif
 static void sedia(S& s, float x, float verso) {
     for (float z : {-6.0f, 6.0f}) { s.u(s.cassa({x + verso * 6.6f, 15.5f, z}, {0.9f, 15.5f, 0.9f}), LEGNOY); s.u(s.cassa({x - verso * 6.0f, 6.0f, z}, {0.85f, 6.0f, 0.85f}), LEGNOY); }
     s.u(s.cassa({x, 12.6f, 0}, {7.4f, 0.9f, 7.2f}, 0.5f), LEGNOX);
@@ -474,13 +477,22 @@ static void modello(int k, S& s) {
         break; }
     case 74: granata(s, {0, 3.55f, 0}); break;
     case 75: granata(s, {0, 14.0f, 0}); break;                                      // in volo: gira su se stessa nel piano dello schermo
-    default: if (k >= 60 && k <= 73) cane(s, posa(k)); break;
+    default:
+#ifdef REPERTI
+        if (k >= 100) { reperto(k, s); break; }
+#endif
+        if (k >= 60 && k <= 73) cane(s, posa(k));
+        break;
     }
 }
 struct Voce { int n, viste; };
+#ifdef REPERTI
+static const std::vector<Voce> VOCI = [] { std::vector<Voce> v; for (int k = 100; k < 146; ++k) v.push_back({k, 16}); return v; }();
+#else
 constexpr Voce VOCI[] = {{3, 1}, {4, 16}, {5, 1}, {6, 1}, {7, 16}, {8, 1}, {9, 1}, {10, 1}, {11, 16}, {12, 16}, {13, 1}, {14, 1}, {15, 1}, {16, 1}, {17, 16}, {18, 16}, {19, 1}, {20, 16}, {21, 16}, {22, 16}, {23, 16}, {24, 16}, {25, 1}, {26, 16}, {27, 16}, {28, 16},
     {29, 16}, {30, 16}, {31, 16}, {32, 1}, {33, 16}, {34, 1}, {35, 16}, {36, 16}, {37, 1}, {38, 1}, {39, 1}, {41, 16}, {43, 16}, {47, 16}, {48, 16}, {49, 16}, {50, 16}, {51, 16}, {52, 16}, {53, 16}, {54, 16}, {55, 16}, {56, 16}, {57, 16}, {58, 16},
     {60, 16}, {61, 16}, {62, 16}, {63, 16}, {64, 16}, {65, 16}, {66, 16}, {67, 16}, {68, 16}, {69, 16}, {70, 16}, {71, 16}, {72, 16}, {73, 16}, {74, 16}, {75, 16}};
+#endif
 constexpr int L = 288, A = 304, BASSO = 284;                                        // punto di appoggio: L / 2, BASSO
 constexpr float Q = 4.0f, SMUSSO = 1.10f, CHINO = 0.16f;                            // quattro punti per unita'; altezza allungata come la guardia; sguardo un poco dall'alto
 static void striscia(int k, int vista, int by, std::vector<std::uint8_t>& out, std::vector<float>& fondo) {
@@ -547,6 +559,8 @@ static void striscia(int k, int vista, int by, std::vector<std::uint8_t>& out, s
                     case FULVO: case MANTO: { const float ciocche = rumore({o.x * 1.5f, o.y * 1.1f, o.z * 0.5f}) - 0.5f, onde = rumore(o * 0.33f) - 0.5f; v = (m == MANTO ? 0.10f : 0.13f) + 0.50f * ld * (0.25f + 0.75f * ombra) + 0.17f * cielo + 0.13f * lc + (m == MANTO ? 0.20f : 0.24f) * ciocche + 0.12f * onde + 0.12f * std::pow(lucido, 12.0f) * ombra; break; }
                     case FELDGRAU: v = 0.12f + 0.42f * ld * ombra + 0.13f * cielo + 0.10f * lc + 0.5f * specchio + 0.30f * std::pow(lucido, 30.0f) * ombra + 0.16f * spigolo; if (spigolo > 0.6f && rumore(o * 1.7f) > 0.62f) m = ACCIAIO, v += 0.12f; break;
                     case COTTO: v = opaco + 0.10f * (rumore(o * 0.8f) - 0.5f) + 0.08f * spigolo; break;
+                    case PANNO: case CALZONI: case TELA: v = opaco * 1.05f + 0.07f * (rumore(o * 0.8f) - 0.5f) + 0.05f * (rumore({o.x * 3.0f, o.y * 0.7f, o.z * 3.0f}) - 0.5f) + 0.05f * spigolo; break;   // i tessuti di reperti051.hpp
+                    case STIVALE: v = 0.10f + 0.30f * ld * ombra + 0.12f * cielo + 0.14f * lc + 0.7f * specchio + 0.40f * std::pow(lucido, 22.0f) * ombra + 0.16f * spigolo; break;                       // cuoio nero, bachelite, lacca
                     default: v = 0.05f; break;
                 }
                 if (m != LUCE && m != BRACE) v *= 1.0f - cl(buio, 0, 0.75f);

@@ -45,14 +45,15 @@ Pilota::Meta Pilota::scegli(const Mondo& m) const {
     if (g.salute < 45) cerca(Cosa::medicina, 60, sempre), cerca(Cosa::vita, 60, sempre);
     const Calibro mio = scheda(g.arma()).calibro;
     const int colpi = g.riserva() + g.arma().colpi;
-    auto buone = [mio, &g](const Cosa& k) { return k.calibro == mio && g.riserva(mio) < Corredo::SCORTA_MASSIMA[static_cast<std::size_t>(mio)]; };      // a scorta piena restano a terra
+    auto buone = [mio, &g](const Cosa& k) { return k.calibro == mio && g.riserva(mio) < g.massima(mio); };      // a scorta piena restano a terra
     if (colpi < 30 && r.nodo < 0) cerca(Cosa::munizioni, 60, buone);
     if (r.nodo < 0 && g.salute < 85) cerca(Cosa::medicina, 9, sempre);
     if (r.nodo < 0 && colpi < 100) cerca(Cosa::munizioni, 9, buone);
-    if (r.nodo < 0) cerca(Cosa::tesoro, 5, sempre), cerca(Cosa::siero, 5, sempre), cerca(Cosa::chiave, 9, [&g](const Cosa& k) { return (g.chiavi & k.quanto) == 0; });
+    if (r.nodo < 0) cerca(Cosa::tesoro, 5, sempre), cerca(Cosa::reperto, 9, sempre), cerca(Cosa::siero, 5, sempre), cerca(Cosa::chiave, 9, [&g](const Cosa& k) { return (g.chiavi & k.quanto) == 0; });
     // casse e armi migliori: ci si ferma davanti, si guarda e si preme E
     if (r.nodo < 0 && colpi >= 30) {
         auto merita = [&](const Cosa& k) {
+            if (k.tipo == Cosa::veste) return pregio(k.capo) > pregio(g.vesti[k.capo.posto()]);
             if (stile_ == Stile::ombra && k.tipo == Cosa::arma) return k.pezzo.corta() && k.pezzo.ha(Modulo::silenziatore) && pregio(k.pezzo) > pregio(g.armi[0]);
             if (k.tipo == Cosa::cassa) return !k.aperta;
             const Scheda q = scheda(k.pezzo);
@@ -62,7 +63,7 @@ Pilota::Meta Pilota::scegli(const Mondo& m) const {
         for (std::size_t i = 0; i < m.cose.size(); ++i) {
             const Cosa& k = m.cose[i];
             const bool mia = static_cast<int>(i) == meta_.cosa;
-            if (!k.presente || (k.tipo != Cosa::cassa && k.tipo != Cosa::arma) || scartate_.contains(static_cast<int>(i)) || !merita(k)) continue;
+            if (!k.presente || (k.tipo != Cosa::cassa && k.tipo != Cosa::arma && k.tipo != Cosa::veste) || scartate_.contains(static_cast<int>(i)) || !merita(k)) continue;
             if (const auto [v, n] = fino_a(k.p); v < (mia ? 60 : k.tipo == Cosa::cassa ? 14 : 6) && (mia || v < vicino)) {
                 vicino = mia ? -1 : v, r = {n, k.p, 0, false, static_cast<int>(i)};
                 if (mia) break;
@@ -96,6 +97,11 @@ Pilota::Meta Pilota::scegli(const Mondo& m) const {
             }
     };
     comando(Uso::uscita, Sup::uscita);
+    if (const int chi = m.comandante(); r.nodo >= 0 && chi >= 0) {               // finché chi comanda è vivo il montacarichi non parte: si va da lui
+        const Guardia& a = m.guardie[static_cast<std::size_t>(chi)];
+        const int n = m.nodo(a.p);
+        if (d[static_cast<std::size_t>(n)] >= 0) r = {n, a.p, 0, false};
+    }
     if (r.nodo >= 0) return r;
     cerca(Cosa::chiave, LONTANO, [&g](const Cosa& k) { return (g.chiavi & k.quanto) == 0; });
     for (const Guardia& a : m.guardie)                      // chi porta una chiave che manca: lo si va a cercare
@@ -149,6 +155,7 @@ Comandi Pilota::decidi(const Mondo& m) {
         const int voglio = meta_.cosa >= 0 ? meta_.cosa : meta_.quale;
         pazienza_ = voglio >= 0 && (voglio == voluta_ || stesso) ? pazienza_ + 1 : 0, voluta_ = voglio;
         if (pazienza_ > (meta_.cosa >= 0 ? 60 : 150)) scartate_.insert(voglio), pazienza_ = 0;      // dodici secondi bastano, trenta se è lontano
+        if (voglio >= 0 && ++insistito_[voglio] > 400) scartate_.insert(voglio), insistito_[voglio] = 0;
     }
     const int meta = meta_.nodo;
     visto_ = b ? visto_ + 1 : 0;
@@ -171,6 +178,12 @@ Comandi Pilota::decidi(const Mondo& m) {
         if (!scheda(g.arma()).automatica && g.attesa <= 1 && ++grilletto_ % 2) c.spara = false;     // un colpo di dito per volta
         if (--schiva_ <= 0) schiva_ = 25 + caso_.fino(45), lato_ = caso_.fino(2) ? 1.0f : -1.0f;
         c.lato = lato_ * 0.9f, c.avanti = d > 7 ? 0.4f : d < 3 ? -0.6f : 0.0f;
+        if (capo(b->tipo)) {                                // con chi comanda si gira largo, sempre dalla stessa parte finché si può
+            schiva_ = std::max(schiva_, 2);
+            if (fermo_ > 6) lato_ = -lato_, fermo_ = 0;
+            c.lato = lato_, c.corri = true, c.avanti = d > 8 ? 0.5f : d < 4.5f ? -0.7f : 0.0f;
+            if (b->tipo == Tipo::fonditore && b->fase == Fase::lancia && d < 4.0f) c.avanti = -1.0f, c.salta = b->tempo > 28 && b->tempo < 42 && caso_.fino(100) < 40;
+        }
         strada_.clear();
         if (calma) {                                        // fermi e bassi se è di fronte; se dà le spalle ci si avvicina con il coltello
             c.lato = 0, c.avanti = d > 9.0f ? 0.5f : 0.0f, c.corri = false, c.abbassati = d < 9.0f;
@@ -255,9 +268,40 @@ Comandi Pilota::decidi(const Mondo& m) {
             premuto_ |= c.ricarica;
         }
     } else gesto_ = 0;
+    // quando le rotanti girano ci si mette dietro qualcosa, e si torna fuori quando fumano
+    if (const int chi = m.comandante(); chi >= 0) {
+        const Guardia& a = m.guardie[static_cast<std::size_t>(chi)];
+        const float quanto = std::hypot(a.p.x - g.p.x, a.p.y - g.p.y);
+        if (a.tipo == Tipo::castellano && a.allertata && (a.fase == Fase::mira || a.fase == Fase::spara) && quanto < 15.0f) {
+            const Punto canne{a.p.x, a.p.y, a.p.z + 0.7f};
+            auto coperto = [&](const Punto& p) { return !mappa.vede(canne, {p.x, p.y, p.z + 0.55f}); };
+            if (riparo_ < 0 || m.tempo % 20 == 0) {
+                const auto d = m.distanze(io, Passo::giocatore, 7);
+                float meglio = 1e9f;
+                riparo_ = -1;
+                for (int n = 0; n < static_cast<int>(d.size()); ++n)
+                    if (d[static_cast<std::size_t>(n)] >= 0)
+                        if (const Punto p = m.centro(n); coperto(p))
+                            if (const float v = static_cast<float>(d[static_cast<std::size_t>(n)]) + (std::hypot(p.x - a.p.x, p.y - a.p.y) < 2.5f ? 4.0f : 0.0f); v < meglio) meglio = v, riparo_ = n;
+            }
+            if (riparo_ >= 0) {
+                Punto q = m.centro(riparo_);
+                if (io != riparo_) if (const auto via = m.cammino(io, riparo_, Passo::giocatore); !via.empty()) q = m.centro(via.back());
+                const float dd = std::hypot(q.x - g.p.x, q.y - g.p.y);
+                c.avanti = c.lato = 0, c.abbassati = false, fermo_ = std::min(fermo_, 40);
+                if (dd > 0.12f) verso(m, q, c, true);
+                if (io == riparo_ && g.arma().colpi * 2 < scheda(g.arma()).caricatore && g.ricarica == 0 && g.riserva() > 0) c.ricarica = m.tempo % 2 == 0;
+            }
+        } else riparo_ = -1;
+    }
+    for (const Nube& q : m.nubi)                            // fuori dal vapore, dalla parte più corta
+        if (const float dx = g.p.x - q.p.x, dy = g.p.y - q.p.y, d = std::hypot(dx, dy); d < q.raggio + 0.35f) {
+            const float a = giro(std::atan2(dy, dx) - g.ang);
+            c.avanti = std::cos(a), c.lato = std::sin(a), c.corri = true, c.abbassati = false;
+        }
     // via dalle granate degli altri
     for (const Bomba& q : m.bombe)
-        if (const float dx = g.p.x - q.p.x, dy = g.p.y - q.p.y, d = std::hypot(dx, dy); d < 3.4f && q.da > 20 && mappa.vede(g.occhio(), {q.p.x, q.p.y, q.p.z + 0.1f})) {
+        if (const float dx = g.p.x - q.p.x, dy = g.p.y - q.p.y, d = std::hypot(dx, dy); d < 3.4f && q.da > 20 && !q.fiala && mappa.vede(g.occhio(), {q.p.x, q.p.y, q.p.z + 0.1f})) {
             const float a = giro(std::atan2(dy, dx) - g.ang);
             c.avanti = std::cos(a), c.lato = std::sin(a), c.corri = true, c.abbassati = false;
         }
@@ -270,6 +314,16 @@ Comandi Pilota::decidi(const Mondo& m) {
         if (fermo_ % 60 == 1) strada_.clear();
     }
     prima_ = g.p;
+    // venticinque secondi nello stesso posto, e nessuno in vista: la strada disegnata sulle celle non è quella vera. Si gira a caso finché se ne esce
+    if (b || std::hypot(g.p.x - ancora_.x, g.p.y - ancora_.y) > 1.5f) ancora_ = g.p, da_ancora_ = 0;
+    else if (++da_ancora_ > 25 * TIC) vaga_ = 160, da_ancora_ = 12 * TIC;
+    if (b) vaga_ = 0;
+    if (vaga_ > 0) {
+        if (vaga_-- % 40 == 0) rotta_ = caso_.fra(-PI, PI);
+        const float d = giro(rotta_ - g.ang);
+        c = Comandi{}, c.avanti = std::cos(d), c.lato = std::sin(d), c.corri = true, c.salta = vaga_ % 40 == 20;
+        strada_.clear();
+    }
     return c;
 }
 

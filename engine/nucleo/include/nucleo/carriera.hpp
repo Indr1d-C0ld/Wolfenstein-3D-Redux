@@ -1,0 +1,85 @@
+#pragma once
+// Ciò che resta quando la notte finisce: esperienza, livelli e gradi, perizie, raccolta dei reperti, statistiche, albo.
+// Si guadagna facendo, e ogni piano si chiude con una pagella; una notte vinta apre un rigore più duro.
+#include <array>
+#include <cstdint>
+#include <optional>
+#include <string>
+#include <vector>
+
+#include "nucleo/pregi.hpp"
+
+namespace officina {
+
+class Mondo;
+struct Spedizione;
+
+// Le statistiche, nell'ordine in cui si leggono sul fascicolo
+enum class Conto : std::uint8_t {
+    notti, vinte, prima_alba, piani, cadute, secondi, metri,
+    guardie, scelti, ufficiali, mutanti, cani, castellano, primario, fonditore, ricercatori,
+    pistola, mitra, fucile, rotante, lama, scoppi, altrui,
+    sparati, a_segno, testa, silenziose, sorprese, lontani, disarmati, subiti,
+    segreti, casse, tesori, moneta, reperti, doppioni, rotti, studiati, perfette,
+    voto_s, voto_a, voto_b, voto_c, voto_d, disegnate,
+    QUANTI
+};
+const char* nome(Conto c);                                  // come si legge
+const char* chiave(Conto c);                                // come si scrive nel file
+
+struct Pagella {
+    struct Voce { std::string testo; int quante, punti; };
+    bool superato = false, disegnata = false;
+    char voto = 'D';
+    int punteggio = 0;                                      // su cento
+    std::array<int, 4> parti{};                             // scoperta (30), mestiere (35), pelle (20), tempo (15)
+    std::vector<Voce> voci;                                 // prima ciò che si è fatto, poi i premi
+    int grezza = 0, totale = 0, per_cento = 100;            // esperienza prima e dopo i moltiplicatori
+    int prima = 0, dopo = 0;                                // esperienza di carriera
+    std::vector<int> reperti, serie;                        // presi adesso; serie finite adesso
+};
+
+struct Rigore { const char *nome, *testo; };
+const Rigore& rigore(int k);
+
+struct Impresa {                                            // una riga dell'albo
+    std::uint32_t seme = 0;
+    int punti = 0, rigore = 0, piani = 0, minuti = 0, cadute = 0, livello = 1;
+    bool finita = false;
+    bool operator==(const Impresa&) const = default;
+};
+
+struct Carriera {
+    static constexpr int LIVELLI = 40, GRADI = 10, RIGORI = 7, ALBO = 10;
+    int esperienza = 0;
+    Addestramento addestramento;
+    std::array<int, REPERTI> pezzi{};                       // quante volte si è trovato ciascuno
+    std::array<std::int64_t, static_cast<std::size_t>(Conto::QUANTI)> conti{};
+    int rigore_vinto = -1;                                  // il più duro portato a termine
+    std::vector<Impresa> albo;
+
+    static int serve(int livello);                          // esperienza in tutto per arrivarci
+    static int livello(int esperienza);
+    int livello() const { return livello(esperienza); }
+    int grado() const { return (livello() - 1) * GRADI / LIVELLI; }
+    int liberi() const { return livello() - 1 - addestramento.spesi(); }
+    bool impara(int k);                                     // spende un punto
+    void dimentica() { addestramento = {}; }                // si ricomincia da capo, i punti tornano tutti
+    int aperti() const { return rigore_vinto + 2 > RIGORI ? RIGORI : rigore_vinto + 2; }        // quanti rigori si possono scegliere
+    std::uint32_t raccolta() const;
+    bool completa(int serie) const;
+    Vantaggi vantaggi(int rigore = 0) const;                // perizie, serie finite, e ciò che il rigore toglie
+    std::int64_t conto(Conto c) const { return conti[static_cast<std::size_t>(c)]; }
+
+    // Alla fine di un piano. `disegnata`: una mappa fatta a mano, che rende poco
+    Pagella chiudi(const Mondo& m, int tic, int grandezza, int grado, int rigore, bool disegnata);
+    int registra(const Spedizione& s);                      // la notte finisce, bene o male: il posto nell'albo, -1 se non ci sta
+
+    std::string scrivi() const;
+    static std::optional<Carriera> leggi(const std::string& testo);
+    bool operator==(const Carriera&) const = default;
+};
+const char* nome_grado(int grado);
+Vantaggio premio(int serie, int& quanto);                   // che cosa dà una serie finita
+
+}  // namespace officina

@@ -58,12 +58,20 @@ struct Posa {
     bool copricapo = true, fondina = true;                                          // la testa e' coperta; la pistola e' ancora nella fondina
     F volato;                                                                       // dove finisce l'elmo quando salta via
     int ferite = 0; bool pozza = false; float chino = 0.055f;                       // ferite: 1 petto, 2 braccio sinistro, 4 braccio destro, 8 coscia sinistra; quanto si guarda dall'alto
+#ifdef CAPI
+    F ferro2; int attrezzo = 0; bool a_terra = false; float canne = 0;              // la seconda arma; che cosa si ha in mano, vedi capi050.hpp; armi posate a terra; giro delle canne
+#endif
     bool bocca = false, occhi = true;                                               // urla; occhi aperti
 };
 struct Ossa {
     Posa q; F tor, bac, tes; std::array<F, PEZZI> f;
     std::array<V, 2> spalla, gomito, polso, anca, ginocchio, caviglia;
 };
+#ifdef CAPI                                                                         // capi050.cpp cambia taglia da un comandante all'altro
+static float SPALLA = 6.7f, SPALLA_SU = 8.9f, OMERO = 8.1f, RADIO = 7.4f, ANCA = 3.0f;
+#else
+constexpr float SPALLA = 6.7f, SPALLA_SU = 8.9f, OMERO = 8.1f, RADIO = 7.4f, ANCA = 3.0f;
+#endif
 constexpr float CINTURA = 2.7f;                                                     // sopra il centro del bacino
 static F di(V g) { return gira(g.x, g.y, g.z); }
 static Ossa monta(const Posa& q) {
@@ -75,14 +83,14 @@ static Ossa monta(const Posa& q) {
     k.f[ARMA_] = figlio(q.radice, {0, 0, 0}, F{}); k.f[ARMA_] = {q.radice.fuori(q.ferro.o), q.radice.verso(q.ferro.x), q.radice.verso(q.ferro.y), q.radice.verso(q.ferro.z)};
     for (std::size_t i = 0; i < 2; ++i) {
         const float x = i ? 1.0f : -1.0f;
-        k.spalla[i] = k.tor.fuori({x * 6.7f, 8.9f, -0.2f});
+        k.spalla[i] = k.tor.fuori({x * SPALLA, SPALLA_SU, -0.2f});
         const Mano& m = q.mano[i]; F f = {q.radice.fuori(m.f.o), q.radice.verso(m.f.x), q.radice.verso(m.f.y), q.radice.verso(m.f.z)};
         k.polso[i] = m.forma == PUGNO ? f.fuori({0, -0.35f, -1.7f}) : f.o;
-        const V prima = k.polso[i]; k.gomito[i] = gomito(k.spalla[i], k.polso[i], 8.1f, 7.4f, q.radice.verso(m.gomito)); f.o = f.o + (k.polso[i] - prima);
+        const V prima = k.polso[i]; k.gomito[i] = gomito(k.spalla[i], k.polso[i], OMERO, RADIO, q.radice.verso(m.gomito)); f.o = f.o + (k.polso[i] - prima);
         k.f[MANO + i] = f;
         const V fuori = k.tor.x * x;
         k.f[BRACCIO + i] = lungo(k.spalla[i], k.gomito[i], fuori), k.f[AVAMBRACCIO + i] = lungo(k.gomito[i], k.polso[i], fuori);
-        k.anca[i] = k.bac.fuori({x * 3.0f, -0.4f, 0});
+        k.anca[i] = k.bac.fuori({x * ANCA, -0.4f, 0});
         F s = di(q.giro_piede[i]); s = {q.radice.fuori(q.piede[i]), q.radice.verso(s.x), q.radice.verso(s.y), q.radice.verso(s.z)};
         k.caviglia[i] = s.fuori({0, 2.6f, -0.6f});
         const V c = k.caviglia[i]; k.ginocchio[i] = gomito(k.anca[i], k.caviglia[i], 10.9f, 10.3f, q.radice.verso(q.polo[i])); s.o = s.o + (k.caviglia[i] - c);
@@ -323,7 +331,6 @@ constexpr Voce POSE[] = {{"fermo", 15, 16}, {"passo0", 15, 16}, {"passo1", 15, 1
     {"pronto", 7, 16}, {"estrae", 7, 16}, {"mira", 15, 16}, {"fuoco0", 15, 16}, {"fuoco1", 15, 16}, {"mirab", 7, 16}, {"fuocob", 7, 16}, {"ricarica0", 7, 8}, {"ricarica1", 7, 8}, {"lancia0", 7, 16}, {"lancia1", 7, 16},
     {"disarmato", 7, 8}, {"nudo0", 2, 8}, {"nudo1", 2, 8}, {"nudo2", 2, 8}, {"nudo3", 2, 8}, {"nudo4", 2, 8}, {"nudo5", 2, 8}, {"dolore0", 15, 8}, {"dolore1", 15, 8},
     {"cade0", 15, 8}, {"cade1", 15, 8}, {"cade2", 15, 8}, {"cade3", 15, 16}, {"cadeb0", 15, 8}, {"cadeb1", 15, 8}, {"cadeb2", 15, 8}, {"cadeb3", 15, 16}};
-constexpr int QUANTE = static_cast<int>(std::size(POSE));
 static Posa posa(const char* nome, int tipo) {
     Posa q; const std::string n = nome; const bool lungo_ = tipo == 1, mostro = tipo == 3;
     const int k = n.back() >= '0' && n.back() <= '9' ? n.back() - '0' : 0;
@@ -535,11 +542,20 @@ static void dipingi(const Ossa& k, int tipo, Pezzo z, V p, V n, Mat& m, float& v
     if (z == BRACCIO || z == BRACCIO_) { const V l = k.f[z].dentro(p); if (std::abs(l.y - 0.4f) < 0.13f && l.z > 0) v *= 0.62f; }
     if (z == AVAMBRACCIO || z == AVAMBRACCIO_) { const V l = k.f[z].dentro(p); if (std::abs(l.y - 5.45f) < 0.15f) v *= 0.55f; }
 }
+#ifdef CAPI
+#include "capi050.hpp"
+#else
+#define CORPO uomo
+#define POSA posa
+#define DIPINGI dipingi
+#define ELENCO POSE
+static V bocca_di(const Ossa& k, int tipo, V o) { return tipo == 3 ? k.tor.dentro(o) - V{0, 5.6f, 11.6f} : k.f[ARMA_].dentro(o) - V{0, 0.9f, k.q.arma == 1 ? 5.6f : 15.8f}; }
+#endif
 static bool stoffa(int m) { return m == PANNO || m == CALZONI || m == COPRICAPO || m == FASCIA; }
 static void striscia(const Ossa& k, int tipo, int vista, int by, std::vector<std::uint8_t>& out, std::vector<float>& fondo, std::vector<float>& lume, std::vector<std::uint8_t>& chi_e) {
     const float an = PI / 8 * static_cast<float>(vista), ca = std::cos(an), sa = std::sin(an), cp = std::cos(k.q.chino), sp = std::sin(k.q.chino);
     auto gira_ = [&](V w) { return V{w.x * ca + w.z * sa, w.y, -w.x * sa + w.z * ca}; };
-    auto campo = [&](V w) { return uomo(k, tipo, gira_(w)); };
+    auto campo = [&](V w) { return CORPO(k, tipo, gira_(w)); };
     const V avanti{0, -sp, -cp}, su{0, cp, -sp}, luce = norm({-0.55f, 0.78f, 0.55f}), contro = norm({0.9f, 0.2f, -0.35f});
     auto raggio = [&](float x, float y, float& t, float vicino, T& c, float da) {
         const V o = V{x, 0, 0} + su * y - avanti * 60.0f; t = da;
@@ -566,7 +582,7 @@ static void striscia(const Ossa& k, int tipo, int vista, int by, std::vector<std
                 if (p.y < -0.3f) { peso[0] += 1; continue; }
                 Mat m = chi[g].m; const Pezzo z = chi[g].z; const V o = gira_(p); float v = 0;
                 if (m == VAMPA) {
-                    const V q = tipo == 3 ? k.tor.dentro(o) - V{0, 5.6f, 11.6f} : k.f[ARMA_].dentro(o) - V{0, 0.9f, k.q.arma == 1 ? 5.6f : 15.8f};
+                    const V q = bocca_di(k, tipo, o);
                     v = cl(1.10f - len(q) / (k.q.vampa == 1 ? 6.6f : 5.2f), 0, 1); peso[m] += 1, tono[m] += v; if (!g) primo = m; continue;
                 }
                 V n;
@@ -599,7 +615,7 @@ static void striscia(const Ossa& k, int tipo, int vista, int by, std::vector<std
                 v *= 1.0f - cl(buio, 0, 0.72f); luce_ = v, normale = n, da = g;
                 }
                 if (m == SUOLA) m = STIVALE;
-                const Mat prima = m; const float base = v; dipingi(k, tipo, z, o, gira_(n), m, v);
+                const Mat prima = m; const float base = v; DIPINGI(k, tipo, z, o, gira_(n), m, v);
                 if (stoffa(m) && (m == prima || tipo == 3)) somma += base, volte += 1;
                 peso[m] += 1, tono[m] += cl(v, 0, 1); if (!g) primo = m;
             }
@@ -612,14 +628,14 @@ static void striscia(const Ossa& k, int tipo, int vista, int by, std::vector<std
     }
 }
 int main(int n, char** v) {
-    if (n > 1 && !std::strcmp(v[1], "elenco")) { for (const Voce& e : POSE) std::printf("%s %d %d\n", e.nome, e.tipi, e.viste); return 0; }
+    if (n > 1 && !std::strcmp(v[1], "elenco")) { for (const Voce& e : ELENCO) std::printf("%s %d %d\n", e.nome, e.tipi, e.viste); return 0; }
     if (n < 4) return 2;
     const int tipo = std::atoi(v[3]);
-    std::vector<int> quali; for (int i = 4; i < n; ++i) for (int j = 0; j < QUANTE; ++j) if (!std::strcmp(v[i], POSE[j].nome)) quali.push_back(j);
+    std::vector<int> quali; for (int i = 4; i < n; ++i) for (int j = 0; j < static_cast<int>(std::size(ELENCO)); ++j) if (!std::strcmp(v[i], ELENCO[j].nome)) quali.push_back(j);
     const char* viste = std::getenv("VISTE");                                       // VISTE=0,2,4: solo quelle
     std::vector<int> giro; if (viste) for (const char* c = viste; *c;) { giro.push_back(std::atoi(c)); while (*c && *c != ',') ++c; if (*c) ++c; } else for (int i = 0; i < 16; ++i) giro.push_back(i);
     std::vector<std::array<int, 2>> l; std::vector<Ossa> ossa;
-    for (int j = 0; j < QUANTE; ++j) if ((POSE[j].tipi >> tipo & 1) && (quali.empty() ? n < 5 : std::find(quali.begin(), quali.end(), j) != quali.end())) for (int i : giro) if (viste || i % (16 / POSE[j].viste) == 0) l.push_back({j, i}), ossa.push_back(monta(posa(POSE[j].nome, tipo)));
+    for (int j = 0; j < static_cast<int>(std::size(ELENCO)); ++j) if ((ELENCO[j].tipi >> tipo & 1) && (quali.empty() ? n < 5 : std::find(quali.begin(), quali.end(), j) != quali.end())) for (int i : giro) if (viste || i % (16 / ELENCO[j].viste) == 0) l.push_back({j, i}), ossa.push_back(monta(POSA(ELENCO[j].nome, tipo)));
     constexpr std::size_t N = static_cast<std::size_t>(L * A), RIGHE = A / 8;
     std::vector<std::vector<std::uint8_t>> out(l.size(), std::vector<std::uint8_t>(N * 2));
     std::vector<std::vector<float>> fondo(l.size(), std::vector<float>(N, 1e6f)), lume(l.size(), std::vector<float>(N, 0.0f));

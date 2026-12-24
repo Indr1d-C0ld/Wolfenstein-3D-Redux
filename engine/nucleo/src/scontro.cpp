@@ -26,7 +26,7 @@ void Mondo::cerca_preda() {
     float meglio = 1.25f;
     for (std::size_t i = 0; i < guardie.size(); ++i) {
         const Guardia& a = guardie[i];
-        if (!a.viva() || a.allertata || a.sospetto >= 60 || a.tipo == Tipo::cane) continue;
+        if (!a.viva() || a.allertata || a.sospetto >= 60 || a.tipo == Tipo::cane || capo(a.tipo)) continue;
         const float d = lontano(a.p, g.p);
         if (d >= meglio || std::abs(a.p.z - g.p.z) > 0.4f) continue;
         if (std::abs(giro(std::atan2(a.p.y - g.p.y, a.p.x - g.p.x) - g.ang)) > 0.75f) continue;            // davanti a chi gioca
@@ -37,7 +37,9 @@ void Mondo::cerca_preda() {
 
 bool Mondo::a_mani(const Comandi& c) {
     if (g.lama > 0) {
-        if (--g.lama == AFFONDO) affonda();
+        // una mano svelta guadagna un tic ogni tanto
+        const int v = g.doti[Vantaggio::lama];
+        for (int passi = 1 + ((LAMA - g.lama + 1) * v / 100 > (LAMA - g.lama) * v / 100); passi > 0 && g.lama > 0; --passi) if (--g.lama == AFFONDO) affonda();
         return true;
     }
     if (g.lancio > 0) {
@@ -46,7 +48,10 @@ bool Mondo::a_mani(const Comandi& c) {
             const float cs = std::cos(g.ang), sn = std::sin(g.ang), v = 7.4f / TIC;
             const Punto o{g.p.x + cs * 0.22f, g.p.y + sn * 0.22f, g.p.z + g.occhi - 0.04f};
             lancia(o, {cs * v * std::cos(g.alzo) + g.vx * 0.6f, sn * v * std::cos(g.alzo) + g.vy * 0.6f, v * std::sin(g.alzo) + 1.9f / TIC}, false);
-            --g.granate;
+            if (Bomba& b = bombe.back(); true) b.danno = g.doti.piu(Vantaggio::scoppio, b.danno), b.raggio *= 1.0f + 0.005f * static_cast<float>(g.doti[Vantaggio::scoppio]);
+            if (++lanciate_; g.doti[Vantaggio::parsimonia] && lanciate_ % 3 == 0) notizia = "Parsimonia: la granata resta in tasca.";
+            else --g.granate;
+            ora.granate = std::min(1.0f, ora.granate + 0.35f);
         }
         return true;
     }
@@ -81,14 +86,26 @@ void Mondo::affonda() {
     rumore(g.p, 2.0f);
     if (chi < 0) {                                          // contro un muro la lama suona
         const float n = std::sqrt(1.0f + g.alzo * g.alzo);
-        if (const Colpito k = m_.raggio(g.occhio(), {std::cos(g.ang) / n, std::sin(g.ang) / n, g.alzo / n}, 0.9f); k.preso) suona(Suono::colpo_metallo, k.p, 0.4f), rumore(k.p, 5.0f);
+        if (const Colpito k = m_.raggio(g.occhio(), {std::cos(g.ang) / n, std::sin(g.ang) / n, g.alzo / n}, 0.9f); k.preso) {
+            const Punto d{std::cos(g.ang) / n, std::sin(g.ang) / n, g.alzo / n};
+            for (std::size_t i = 0; i < cose.size(); ++i)   // ma prima trova ciò che sta in mezzo
+                if (float t = 0; incontra(cose[i], g.occhio(), d, k.t, t)) return urta(i, {g.p.x + d.x * t, g.p.y + d.y * t, g.occhio().z + d.z * t}, d, 34), rumore(k.p, 5.0f);
+            const Punto q{k.p.x - d.x * 0.03f, k.p.y - d.y * 0.03f, k.p.z};
+            schegge(q, {-d.x, -d.y, 0.3f}, Materia::ferro, 0.4f);
+            if (k.faccia < 4) segni.push_back({k.cx, k.cy, k.faccia, m_.lungo(k), k.p.z, Segno::graffio, vista_.intero(), Materia::ferro, -0.7f, 1});
+            suona(Suono::colpo_metallo, k.p, 0.4f), rumore(k.p, 5.0f);
+        } else {
+            const Punto d{std::cos(g.ang) / n, std::sin(g.ang) / n, g.alzo / n};
+            for (std::size_t i = 0; i < cose.size(); ++i)
+                if (float t = 0; incontra(cose[i], g.occhio(), d, 0.9f, t)) return urta(i, {g.p.x + d.x * t, g.p.y + d.y * t, g.occhio().z + d.z * t}, d, 34), rumore(g.p, 5.0f);
+        }
         return;
     }
     Guardia& a = guardie[static_cast<std::size_t>(chi)];
     const Punto q{a.p.x, a.p.y, a.p.z + (a.tipo == Tipo::cane ? 0.3f : 0.62f)};
     suona(Suono::lama, q);
     grana(q, Grana::sangue, muto ? 14 : 8, 0.016f, {std::cos(g.ang), std::sin(g.ang), 0.3f});
-    g.da_centro = 0, g.parte = Parte::corpo;
+    g.da_centro = 0, g.parte = Parte::corpo, causa_ = Causa::lama;
     if (muto) ++g.silenziose, colpisci(a, 999, g.p, Parte::corpo, 1, true);
     else colpisci(a, 34 + caso_.fino(14), g.p, Parte::corpo);
 }
@@ -138,7 +155,7 @@ void Mondo::scorge(Guardia& a, std::size_t i) {
         if (b.viva() || b.trovato || k == i || b.tempo < 30) continue;
         const float d = lontano(a.p, b.p);
         if (d > 2.2f + 8.0f * b.luce || std::abs(giro(std::atan2(b.p.y - a.p.y, b.p.x - a.p.x) - a.ang)) > 1.15f || !m_.vede(occhi, {b.p.x, b.p.y, b.p.z + 0.15f})) continue;
-        b.trovato = true;
+        b.trovato = true, ora.silenzioso = std::min(1.0f, ora.silenzioso + 0.35f);
         suona(Suono::grido, a.p);
         for (Guardia& q : guardie) {                        // accorrono lui e la sua squadra
             if (!q.viva() || q.allertata || (&q != &a && (q.squadra != a.squadra || a.squadra < 0))) continue;
@@ -166,7 +183,7 @@ void Mondo::premi_vicino(const Punto& o, const Punto& d, float fine, float quant
 }
 
 void Mondo::disarma(Guardia& a) {
-    a.braccio = 2, a.colpi = 0, ++g.disarmati;
+    a.braccio = 2, a.colpi = 0, ++g.disarmati, merita(Merito::disarmato, 8);
     if (!a.arma.c_e()) return;
     Cosa c = crea("arredo", a.p, fortuna_.fra(0, 2 * PI));
     c.tipo = Cosa::arma, c.pezzo = a.arma, c.nome = immagine(a.arma.modello), c.raggio = 0;
@@ -188,8 +205,10 @@ void Mondo::muovi_bombe() {
         ++b.da;
         if (--b.miccia <= 0) {
             const Punto p{b.p.x, b.p.y, b.p.z + 0.12f};
+            const Bomba era = b;
             bombe.erase(bombe.begin() + static_cast<std::ptrdiff_t>(i--));
-            scoppia(p, 125, 3.0f, 70);
+            if (era.fiala) versa(p);
+            else scoppia(p, era.danno, era.raggio, era.suo, era.nemica);
             continue;
         }
         if (b.ferma) continue;
@@ -204,6 +223,7 @@ void Mondo::muovi_bombe() {
             return k.tondo && std::hypot(x - static_cast<float>(cx) - 0.5f, y - static_cast<float>(cy) - 0.5f) < COLONNA;
         };
         auto batte = [&](float quanto) { if (quanto > 0.7f) suona(Suono::rimbalzo, b.p, std::min(1.0f, quanto / 5.0f)), rumore(b.p, 7.0f); };
+        if (b.fiala && (pieno(b.p.x + b.v.x, b.p.y + b.v.y, b.p.z + b.v.z) || (b.da > 8 && std::hypot(b.p.x - g.p.x, b.p.y - g.p.y) < 0.35f && b.p.z > g.p.z && b.p.z < g.p.z + 0.9f))) { b.miccia = 1; continue; }        // vetro: si rompe al primo urto
         if (pieno(b.p.x + b.v.x, b.p.y, b.p.z)) b.v.x *= -0.42f, batte(forte);
         if (pieno(b.p.x, b.p.y + b.v.y, b.p.z)) b.v.y *= -0.42f, batte(forte);
         if (!pieno(b.p.x + b.v.x, b.p.y + b.v.y, b.p.z)) b.p.x += b.v.x, b.p.y += b.v.y;
@@ -262,11 +282,11 @@ bool Mondo::tira_granata(Guardia& a) {
 void Mondo::forma_squadre(std::vector<Guardia>& v) {
     for (const bool capi : {true, false})
         for (Guardia& a : v) {
-            if (a.squadra >= 0 || (a.tipo == Tipo::ufficiale) != capi) continue;
+            if (a.squadra >= 0 || a.dorme || officina::capo(a.tipo) || (a.tipo == Tipo::ufficiale) != capi) continue;      // chi comanda un distretto e chi dorme stanno per conto loro
             const auto d = distanze(nodo(a.p), Passo::guardie, 12);
             std::vector<std::pair<int, Guardia*>> vicini;
             for (Guardia& b : v)
-                if (&b != &a && b.squadra < 0 && b.tipo != Tipo::ufficiale)
+                if (&b != &a && b.squadra < 0 && !b.dorme && !officina::capo(b.tipo) && b.tipo != Tipo::ufficiale)
                     if (const int q = d[static_cast<std::size_t>(nodo(b.p))]; q >= 0) vicini.emplace_back(q, &b);
             std::stable_sort(vicini.begin(), vicini.end(), [](const auto& x, const auto& y) { return x.first < y.first; });
             a.squadra = squadre_++;
@@ -277,7 +297,7 @@ void Mondo::forma_squadre(std::vector<Guardia>& v) {
 // Finché l'ufficiale è in piedi: uno tiene sotto tiro, uno gira attorno, e se la cosa va per le lunghe arrivano altri
 void Mondo::comanda(Guardia& capo) {
     if (capo.fase == Fase::dolore || capo.smarrito > 0) return;
-    if (capo.da_ordine < 5 * TIC) return;
+    if (capo.da_ordine < static_cast<int>((7.5f - 3.5f * capo.animo.acume) * TIC)) return;
     std::vector<Guardia*> uomini;
     for (Guardia& b : guardie)
         if (&b != &capo && b.viva() && b.allertata && b.squadra == capo.squadra && b.tipo != Tipo::mutante && b.tipo != Tipo::cane && b.braccio < 2) uomini.push_back(&b);
@@ -293,7 +313,7 @@ void Mondo::comanda(Guardia& capo) {
         if (quale >= 0) {
             suona(Suono::fischietto, capo.p), notizia = "L'ufficiale chiama rinforzi.";
             for (Guardia& b : guardie)
-                if (b.viva() && !b.allertata && b.squadra == quale) b.ultimo = capo.ultimo, b.allertata = true, b.sospetto = 100, b.da_vista = 0, fase(b, Fase::sposta), vai(b, nodo(capo.ultimo));
+                if (b.viva() && !b.allertata && b.squadra == quale) b.ultimo = capo.ultimo, b.allertata = true, b.sospetto = 100, b.da_vista = 0, fase(b, Fase::sposta), vai(b, nodo(fuori(capo.ultimo)));
         }
     }
     if (uomini.empty()) return;
@@ -314,7 +334,7 @@ void Mondo::scomponi(int squadra) {
         if (!b.viva() || b.squadra != squadra) continue;
         b.compito = Compito::libero, b.fianco = b.cieco = false;
         if (!b.allertata || b.tipo == Tipo::mutante || b.tipo == Tipo::cane) continue;
-        b.smarrito = 6 * TIC, b.pressione = std::min(100.0f, b.pressione + 45.0f), ++quanti;
+        b.smarrito = static_cast<int>((3.0f + 6.0f * b.animo.disciplina) * TIC), b.morale = std::max(0.0f, b.morale - 24.0f * b.animo.disciplina), b.pressione = std::min(100.0f, b.pressione + 45.0f), ++quanti;
     }
     if (quanti) notizia = "La squadra è senza comando.";
 }
@@ -365,20 +385,21 @@ void Mondo::cane(Guardia& a, bool vede, float d) {
             if (a.allertata) { fase(a, Fase::sposta); break; }
             if (a.ronda.empty()) { a.ang = giro(a.ang + 0.004f * std::sin(static_cast<float>(a.tempo) * 0.009f)); break; }
             if (!a.cammino.empty()) { avanza(a, PASSO); if (a.cammino.empty()) a.tempo = 0; }
-            else if (a.tempo > 70) a.tappa = (a.tappa + 1) % a.ronda.size(), vai(a, nodo(a.ronda[a.tappa])), a.tempo = 0;
+            else if (a.tempo > 70) a.tappa = (a.tappa + 1) % a.ronda.size(), vai(a, nodo(fuori(a.ronda[a.tappa]))), a.tempo = 0;
             break;
         case Fase::sospetto:
             volta(std::atan2(a.ultimo.y - a.p.y, a.ultimo.x - a.p.x), 0.10f);
-            if (a.tempo >= a.attesa) vai(a, nodo(a.ultimo)), fase(a, a.allertata ? Fase::sposta : Fase::indaga);
+            if (a.tempo >= a.attesa) vai(a, nodo(fuori(a.ultimo))), fase(a, a.allertata ? Fase::sposta : Fase::indaga);
             break;
         case Fase::indaga:
             if (!a.cammino.empty()) { avanza(a, PASSO * 1.2f); a.attesa = a.tempo; }
             else if (a.tempo - a.attesa > 120) a.sospetto = 0, fase(a, Fase::ronda);
             break;
         case Fase::sposta:
+            if (a.fuga > 0 && !a.cammino.empty()) { avanza(a, CORSA); break; }      // si è staccato e gira al largo
             if (vede && d < 1.35f && std::abs(a.p.z - g.p.z) < 0.4f) { a.cammino.clear(), fase(a, Fase::mira, 11), suona(Suono::ringhio, a.p, 0.7f); break; }
             if (a.cammino.empty() || a.tempo % 14 == 0) {
-                if (vede || a.da_vista < 5 * TIC || a.cammino.empty()) vai(a, nodo(vede || a.da_vista < 3 * TIC ? g.p : a.ultimo));
+                if (vede || a.da_vista < 5 * TIC || a.cammino.empty()) vai(a, nodo(fuori(vede || a.da_vista < 3 * TIC ? g.p : a.ultimo)));
                 if (a.cammino.empty()) {                    // una porta di mezzo, o un gradino troppo alto: abbaia e aspetta
                     if (a.da_vista > 10 * TIC) { a.allertata = false, a.sospetto = 40, fase(a, Fase::indaga); break; }
                     volta(verso, 0.2f), fase(a, Fase::sospetto, 45);
@@ -402,7 +423,10 @@ void Mondo::cane(Guardia& a, bool vede, float d) {
                 ferisci(tratti(a.tipo).danno + caso_.fino(7), a.p), suona(Suono::morso, a.p);
                 g.vx *= 0.25f, g.vy *= 0.25f, g.ang = giro(g.ang + (caso_.fino(2) ? 0.07f : -0.07f)), g.rinculo = std::min(1.0f, g.rinculo + 0.35f);      // strattona: la mira salta
             }
-            if (a.tempo >= 20) fase(a, Fase::sospetto, 26 + caso_.fino(18));
+            if (a.tempo >= 20) {
+                if (a.tempra == Tempra::cacciatore && caso_.fino(100) < 70 && scegli_posizione(a, false)) a.fuga = 60, fase(a, Fase::sposta);
+                else fase(a, Fase::sospetto, 26 + caso_.fino(18));
+            }
             break;
         }
         case Fase::dolore:

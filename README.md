@@ -37,23 +37,71 @@ Ogni pianta occupa **64 × 64 celle**. Il generatore separa geometria, incontri 
 
 ![La Fonderia nel nuovo motore, 960 × 540 a 256 colori](docs/images/043-fonderia.png)
 
-Officina sta passando da ECWolf a un motore proprio in **C++20 e SDL3**, a **960 × 540** e **256 colori**. Dal titolo si sceglie un livello generato da un seme oppure una delle due mappe scritte a mano. La 041 resta giocabile com’è, come termine di paragone.
+Officina sta passando da ECWolf a un motore proprio in **C++20 e SDL3**, a **960 × 540** e **256 colori**. Dal titolo si comincia una **notte di nove piani**, si gioca un livello solo o si apre l’**editor di mappe**. La 041 resta giocabile com’è, come termine di paragone.
 
 - **Architettura.** Pavimenti e soffitti ad altezze diverse, passerelle con grate trasparenti, volte a botte, colonne tonde, cortile sotto la pioggia, pozzanghere che riflettono.
 - **Luce.** Lampade colorate con rimbalzi e ombre, calcolate all’avvio. Il quadro elettrico spegne la stanza: chi resta al buio si vede meno.
 - **Quattro armi.** P38, MP40, K98 e una rotante, modellate per il gioco e puntate in avanti, con ricariche da 18 a 24 quadri: esce il caricatore vuoto, entra quello pieno, si tira la manetta.
 - **Bottino.** Cinque livelli di rarità, pezzi da montare, sei tasche e una bottega fra un livello e l’altro.
-- **Combattimento.** Colpi alla testa, al braccio e alla gamba, ricarica attiva, granate, coltello, corpi da nascondere.
-- **Nemici.** Ronda, sospetto, ricerca, riparo e tiro. L’ufficiale divide i compiti fra i suoi, il cane segue l’odore. Ogni gesto è disegnato da tutti i lati: si vede a chi stanno sparando.
+- **Combattimento.** Colpi alla testa, al braccio e alla gamba, ricarica attiva, granate, coltello, corpi da nascondere. Ogni materiale risponde ai colpi a modo suo.
+- **Nemici.** Ognuno ha un nome e un carattere. L’ufficiale divide i compiti fra i suoi, il cane segue l’odore, e il presidio impara come giochi. Ogni gesto è disegnato da tutti i lati: si vede a chi stanno sparando.
+- **Carriera.** Quaranta livelli, venticinque perizie, trenta reperti da collezione, statistiche e albo delle notti migliori.
+- **Musica.** Sette brani suonati da un sintetizzatore FM scritto per il gioco, più tesi quando scatta l’allarme.
 
 ~~~sh
 bash engine/costruisci.sh          # CMake, Ninja, un compilatore C++20 e SDL3 3.2 o successiva
 engine/build/officina data
-engine/build/prove                 # regole, generatore, partite simulate, controllo dei 256 colori
+engine/build/prove                 # 79 prove: regole, generatore, partite simulate, editor, 256 colori
 engine/build/officina-banco data tempi 8
 ~~~
 
 Comandi: WASD e mouse, clic per sparare, `1` `2` `3` o rotella per cambiare arma, `R` ricarica, `E` usa e prende, `V` o tasto destro coltello, `G` o tasto centrale granata, `X` trascina un corpo, `H` cura, `I` inventario, `Spazio` salta, `Ctrl` si abbassa, `Maiusc` cammina, `TAB` pianta, `F2` cambia aspetto, `F3` misure, `F11` schermo intero, `F12` istantanea.
+
+### Una notte nel complesso
+
+![La mappa della notte: tre distretti, strade a bivi e un comandante in fondo a ciascuno](docs/images/050-notte.png)
+
+Si entra alle 22 e alle 6 fa giorno. In mezzo ci sono nove piani in tre distretti, collegati da bivi. Di ogni piano vedi prima il carattere, la misura, la forza del presidio e quello che ci puoi trovare.
+
+- **Sei caratteri di piano.** Guarnigione, arsenale, corsia, caveau, buio e comando cambiano nemici, bottino e luce.
+- **L’orologio.** Un piano piccolo costa mezz’ora, uno grande più di un’ora. Riposare rende salute e costa 45 minuti. Dopo l’alba il presidio sale di grado.
+- **Cadere non chiude la notte.** Torni alla sosta, perdi mezz’ora e scegli se ritentare, comprare o cambiare strada. Il comandante conserva una parte delle ferite.
+- **L’ufficiale che ti ha visto.** Se resta vivo ti ritrova al piano dopo, promosso e con lo stesso carattere.
+- **Si riprende quando si vuole.** La notte si salva da sola a ogni sosta.
+
+In fondo a ogni distretto il montacarichi parte solo quando chi comanda è a terra. Ognuno ha un gesto che avvisa e un momento in cui resta scoperto.
+
+| Colonnello Varn, il Castellano | Dottor Raske, il Primario | Mastro Grell, il Fonditore |
+|---|---|---|
+| ![Il Castellano con le due rotanti](docs/images/050-castellano.png) | ![Il Primario fra i vapori delle sue fiale](docs/images/050-primario.png) | ![Il Fonditore fra gli sfiati della fonderia](docs/images/050-fonditore.png) |
+| Spazza la sala con due rotanti, poi deve lasciarle raffreddare. La corazza regge finché non si apre. | Tiene le distanze, lancia fiale di vapore velenoso e sveglia i suoi soggetti. | Tira granate a parabola. Da vicino batte il martello, che si evita con un salto. |
+
+### Chi hai davanti
+
+Ogni nemico nasce dal seme con una **tempra** e sette doti: coraggio, furia, prudenza, disciplina, acume, occhio e mano. La classe fissa i limiti. Una guardia può essere coraggiosa, ma non quanto una SS; un mutante non conosce la prudenza.
+
+| Tempra | Che cosa fa |
+|---|---|
+| Spavaldo | ti viene addosso, soprattutto se ricarichi |
+| Cauto | spara dall’angolo e tiene la distanza |
+| Ligio | esegue gli ordini; senza ufficiale si perde |
+| Nervoso | sente tutto, spara male, può scappare |
+| Cacciatore | capisce dove vai, ti gira attorno e non chiama |
+| Vendicativo | se cade un compagno non ragiona più |
+| Freddo | aspetta al varco con l’arma puntata |
+| Svogliato | guarda poco e smette presto di cercare |
+
+- **Si capiscono guardandoli.** Tieni qualcuno nel mirino per un momento e ne leggi nome e tempra. Riconoscerla rende esperienza.
+- **Il presidio impara.** Chi si apposta sempre dietro lo stesso angolo viene aggirato e riceve granate. Chi corre addosso trova qualcuno ad aspettarlo. La fama passa da un piano all’altro e si legge sulla mappa, alla voce «Di te si dice».
+
+### Che cosa lascia un colpo
+
+![Lo stesso colpo su ferro, legno, saracinesca, mattone, vaso, lampada, botte e pentole](docs/images/050-effetti.png)
+
+- **Sedici materie.** Pietra, mattone, legno, ferro, vetro, stoffa, coccio, acqua, vino e altre hanno ciascuna sbuffo, schegge, segno e suono propri.
+- **Gli arredi si rompono.** Il vaso va in cocci, la botte perde vino, il tubo sfiata vapore. Una lampada rotta si spegne davvero: la stanza resta al buio e chi è di guardia ti vede meno.
+- **I corpi rispondono.** Il sangue arriva sul muro dietro, il colpo spinge, uno scoppio sposta anche i caduti.
+- **Ogni arma ha la sua vampa**, che illumina la stanza con forza diversa. Le granate lasciano bruciature e fumo.
 
 ### Livelli da un seme
 
@@ -64,6 +112,7 @@ Lo stesso seme dà sempre lo stesso livello. Si sceglie la grandezza (piccolo, m
 - **Missione.** Da due a quattro serrature per livello: chiave d’oro, chiave d’argento, saracinesca con leva, magnete con quadro elettrico. Nessuna si può aggirare. Anelli, scorciatoie e passaggi segreti evitano il percorso obbligato.
 - **Sale con un mestiere.** Sedici tipi, dal refettorio alla cripta, con volte, colonne, fosse, ballatoi e cortili. Gli arredi formano gruppi: la tavola sotto il lampadario, la branda nella cella.
 - **Mai deserti.** Un collaudo indipendente rilegge ogni livello e scarta quelli con sale spoglie, tratti vuoti, vicoli ciechi senza premio, sale al buio o poche munizioni.
+- **Dosi.** Nemici, scelti, cani, colpi, cure, tesori, casse, luci e serrature si regolano prima di generare, da zero al triplo.
 - **Pianta e riepilogo.** `TAB` mostra ciò che hai visto, con le porte colorate per serratura. All’uscita leggi le percentuali di nemici, segreti e tesori.
 
 ![Pianta del seme 77, quartiere Bunker](docs/images/046-pianta.png)
@@ -77,11 +126,13 @@ Lo stesso seme dà sempre lo stesso livello. Si sceglie la grandezza (piccolo, m
 Il giocatore simulato serve a trovare i blocchi. Ritmo e difficoltà richiedono ancora partite manuali.
 
 ~~~sh
+engine/build/officina --aiuto
 engine/build/officina data --genera 77 --grandezza 2 --quartiere bunker
 engine/build/officina-genera scrivi 77 livello.map 2        # seme, file, grandezza da 1 a 3
 engine/build/officina-genera lotto 1 100 2                  # collauda cento semi
 engine/build/officina-genera gioca 1 20 2                   # fa giocare venti livelli
 engine/build/officina-genera gioca 1 20 2 -1 1              # gli stessi in silenzio; 2 per l’assalto
+engine/build/officina-genera notte 1 4                       # fa giocare quattro notti intere
 python3 strumenti/pianta046.py livello.map pianta.png 14    # disegna la pianta, serve Pillow
 ~~~
 
@@ -111,6 +162,38 @@ Porti una pistola, due armi lunghe e sei tasche. Trovare qualcosa vuol dire sceg
 | **La chiave si vede addosso** | **La bottega** |
 | ![Una guardia con la chiave d’oro alla cintura](docs/images/047-chiave.png) | ![Bottega fra un livello e l’altro](docs/images/047-bottega.png) |
 
+### Carriera, abiti e reperti
+
+![La pagella alla fine di un piano](docs/images/051-pagella.png)
+
+Ogni piano si chiude con un voto da D a S, che pesa scoperta, mestiere, pelle e tempo. Il voto moltiplica l’esperienza.
+
+- **Quaranta livelli e dieci gradi.** Ogni livello dà un punto da spendere in **25 perizie** divise fra Tiratore, Ombra, Tempra, Artificiere e Rigattiere. L’ultima voce di ogni ramo cambia una regola: per esempio, da abbassati non si fa più alcun rumore. I punti si possono riprendere e ridistribuire.
+- **Abiti.** Giubba, stivali, cintura e portafortuna: sedici capi e otto pezzi unici, con pregi che crescono con la rarità. Durano una notte.
+- **Trenta reperti in sei serie.** Restano nella raccolta per sempre. Una serie completa dà un vantaggio stabile.
+- **Sette rigori.** Vincere una notte apre il successivo: presidio più forte, cure che rendono meno, cadute che costano un’ora.
+- **Fascicolo.** Grado, perizie, raccolta, 46 statistiche e l’albo delle dieci notti migliori si consultano dal titolo e fra un piano e l’altro.
+
+| Perizie | Raccolta |
+|---|---|
+| ![Le venticinque perizie in cinque rami](docs/images/051-perizie.png) | ![I trenta reperti in sei serie](docs/images/051-raccolta.png) |
+
+### L’editor di mappe
+
+![L’editor con il pannello che genera una mappa da un seme e dalle dosi](docs/images/051-editor.png)
+
+Si apre dal titolo e lavora sulle stesse mappe del generatore. Si può partire da una sala vuota oppure far nascere un livello da un seme e cambiarlo.
+
+- **Undici strumenti.** Scegli, sala, muro, passaggi, comandi, superfici, quote, oggetti, nemici, luci e partenza. Ogni gesto si annulla e si ripete.
+- **Copia e ruota.** Un’area si copia, si gira di un quarto, si specchia e si incolla con tutto ciò che contiene.
+- **Riempi.** Disegna i muri e lascia al generatore arredi, luci, nemici e bottino, in una sala sola o in tutta la mappa.
+- **Controllo.** Dice se la mappa si può finire, che cosa manca e dove.
+- **Prova.** `F5` la gioca subito, `Maiusc F5` parte dal punto sotto il mouse, `F6` è un giro senza nemici. Alla fine si torna all’editor.
+
+![Lo strumento delle quote, con ripiani, scale, colonne, volte e passerelle](docs/images/051-editor-quote.png)
+
+Le mappe sono file di testo in `~/.local/share/Officina/stanza042/mappe/`. Compaiono nel menu «Un livello solo», dove danno un quarto dell’esperienza e nessun reperto.
+
 ### Il combattimento
 
 ![Un pastore tedesco salta addosso mentre una guardia prende la mira](docs/images/048-cane.png)
@@ -137,15 +220,17 @@ L’arma che porti decide come si gioca. Con la P38 silenziata si passa al buio,
 |---|---|---|
 | ![Coltello alle spalle di una guardia](docs/images/048-coltello.png) | ![Granata a manico lanciata contro due nemici](docs/images/048-granata.png) | ![Barra della ricarica attiva e avviso di granata vicina](docs/images/048-ricarica.png) |
 
-Il giocatore simulato affronta gli stessi livelli in due modi. Medie delle partite vinte, 80 livelli medi per stile:
+Centosessanta notti giocate per intero dal giocatore simulato, 1.440 piani: tutte finite, 151 prima dell’alba, 99 senza cadute.
+
+Lo stesso giocatore affronta gli stessi livelli in due modi. Medie delle partite vinte, 80 livelli medi per stile:
 
 | | In silenzio, P38 | All’assalto, rotante |
 |---|---:|---:|
-| Vinte | 70 su 80 | 61 su 80 |
-| Allarmi | 7,8 | 14,9 |
-| Eliminazioni silenziose | 1,8 | 0 |
-| Colpi sparati | 67 | 180 |
-| Nemici disarmati | 1,4 | 5,9 |
+| Vinte | 77 su 80 | 59 su 80 |
+| Allarmi | 7,3 | 14,3 |
+| Eliminazioni silenziose | 2,3 | 0 |
+| Colpi sparati | 72 | 168 |
+| Nemici disarmati | 1,5 | 5,1 |
 
 ### Mappe scritte a mano e risorse
 
@@ -163,7 +248,9 @@ Il giocatore simulato affronta gli stessi livelli in due modi. Medie delle parti
 |---|---|
 | ![Guardia, SS, ufficiale e mutante che sparano, visti da otto angoli](docs/images/049-angoli.png) | ![Passo, corsa, mira, tiro con una mano, ricarica, lancio, zoppia, dolore e caduta](docs/images/049-gesti.png) |
 
-`python3 strumenti/serie042.py soldati` li rende di nuovo: circa 23 minuti di processore, divisi fra i core. `python3 strumenti/soldati049.py foglio prova.png guardia mira fuoco0` disegna solo le pose indicate.
+**Comandanti, effetti, reperti e panorama notturno** sono originali anche loro: `capi050.py`, `effetti050.py`, `reperti051.py` e `notte050.py`, in `strumenti/`, riscrivono ciascuno il proprio pacchetto in `data/serie/`.
+
+`python3 strumenti/serie042.py soldati` rende di nuovo i soldati: circa 23 minuti di processore, divisi fra i core. `python3 strumenti/soldati049.py foglio prova.png guardia mira fuoco0` disegna solo le pose indicate.
 
 **I nemici del 1992.** Chi possiede Wolfenstein 3D può ottenere la guardia originale ridisegnata a definizione quadrupla: `python3 strumenti/serie042.py classica` legge i fotogrammi dal proprio `VSWAP.WL6`, in `pre_assets/Wolf3D/WOLF3D/WOLF3D/`, e scrive il risultato in `data/locale/`, che resta fuori dal repository. Servono Python con NumPy, SciPy e Pillow, e la palette del gioco in `.re/run/lab/gamepal.dac`. Allo stesso modo `cast` ridisegna SS, ufficiale, mutante e cane, e `pareti` prepara i muri classici restaurati; anche questi restano in `data/locale/`. Nel 1992 mira, sparo, dolore e caduta esistevano solo di fronte: dagli altri lati, e per i gesti nuovi, il gioco usa i modelli del repository.
 

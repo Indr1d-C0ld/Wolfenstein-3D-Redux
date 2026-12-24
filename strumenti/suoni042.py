@@ -116,4 +116,34 @@ def main():
     anello('pioggia',filtro(bianco(d,340),1800,7000)*.5+filtro(bianco(d,341)*(r(342).random(int(F*d))>.997),1200,5200)*3+filtro(bianco(d,343),400)*.25,.45)
     anello('ventola',filtro(bianco(d,350),220,760)*(1+.5*np.sin(2*np.pi*11*q))+.25*np.sin(2*np.pi*50*q)+.12*np.sin(2*np.pi*100*q),.4)
     n=sorted(fuori.glob('*.wav'));print(len(n),'suoni,',sum(f.stat().st_size for f in n)//1024,'KiB')
-if __name__=='__main__':main()
+def nuovi():
+    """Tappa 6: i gesti di chi comanda e la voce dei materiali colpiti."""
+    # le canne del Castellano che prendono giri, la fiala che si apre, il martello che si pianta, chi dorme che si sveglia
+    d=1.1;q=t(d);f=60+520*np.clip(q/.9,0,1)**1.6;x=np.sin(2*np.pi*np.cumsum(f)/F)*.5+.35*np.sin(2*np.pi*np.cumsum(f*2.02)/F)+.18*np.sign(np.sin(2*np.pi*np.cumsum(f*.5)/F))*filtro(bianco(d,501),900,4200);x*=np.minimum(1,q/.12)*np.clip((d-q)/.10,0,1);salva('giri',filtro(x,140,4800),.55)
+    d=.95;x=metti(np.zeros(int(F*d)),metallo([2850,4120,5630,7010],.35,18,510)+filtro(bianco(.35,511),3200,9000)*cade(.35,34),0,.8);q=t(.85);metti(x,filtro(bianco(.85,512),1800,6500)*np.exp(-q*4.2)*np.minimum(1,q/.04),.07,.75);metti(x,filtro(bianco(.85,513)*(r(514).random(int(F*.85))>.992),500,1600)*np.exp(-q*2.5)*2.2,.10,.8);salva('fiala',x,.6)
+    d=1.25;x=filtro(bianco(d,520),110)*cade(d,6)*3.4+filtro(bianco(d,521),900)*cade(d,13)*1.2+metallo([112,187,263,418,655],d,7,522)*.7+np.sin(2*np.pi*(62*t(d)-13*t(d)**2))*cade(d,5)*1.2;metti(x,filtro(bianco(.7,523)*(r(524).random(int(F*.7))>.99),700,3600)*cade(.7,5)*2.5,.12,.8);salva('schianto',np.tanh(x*1.4),.85)
+    d=.8;q=t(d);f=92+70*np.sin(np.pi*np.clip(q/d,0,1))**2;src=2*((np.cumsum(f)/F)%1)-1+.9*bianco(d,530);x=(filtro(src,380,620)+.7*filtro(src,850,1250)+.2*filtro(src,2200,2900))*np.sin(np.pi*np.clip(q/d,0,1))**.7*(.75+.25*np.sin(2*np.pi*27*q));salva('sveglia',x,.55)
+    # legno, vetro, coccio, acqua, un arredo che crolla, un filo scoperto, un tubo che sfiata
+    for i in range(3):
+        g=r(540+i);d=.24;f0=g.uniform(190,300);x=sum(tono(f0*k,d,34*k**.5)*v for k,v in ((1,1.),(2.3,.6),(3.9,.35)))+filtro(bianco(d,543+i),700,3400)*cade(d,60)*.9;n=int(F*d);metti(x,filtro(bianco(.16,547+i)*(g.random(int(F*.16))>.975),1200,4200)*cade(.16,18)*2.4,.03,.8);salva(f'colpo_legno{i}',x,.55)
+    for i in range(2):
+        g=r(560+i);d=.85;x=filtro(bianco(d,562+i),2600,11000)*cade(d,26)*.9
+        for k in range(16):metti(x,metallo([g.uniform(2300,6800),g.uniform(3800,9200)],.22,g.uniform(22,55),570+i*20+k),.02+g.exponential(.13)%.55,g.uniform(.15,.55))
+        salva(f'vetro{i}',x,.5)
+    for i in range(2):
+        g=r(610+i);d=.6;x=filtro(bianco(d,612+i),600,3000)*cade(d,38)*1.1+metallo([g.uniform(620,900),g.uniform(1300,1800),2650],d,30,614+i)*.7
+        for k in range(9):metti(x,metallo([g.uniform(900,2400),g.uniform(2000,3900)],.14,g.uniform(40,75),620+i*20+k),.03+g.exponential(.10)%.38,g.uniform(.2,.6))
+        salva(f'coccio{i}',x,.55)
+    for i in range(2):
+        g=r(660+i);d=.42;x=filtro(bianco(d,662+i),500,2600)*cade(d,15,.006)
+        for k in range(7):q=t(.07);f=g.uniform(500,900);metti(x,np.sin(2*np.pi*(f*q+f*4.*q*q))*cade(.07,45),.05+g.uniform(0,.26),g.uniform(.15,.4))
+        salva(f'spruzzo{i}',x,.45)
+    d=.95;x=filtro(bianco(d,680),240)*cade(d,14)*2.+filtro(bianco(d,681),500,2600)*cade(d,20);g=r(682)
+    for k in range(9):f0=g.uniform(150,420);metti(x,sum(tono(f0*m,.2,30*m**.5)*v for m,v in ((1,1.),(2.4,.5),(3.7,.3)))+filtro(bianco(.2,683+k),900,3800)*cade(.2,70)*.6,g.uniform(.03,.6),g.uniform(.3,.9))
+    salva('crollo',x,.7)
+    d=.7;q=t(d);g=r(700);e=np.repeat(g.random(int(d*90)+1)>.5,int(F/90)+1)[:len(q)].astype(float);x=np.sign(np.sin(2*np.pi*100*q))*filtro(bianco(d,701),1500,7500)*np.convolve(e,np.ones(60)/60,'same')*np.exp(-q*3.);salva('sfrigola',x,.4)
+    d=1.3;q=t(d);x=filtro(bianco(d,710),1700,7000)*np.minimum(1,q/.015)*np.exp(-q*1.9)+.35*filtro(bianco(d,711),420,900)*np.exp(-q*3.5);salva('sfiato',x,.42)
+if __name__=='__main__':
+    import sys
+    if sys.argv[1:2]!=['nuovi']:main()
+    nuovi()

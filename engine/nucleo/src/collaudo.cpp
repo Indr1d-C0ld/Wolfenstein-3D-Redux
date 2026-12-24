@@ -23,16 +23,17 @@ const std::map<std::string, std::set<std::string>>& tipici() {
         {"caserma", {"branda", "lavabo", "lance", "tavolo"}}, {"celle", {"branda", "scheletro", "gabbia", "gabbia_ossa", "appeso", "ossa", "ciotola"}}, {"laboratorio", {"lavabo", "fusto", "tavolo", "gabbia", "cura"}},
         {"infermeria", {"branda", "lavabo", "cura"}}, {"armeria", {"lance", "armatura", "mitra", "fucile", "rotante", "caricatore", "cartucce", "cassa1", "cassa2"}}, {"magazzino", {"botte", "fusto", "barile", "giara"}}, {"caldaia", {"stufa", "fusto", "vapore", "barile"}},
         {"cripta", {"ossa", "scheletro", "resti", "pozzo_secco", "colonna", "gabbia_ossa", "croce"}}, {"cortile", {"pozzo", "alberello", "rampicanti", "piantana", "spighe"}},
-        {"tesoreria", {"croce", "calice", "scrigno", "corona", "vita"}}, {"cabina", {"fusto", "barile", "lampada", "lavabo", "caricatore"}}};
+        {"tesoreria", {"croce", "calice", "scrigno", "corona", "vita"}}, {"cabina", {"fusto", "barile", "lampada", "lavabo", "caricatore"}},
+        {"arena", {"armatura", "lance", "stendardo", "branda", "lavabo", "gabbia", "fusto", "barile", "caricatore"}}};
     return v;
 }
 bool appeso(const std::string& t) { return t == "lume" || t == "lampada" || t == "lampadario" || t == "pentole" || t == "gabbia" || t == "gabbia_ossa" || t == "appeso"; }
-bool premio(const std::string& t) { return t == "croce" || t == "calice" || t == "scrigno" || t == "corona" || t == "vita" || t == "caricatore" || t == "cartucce" || t == "mitra" || t == "fucile" || t == "rotante" || t == "cura" || t == "chiave_oro" || t == "chiave_argento" || t.starts_with("cassa"); }
+bool premio(const std::string& t) { return t == "croce" || t == "calice" || t == "scrigno" || t == "corona" || t == "vita" || t == "caricatore" || t == "cartucce" || t == "mitra" || t == "fucile" || t == "rotante" || t == "cura" || t == "chiave_oro" || t == "chiave_argento" || t == "reperto" || t == "veste" || t.starts_with("cassa"); }
 bool porta(const Posto& p, const char* che) { return std::find(p.addosso.begin(), p.addosso.end(), che) != p.addosso.end(); }
 
 class Esame {
 public:
-    Esame(const Mappa& m, int grandezza) : m_(m), g_(grandezza), largo_(m.larghezza()), alto_(m.altezza()) {
+    Esame(const Mappa& m, int grandezza, bool libera = false) : m_(m), libera_(libera), g_(grandezza), largo_(m.larghezza()), alto_(m.altezza()) {
         Mappa a = m, s = m;
         for (int y = 0; y < alto_; ++y)
             for (int x = 0; x < largo_; ++x) {
@@ -45,14 +46,15 @@ public:
     Rapporto esegui() {
         misure();
         cammino();
-        sale();
+        if (!libera_) sale();
         oggetti();
         nemici();
         return r_;
     }
 
 private:
-    template <class... T> void difetto(const T&... pezzi) { std::string s; ((s += pezzi), ...); r_.difetti.push_back(s); }
+    template <class... T> void grave(const T&... pezzi) { std::string s; ((s += pezzi), ...); r_.difetti.push_back(s); }
+    template <class... T> void difetto(const T&... pezzi) { std::string s; ((s += pezzi), ...); (libera_ ? r_.avvisi : r_.difetti).push_back(s); }
     std::string qui(float x, float y) const { return " in " + std::to_string(static_cast<int>(x)) + "," + std::to_string(static_cast<int>(y)); }
     int sala(int x, int y) const {
         for (std::size_t i = 0; i < m_.sale.size(); ++i) if (const Sala& s = m_.sale[i]; x >= s.x && y >= s.y && x < s.x + s.w && y < s.y + s.h) return static_cast<int>(i);
@@ -72,6 +74,10 @@ private:
             if (m_.dentro(x + DX[k], y + DY[k]))
                 if (const int q = m_.indice(x + DX[k], y + DY[k]) * 2, t = d[static_cast<std::size_t>(q)]; t >= 0 && std::abs(p.z - mondi_[0].centro(q).z) <= 0.6f && (v < 0 || t + 1 < v)) v = t + 1;
         return v;
+    }
+    bool uscita_in(const Sala& s) const {
+        for (int y = s.y - 1; y <= s.y + s.h; ++y) for (int x = s.x - 1; x <= s.x + s.w; ++x) if (m_.dentro(x, y) && m_.at(x, y).uso == Uso::uscita) return true;
+        return false;
     }
     int comando(const std::vector<std::int16_t>& d, Uso u, Sup s) const {
         int v = -1;
@@ -128,14 +134,23 @@ private:
         r_.oggetti = static_cast<int>(m_.oggetti.size()), r_.tipi = static_cast<int>(tipi.size()), r_.ruoli = static_cast<int>(ruoli.size()), r_.sale = static_cast<int>(m_.sale.size());
         constexpr int TIPI[] = {16, 25, 27}, RUOLI[] = {4, 6, 7};
         const auto k = static_cast<std::size_t>(std::clamp(g_, 1, 3) - 1);
+        if (libera_) return;
         if (r_.tipi < TIPI[k]) difetto("solo ", std::to_string(r_.tipi), " tipi di oggetti");
         if (r_.ruoli < RUOLI[k]) difetto("solo ", std::to_string(r_.ruoli), " mestieri");
         if (r_.famiglie < 3) difetto("solo ", std::to_string(r_.famiglie), " famiglie di muri");
-        if (m_.at(static_cast<int>(m_.partenza.x), static_cast<int>(m_.partenza.y)).muro) difetto("partenza nel muro");
     }
 
     void cammino() {
-        if (!esce(-1, &storia_, &r_.percorso)) return difetto("l'uscita non si raggiunge");
+        if (m_.at(static_cast<int>(m_.partenza.x), static_cast<int>(m_.partenza.y)).muro) return grave("partenza nel muro", qui(m_.partenza.x, m_.partenza.y));
+        if (libera_) {
+            bool c_e = false;
+            for (int y = 0; y < alto_; ++y) for (int x = 0; x < largo_; ++x) c_e = c_e || m_.at(x, y).uso == Uso::uscita;
+            if (!c_e) return grave("manca il montacarichi: senza non si esce");
+        }
+        if (!esce(-1, &storia_, &r_.percorso)) {
+            tutto_ = passi({true, true, true, true}), segreti_ = tutto_;
+            return grave("l'uscita non si raggiunge");
+        }
         std::array<bool, 4> usata{};
         for (int y = 0; y < alto_; ++y)
             for (int x = 0; x < largo_; ++x) {
@@ -151,8 +166,9 @@ private:
             ++r_.serrature;
             if (esce(k, nullptr, nullptr)) difetto("la serratura ", std::to_string(k), " si può saltare");
         }
-        if (r_.serrature < 2) difetto("meno di due serrature");
+        if (r_.serrature < 2 && !libera_) difetto("meno di due serrature");
         tutto_ = passi({true, true, true, true}), segreti_ = passi({true, true, true, true}, true);
+        if (libera_) return;
         if (r_.segreti == 0) difetto("nessun segreto");
         // lo spazio che si vede ma non si raggiunge è un errore; le casse e gli ingombri no
         for (const Sala& s : m_.sale) {
@@ -270,17 +286,31 @@ private:
             if (t < 0) { difetto("nemico irraggiungibile: ", nome(p.tipo), qui(p.p.x, p.p.y)); continue; }
             if (p.rinforzo) continue;
             ++r_.nemici;
+            if (capo(p.tipo)) {                             // chi comanda sta nella sala da cui si esce, e ci sta comodo
+                ++r_.capi;
+                const int s = sala(static_cast<int>(p.p.x), static_cast<int>(p.p.y));
+                if (libera_) {}
+                else if (s < 0 || m_.sale[static_cast<std::size_t>(s)].nome != "arena") difetto("comandante fuori dall'arena", qui(p.p.x, p.p.y));
+                else if (const Sala& q = m_.sale[static_cast<std::size_t>(s)]; !uscita_in(q)) difetto("arena senza uscita", qui(p.p.x, p.p.y));
+            }
             if (t < 8) difetto("nemico troppo vicino alla partenza", qui(p.p.x, p.p.y));
             if (m_.vede(occhi, {p.p.x, p.p.y, p.p.z + 0.6f})) difetto("nemico in vista della partenza", qui(p.p.x, p.p.y));
+            if (!m_.dentro(static_cast<int>(p.p.x), static_cast<int>(p.p.y))) continue;
             if (!p.ronda.empty()) {
                 const auto d = mondi_[1].distanze(n, Passo::guardie);
                 for (const Punto& q : p.ronda) if (d[static_cast<std::size_t>(mondi_[1].nodo(q))] < 0) difetto("ronda interrotta", qui(q.x, q.y));
             }
         }
-        const float densita = static_cast<float>(r_.celle) / static_cast<float>(std::max(1, r_.nemici));
+        if (libera_) {
+            if (r_.nemici == 0) difetto("nessun nemico");
+            if (r_.capi > 1) difetto("più di un comandante: ne basta uno vivo per bloccare l'uscita");
+        }
+        const float densita = libera_ ? 40.0f : static_cast<float>(r_.celle) / static_cast<float>(std::max(1, r_.nemici));
         if (densita > 62.0f) difetto("pochi nemici: ", std::to_string(r_.nemici));
         if (densita < 20.0f) difetto("troppi nemici: ", std::to_string(r_.nemici));
-        if (r_.scelte < 2) difetto("meno di due casse in vista");
+        const bool arena = std::any_of(m_.sale.begin(), m_.sale.end(), [](const Sala& s) { return s.nome == "arena"; });
+        if (!libera_ && r_.capi != (arena ? 1 : 0)) difetto("comandanti: ", std::to_string(r_.capi));
+        if (!libera_ && r_.scelte < 2) difetto("meno di due casse in vista");
         // Mai a secco: contano solo i colpi corti, quelli che la pistola spara sempre. Fino a ogni serratura, otto a testa,
         // partendo dalla scorta minima con cui si entra in ogni livello; armi, casse e segreti non si contano
         for (const Avuto& a : storia_) {
@@ -288,12 +318,13 @@ private:
             int colpi = SCORTA_MINIMA + 8, contro = 0;
             for (const Oggetto& o : m_.oggetti) if ((o.tipo == "caricatore" || o.tipo == "munizioni") && fino_a(d, o.p) >= 0) colpi += SERBATOIO;
             for (const Posto& p : m_.posti)
-                if (!p.rinforzo && d[static_cast<std::size_t>(mondi_[0].nodo(p.p))] >= 0) ++contro, colpi += 3 * static_cast<int>(std::count(p.addosso.begin(), p.addosso.end(), "serbatoio"));       // la metà: qualcuno si può aggirare
+                if (!p.rinforzo && d[static_cast<std::size_t>(mondi_[0].nodo(p.p))] >= 0) contro += capo(p.tipo) ? 9 : 1, colpi += 3 * static_cast<int>(std::count(p.addosso.begin(), p.addosso.end(), "serbatoio"));       // la metà: qualcuno si può aggirare
             if (colpi < contro * 8) difetto("pochi colpi: ", std::to_string(colpi), " per ", std::to_string(contro), " nemici");
         }
     }
 
     const Mappa& m_;
+    bool libera_;
     int g_, largo_, alto_, partenza_ = 0;
     std::vector<Mondo> mondi_;                              // come si trova, con le saracinesche alzate, con anche i segreti aperti
     std::vector<Avuto> storia_;
@@ -304,5 +335,6 @@ private:
 }  // namespace
 
 Rapporto collauda(const Mappa& m, int grandezza) { return Esame(m, grandezza).esegui(); }
+Rapporto esamina(const Mappa& m) { return Esame(m, 1, true).esegui(); }
 
 }  // namespace officina

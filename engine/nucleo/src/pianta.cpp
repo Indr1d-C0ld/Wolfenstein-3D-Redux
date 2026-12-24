@@ -41,10 +41,14 @@ bool Livello::costruisci() {
     dotazioni();
     bottino();
     colma();
+    preziosi();
+    if (rich_.dosi != Dosi{}) dosa();
     viste();
     mappa.palette = nome(q_);
     constexpr const char* T[] = {"Castello", "Bunker", "Officine"};
     mappa.titolo = std::string(T[static_cast<std::size_t>(q_)]) + ", seme " + std::to_string(rich_.seme);
+    if (rich_.carattere == Indole::buio)                 // la corrente c'è, ma quasi tutte le lampade sono spente
+        for (Luce& l : mappa.luci) if (l.gruppo == Gruppo::elettrica) l.r *= 0.30f, l.g *= 0.32f, l.b *= 0.42f, l.raggio *= 0.8f;
     mappa.completa();
     return true;
 }
@@ -71,7 +75,7 @@ void Livello::dividi(Rett r, int livello, Dado& d) {
     const bool x_ok = r.w >= 2 * MIN + 1, y_ok = r.h >= 2 * MIN + 1;
     const int limite = d.tra(26, 104);
     // qualche sala grande per mappa: è quella che si ricorda, e da cui ci si orienta
-    if (grandi_ < rich_.grandezza && livello >= 1 && std::min(r.w, r.h) >= 9 && std::max(r.w, r.h) <= 18 && r.area() >= 108 && r.area() <= 230 && d.si(0.6f)) {
+    if (grandi_ < rich_.grandezza && livello >= 1 && std::min(r.w, r.h) >= 9 && std::max(r.w, r.h) <= 18 && r.area() >= 108 && r.area() <= 230 && (capo() || d.si(0.6f))) {
         nodi_.push_back({r}), ++grandi_;
         return;
     }
@@ -178,6 +182,8 @@ bool Livello::missione() {
     // zone: ognuna cresce da una serratura; l'ultima, piccola, contiene l'uscita
     const int utili = n - segreti;
     serrature_ = std::clamp(rich_.grandezza + 1 + (d.si(0.35f) ? 1 : 0) - (rich_.grandezza == 3 && d.si(0.5f) ? 1 : 0), 2, 4);
+    if (rich_.dosi.serrature > 0) serrature_ = std::clamp(rich_.dosi.serrature, 1, 4);
+    if (capo()) serrature_ = 2;                             // la strada è breve: il piano è il suo comandante
     std::vector<Serra> tipi{Serra::oro, Serra::argento, Serra::nessuna, Serra::magnete};
     d.mescola(tipi);
     tipi.resize(static_cast<std::size_t>(serrature_));
@@ -195,10 +201,16 @@ bool Livello::missione() {
             zona = {inizio_};
         } else {
             std::vector<int> scelte;
+            auto verso_arena = [&](int v) {                  // l'ultima zona di un comandante comincia dall'arena o da una sala accanto
+                if (!capo() || z < serrature_) return !capo() || !vasta(nodo(v));
+                if (vasta(nodo(v))) return true;
+                for (int e : vicini[static_cast<std::size_t>(v)]) if (const int k = lato(e).altro(v); nodo(k).zona < 0 && vasta(nodo(k))) return true;
+                return false;
+            };
             for (std::size_t e = 0; e < lati_.size(); ++e) {
                 const int a = lati_[e].a, b = lati_[e].b;
                 for (const auto& [u, v] : {std::pair{a, b}, std::pair{b, a}})
-                    if (nodo(u).zona >= 0 && nodo(v).zona < 0 && !nodo(v).segreto && u != inizio_ && massa(v) >= std::min(voglio + resto, 3)) {
+                    if (nodo(u).zona >= 0 && nodo(v).zona < 0 && !nodo(v).segreto && u != inizio_ && massa(v) >= std::min(voglio + resto, 3) && verso_arena(v)) {
                         // meglio dietro una porta della zona precedente e dove c'è posto per tutto il resto
                         const int peso = (massa(v) >= voglio + resto ? 6 : 1) * (nodo(u).zona == z - 1 ? 3 : 1) * (nodo(v).corridoio ? 2 : 1);
                         for (int k = 0; k < peso; ++k) scelte.push_back(static_cast<int>(e) * 2 + (v == b));
@@ -218,8 +230,9 @@ bool Livello::missione() {
             for (int u : zona)
                 for (int e : vicini[static_cast<std::size_t>(u)]) {
                     const int v = lato(e).altro(u);
-                    if (nodo(v).zona >= 0 || nodo(v).segreto) continue;
+                    if (nodo(v).zona >= 0 || nodo(v).segreto || (capo() && z < serrature_ && vasta(nodo(v)))) continue;
                     int peso = nodo(v).corridoio ? 5 : nodo(u).corridoio ? 3 : 1;
+                    if (capo() && vasta(nodo(v))) peso = 60;
                     if (u == inizio_ && zona.size() > 1) peso = 1;
                     for (int k = 0; k < peso; ++k) scelte.push_back(e * 2 + (v == lato(e).b));
                 }
@@ -266,7 +279,7 @@ bool Livello::missione() {
         for (int i = 0; i < n; ++i) {
             const Nodo& s = nodo(i);
             if (s.zona != dove || s.corridoio || s.premio || i == inizio_ || v[static_cast<std::size_t>(i)] < 0 || s.r.area() < 16) continue;
-            if (z == serrature_ + 1 && s.r.area() > 90) continue;
+            if (z == serrature_ + 1 && (capo() ? !vasta(s) : s.r.area() > 90)) continue;
             const int q = v[static_cast<std::size_t>(i)] * 10 + d.fino(8);
             if (q > voto) voto = q, scelto = i;
         }

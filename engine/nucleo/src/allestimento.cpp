@@ -321,6 +321,31 @@ void Livello::arreda_sala(int i, Dado& d) {
             al_muro("fusto", i, d, 0, true), al_muro("barile", i, d), tavolo({"caricatore"}, false), al_muro("lavabo", i, d);
             resto = {"fusto", "botte", "giara", "macerie", "vaso"};
             break;
+        case Ruolo::arena:
+            // si combatte girando in tondo: il centro resta sgombro, il corredo sta lungo i muri
+            fila(castello ? "lampadario" : "lampada", 5.0f, castello ? CALDA : FREDDA, 8.5f, castello ? Gruppo::tremula : Gruppo::elettrica);
+            if (castello) {
+                for (int k = 0; k < 4; ++k) torcia();
+                for (int k = 0; k < 4; ++k) al_muro("armatura", i, d), al_muro(k % 2 ? "lance" : "stendardo", i, d);
+                resto = {"vaso", "lance", "giara", "armatura"};
+            } else if (q_ == Quartiere::bunker) {
+                file_di("branda", 4);
+                for (int k = 0; k < 3; ++k) al_muro("lavabo", i, d), al_muro("fusto", i, d);
+                for (int k = 0; k < 3; ++k) for (const Casella& c : celle(i)) if (verso_muro(c.x, c.y) >= 0 && d.si(0.10f) && appendi("gabbia", c.x, c.y)) break;
+                resto = {"fusto", "lavabo", "resti", "giara"};
+            } else {
+                for (int y = r.y - 1; y <= r.y + r.h; ++y)
+                    for (int x = r.x - 1; x <= r.x + r.w; ++x)
+                        for (int f = 0; f < 4; ++f)
+                            if (di(x, y) < 0 && mappa.at(x, y).pelle[static_cast<std::size_t>(f)] == Sup::forno && dentro(x + DX[f], y + DY[f]) && di(x + DX[f], y + DY[f]) == i)
+                                accendi(static_cast<float>(x) + 0.5f + 0.75f * static_cast<float>(DX[f]), static_cast<float>(y) + 0.5f + 0.75f * static_cast<float>(DY[f]), 0.45f, BRACE, 4.4f, Gruppo::tremula);
+                for (int k = 0; k < 4; ++k) al_muro("barile", i, d), al_muro("fusto", i, d);
+                a_terra("vapore", i, d);
+                resto = {"fusto", "macerie", "botte", "stufa"};
+            }
+            for (int k = 0; k < 5; ++k) al_muro("caricatore", i, d);
+            for (int k = 0; k < 2; ++k) al_muro("cartucce", i, d), al_muro("cura", i, d), al_muro("granata", i, d);
+            break;
         default: break;
     }
     // si riempie fino a un oggetto ogni quattro celle e mezza, alternando i pezzi
@@ -410,9 +435,10 @@ void Livello::presidio() {
         return passi[static_cast<std::size_t>(c.y * w_ + c.x)] >= 9 && !mappa.vede(occhi, {static_cast<float>(c.x) + 0.5f, static_cast<float>(c.y) + 0.5f, 0.6f});
     };
     auto centro = [&](const Casella& c) { const Cella& k = mappa.at(c.x, c.y); return Punto{static_cast<float>(c.x) + 0.5f, static_cast<float>(c.y) + 0.5f, k.soletta() ? k.s1 : k.f}; };
+    const auto grado = static_cast<float>(rich_.grado);
     auto mestiere = [&](const Nodo& n) {
-        const float v = d.uno(), z = static_cast<float>(n.zona) * 0.08f;
-        if (n.zona == 0 && v > 0.25f) return n.ruolo == Ruolo::laboratorio || n.ruolo == Ruolo::cripta ? Tipo::mutante : Tipo::guardia;
+        const float v = d.uno(), z = std::max(0.0f, static_cast<float>(n.zona) * 0.08f + grado * 0.045f + 0.0025f * static_cast<float>(rich_.dosi.scelti - 100));
+        if (quieta(n) && v > 0.25f) return n.ruolo == Ruolo::laboratorio || n.ruolo == Ruolo::cripta ? Tipo::mutante : Tipo::guardia;
         switch (n.ruolo) {
             case Ruolo::laboratorio: return v < 0.62f ? Tipo::mutante : v < 0.85f ? Tipo::ss : Tipo::ufficiale;
             case Ruolo::cripta: return v < 0.70f ? Tipo::mutante : Tipo::guardia;
@@ -448,22 +474,30 @@ void Livello::presidio() {
         return true;
     };
     int cancello = -1, cani = 0;
+    const float folla = 0.01f * static_cast<float>(rich_.dosi.nemici), branco = 0.01f * static_cast<float>(rich_.dosi.cani);
     for (std::size_t i = 0; i < nodi_.size(); ++i) {
         const Nodo& n = nodi_[i];
-        if (n.corridoio || n.segreto || static_cast<int>(i) == inizio_) continue;
+        if (n.corridoio || n.segreto || static_cast<int>(i) == inizio_ || n.ruolo == Ruolo::arena || !tocca(static_cast<int>(i))) continue;
         const int spazio = static_cast<int>(celle(static_cast<int>(i), false).size());
-        int quante = static_cast<int>(static_cast<float>(spazio) / (n.zona == 0 ? 40.0f : 29.0f) + d.fra(0.0f, 0.9f)) + (n.premio > 0 ? 1 : 0);        // si entra piano, poi si fa sul serio
-        if (n.premio <= 0 && d.si(n.zona == 0 ? 0.30f : 0.14f)) quante = 0;                   // ogni tanto si respira
-        quante = std::min({quante, n.zona == 0 ? 2 : 4, spazio / 9 + 1});
-        for (int k = 0; k < quante; ++k) metti(static_cast<int>(i), k == 0 && n.premio > 0 && n.zona > 0 ? Tipo::ufficiale : mestiere(n), false);
+        int quante = static_cast<int>(static_cast<float>(spazio) / (quieta(n) ? 40.0f : 29.0f) * (1.0f + 0.07f * grado) * folla + d.fra(0.0f, 0.9f) * std::min(1.0f, folla)) + (n.premio > 0 && folla > 0 ? 1 : 0);        // si entra piano, poi si fa sul serio
+        if (a_mano_ && folla > 0) quante = std::max(1, quante);                               // chi l'ha chiesto vuole vederne
+        else if (n.premio <= 0 && d.si(quieta(n) ? 0.30f : 0.14f)) quante = 0;                   // ogni tanto si respira
+        const float posto = std::max(1.0f, folla);
+        quante = std::min({quante, static_cast<int>(static_cast<float>(quieta(n) ? 2 : 4) * posto), static_cast<int>(static_cast<float>(spazio / 9 + 1) * posto)});
+        for (int k = 0; k < quante; ++k) {
+            Tipo t = k == 0 && n.premio > 0 && n.zona > 0 ? Tipo::ufficiale : mestiere(n);
+            if (rich_.dosi.scelti < 100 && (t == Tipo::ss || t == Tipo::ufficiale) && d.fino(100) >= rich_.dosi.scelti) t = Tipo::guardia;
+            metti(static_cast<int>(i), t, false);
+        }
         // il cane sta con gli uomini: canile in caserma e in cortile, ogni tanto altrove; mai nelle prime sale
         const float canile = n.ruolo == Ruolo::cortile ? 0.45f : n.ruolo == Ruolo::caserma || n.ruolo == Ruolo::celle ? 0.32f : n.ruolo == Ruolo::magazzino ? 0.15f : 0.05f;
-        if (n.zona > 0 && quante > 0 && quante < 4 && cani < 1 + rich_.grandezza && d.si(canile)) cani += metti(static_cast<int>(i), Tipo::cane, false);
+        if (!quieta(n) && quante > 0 && quante < 4 && cani < (1 + rich_.grandezza) * std::max(100, rich_.dosi.cani) / 100 && d.si(std::max(canile * branco, 0.0035f * static_cast<float>(rich_.dosi.cani - 100)))) cani += metti(static_cast<int>(i), Tipo::cane, false);
     }
     // ronde: da un corridoio alla sala accanto e ritorno, solo per porte senza serratura
     int ronde = 0;
-    for (std::size_t e = 0; e < lati_.size() && ronde < 2 + rich_.grandezza; ++e) {
+    for (std::size_t e = 0; e < lati_.size() && ronde < static_cast<int>(static_cast<float>(2 + rich_.grandezza) * folla); ++e) {
         const Lato& l = lati_[e];
+        if (!tocca(l.a) || !tocca(l.b)) continue;
         if (l.serra != Serra::nessuna || l.varco.empty() || (l.tipo != Lato::porta && l.tipo != Lato::arco)) continue;
         const int a = nodi_[static_cast<std::size_t>(l.a)].corridoio ? l.a : l.b, b = l.altro(a);
         if (!nodi_[static_cast<std::size_t>(a)].corridoio || a == inizio_ || b == inizio_ || !d.si(0.30f)) continue;
@@ -481,11 +515,59 @@ void Livello::presidio() {
         if (std::any_of(mappa.posti.begin(), mappa.posti.end(), [&](const Posto& q) { return std::hypot(q.p.x - p.p.x, q.p.y - p.p.y) < 1.0f; })) continue;
         mappa.posti.push_back(p), ++ronde;
     }
+    if (capo()) comandante();
+    if (!rich_.nemesi.empty()) {                            // chi ti cerca ha chiesto lui questo turno: sta oltre la prima serratura
+        std::vector<int> sale;
+        for (std::size_t i = 0; i < nodi_.size(); ++i) if (const Nodo& n = nodi_[i]; !n.corridoio && !n.segreto && n.zona > 0 && n.ruolo != Ruolo::arena && static_cast<int>(i) != fine_) sale.push_back(static_cast<int>(i));
+        d.mescola(sale);
+        for (int i : sale) if (metti(i, Tipo::ufficiale, false)) { mappa.posti.back().chi = rich_.nemesi, mappa.posti.back().grado = rich_.nemesi_grado; break; }
+    }
     mappa.presidio = static_cast<int>(mappa.posti.size());
     // quando la saracinesca si alza, da dietro arriva qualcuno
     for (const Lato& l : lati_)
         if (l.tipo == Lato::cancello && cancello < 0) cancello = nodi_[static_cast<std::size_t>(l.a)].zona > nodi_[static_cast<std::size_t>(l.b)].zona ? l.a : l.b;
-    if (cancello >= 0) metti(cancello, Tipo::ss, true), metti(cancello, Tipo::guardia, true);
+    if (cancello >= 0 && soli_.empty() && folla > 0) metti(cancello, Tipo::ss, true), metti(cancello, Tipo::guardia, true);
+}
+
+// Nell'arena chi comanda sta in fondo, di fronte all'entrata, con spazio intorno. Il primario ha i suoi lungo i muri: dormono finché non li chiama
+void Livello::comandante() {
+    Dado d = flusso(13);
+    const Nodo& n = nodi_[static_cast<std::size_t>(fine_)];
+    std::vector<Casella> porte;
+    for (int e : n.passaggi) for (const Casella& p : lati_[static_cast<std::size_t>(e)].varco) porte.push_back(p);
+    auto dalle_porte = [&](const Casella& c) { float v = 1e9f; for (const Casella& p : porte) v = std::min(v, std::hypot(static_cast<float>(p.x - c.x), static_cast<float>(p.y - c.y))); return v; };
+    auto larga = [&](const Casella& c, int quanto) {
+        for (int y = -quanto; y <= quanto; ++y) for (int x = -quanto; x <= quanto; ++x) if (!dentro(c.x + x, c.y + y) || di(c.x + x, c.y + y) != fine_ || stato(c.x + x, c.y + y) == piena) return false;
+        return true;
+    };
+    auto guarda = [&](const Casella& c) {
+        const auto q = std::min_element(porte.begin(), porte.end(), [&](const Casella& a, const Casella& b) { return std::hypot(static_cast<float>(a.x - c.x), static_cast<float>(a.y - c.y)) < std::hypot(static_cast<float>(b.x - c.x), static_cast<float>(b.y - c.y)); });
+        return q == porte.end() ? 0.0f : std::round(std::atan2(static_cast<float>(q->y - c.y), static_cast<float>(q->x - c.x)) / GRADI / 15.0f) * 15.0f * GRADI;
+    };
+    float voto = -1;
+    Casella scelta;
+    for (const Casella& c : celle(fine_, false)) if (larga(c, 1)) if (const float v = std::min(10.0f, dalle_porte(c)) + (larga(c, 2) ? 1.5f : 0.0f) + d.fra(0, 1.0f); v > voto) voto = v, scelta = c;
+    if (voto < 0) return;                                   // se ne accorge il controllo
+    Posto p;
+    p.tipo = q_ == Quartiere::castello ? Tipo::castellano : q_ == Quartiere::bunker ? Tipo::primario : Tipo::fonditore;
+    p.p = {static_cast<float>(scelta.x) + 0.5f, static_cast<float>(scelta.y) + 0.5f, mappa.at(scelta.x, scelta.y).f}, p.ang = guarda(scelta), p.chi = rich_.capo, p.grado = rich_.grado;
+    mappa.posti.push_back(p);
+    stato(scelta.x, scelta.y) = usata;
+    if (q_ != Quartiere::bunker) return;
+    std::vector<Casella> v = celle(fine_, false);
+    std::erase_if(v, [&](const Casella& c) { return stato(c.x, c.y) == piena || stato(c.x, c.y) == riservata || mappa.at(c.x, c.y).f > 0.1f || dalle_porte(c) < 3.5f || std::hypot(static_cast<float>(c.x - scelta.x), static_cast<float>(c.y - scelta.y)) < 2.0f; });
+    for (int k = 0; k < 4 + rich_.grado / 3 && !v.empty(); ++k) {
+        float meglio = -1e9f;
+        std::size_t quale = 0;
+        for (std::size_t j = 0; j < v.size(); ++j) {        // lontani fra loro, vicino ai muri
+            float q = d.fra(0, 1.0f) + (verso_muro(v[j].x, v[j].y) >= 0 ? 2.5f : 0.0f), vicino = 6.0f;
+            for (const Posto& o : mappa.posti) vicino = std::min(vicino, std::hypot(o.p.x - static_cast<float>(v[j].x) - 0.5f, o.p.y - static_cast<float>(v[j].y) - 0.5f));
+            if (q += vicino; q > meglio) meglio = q, quale = j;
+        }
+        Posto m;
+        m.tipo = Tipo::mutante, m.dorme = true, m.p = {static_cast<float>(v[quale].x) + 0.5f, static_cast<float>(v[quale].y) + 0.5f, mappa.at(v[quale].x, v[quale].y).f}, m.ang = guarda(v[quale]);
+        stato(v[quale].x, v[quale].y) = usata, mappa.posti.push_back(m), v.erase(v.begin() + static_cast<std::ptrdiff_t>(quale));
+    }
 }
 
 // --- dotazioni e casse ------------------------------------------------------------------------------------------------
@@ -494,10 +576,13 @@ void Livello::dotazioni() {
     Dado d = flusso(11);
     auto nodo_di = [&](const Posto& p) { return di(static_cast<int>(p.p.x), static_cast<int>(p.p.y)); };
     std::vector<std::size_t> capi;
-    for (std::size_t k = 0; k < mappa.posti.size(); ++k) {
+    for (std::size_t k = gia_; k < mappa.posti.size(); ++k) {
         Posto& p = mappa.posti[k];
         const int n = nodo_di(p);
-        p.addosso = inventario(p.tipo, n >= 0 ? nodi_[static_cast<std::size_t>(n)].zona : 1, d);
+        if (p.chi.empty()) p.grado = rich_.grado;           // un presidio più forte ha uomini che conoscono meglio il mestiere
+        p.addosso = inventario(p.tipo, (n >= 0 ? nodi_[static_cast<std::size_t>(n)].zona : 1) + rich_.grado / 2, d);
+        if (officina::capo(p.tipo)) p.addosso = {"scrigno", "scrigno", "cura", "modulo"};
+        if (!p.chi.empty() && p.tipo == Tipo::ufficiale) p.addosso.insert(p.addosso.end(), {"scrigno", "modulo"});
         if (p.tipo == Tipo::ufficiale && !p.rinforzo) capi.push_back(k);
         // chi comanda nella stanza di una chiave a volte se la tiene in tasca, e si vede
         if (n < 0 || p.tipo != Tipo::ufficiale || p.rinforzo) continue;
@@ -514,7 +599,7 @@ void Livello::casse() {
     Dado d = flusso(12);
     auto metti = [&](const char* che, auto&& buona) {
         std::vector<int> sale;
-        for (std::size_t i = 0; i < nodi_.size(); ++i) if (static_cast<int>(i) != inizio_ && !nodi_[i].corridoio && buona(nodi_[i])) sale.push_back(static_cast<int>(i));
+        for (std::size_t i = 0; i < nodi_.size(); ++i) if (static_cast<int>(i) != inizio_ && !nodi_[i].corridoio && tocca(static_cast<int>(i)) && buona(nodi_[i])) sale.push_back(static_cast<int>(i));
         d.mescola(sale);
         auto voto = [&](int i) {                            // prima le sale adatte; mai due casse nella stessa
             const Nodo& n = nodi_[static_cast<std::size_t>(i)];
@@ -528,6 +613,7 @@ void Livello::casse() {
     metti("cassa1", [](const Nodo& n) { return n.zona == 0 && !n.segreto; }) || metti("cassa1", [](const Nodo& n) { return !n.segreto; });
     metti("cassa2", [](const Nodo& n) { return n.zona > 0 && !n.segreto; }) || metti("cassa2", [](const Nodo& n) { return !n.segreto; });
     if (rich_.grandezza > 2) metti(d.si(0.6f) ? "cassa1" : "cassa2", [](const Nodo& n) { return n.zona > 0 && !n.segreto; });
+    if (rich_.carattere == Indole::arsenale) metti("cassa2", [](const Nodo& n) { return n.zona > 0 && !n.segreto; });
     for (bool prima = true; metti(prima ? "cassa3" : "cassa2", [](const Nodo& n) { return n.segreto; }); prima = false) {}
 }
 
@@ -544,17 +630,27 @@ void Livello::bottino() {
     // vicoli ciechi: nessuno senza una ricompensa
     for (std::size_t i = 0; i < nodi_.size(); ++i) {
         const Nodo& n = nodi_[i];
-        if (static_cast<int>(i) == inizio_ || n.premio > 0 || n.segreto || std::count_if(n.passaggi.begin(), n.passaggi.end(), [this](int e) { return lati_[static_cast<std::size_t>(e)].tipo != Lato::segreto; }) > 1) continue;
+        if (static_cast<int>(i) == inizio_ || n.premio > 0 || n.segreto || !tocca(static_cast<int>(i)) || std::count_if(n.passaggi.begin(), n.passaggi.end(), [this](int e) { return lati_[static_cast<std::size_t>(e)].tipo != Lato::segreto; }) > 1) continue;
         const char* dono = d.si(0.40f) ? "croce" : d.si(0.5f) ? "calice" : "caricatore";
         for (int k = 0; k < 12 && !a_terra(dono, static_cast<int>(i), d); ++k) {}
     }
+    // ciò che il carattere del piano promette sulla mappa: metà già nella prima zona, il resto più in fondo
+    auto spargi = [&](const std::vector<const char*>& che) {
+        std::vector<int> sale;
+        for (std::size_t i = 0; i < nodi_.size(); ++i) if (!nodi_[i].corridoio && !nodi_[i].segreto && static_cast<int>(i) != inizio_) sale.push_back(static_cast<int>(i));
+        for (std::size_t k = 0; k < che.size() && !sale.empty(); ++k) for (int prove = 0; prove < 20 && !a_terra(che[k], d.uno_di(sale), d); ++prove) {}
+    };
+    if (rich_.carattere == Indole::arsenale) spargi({"caricatore", "cartucce", "granata", "caricatore", "cartucce", "granata"});
+    if (rich_.carattere == Indole::corsia) spargi({"cura", "siero", "cura", "cura", "siero", "vita"});
+    if (rich_.carattere == Indole::caveau) spargi({"scrigno", "calice", "scrigno", "calice", "scrigno", "corona"});
     // colpi e cure zona per zona: chi arriva a una serratura ha potuto trovare di che continuare
     for (int z = 0; z <= serrature_; ++z) {
         std::vector<int> sale;
         int nemici = 0;
         for (std::size_t i = 0; i < nodi_.size(); ++i)
-            if (nodi_[i].zona == z && !nodi_[i].segreto)
+            if (nodi_[i].zona == z && !nodi_[i].segreto && tocca(static_cast<int>(i)))
                 for (int k = 0; k < (nodi_[i].corridoio ? 1 : 3); ++k) sale.push_back(static_cast<int>(i));
+        if (sale.empty()) continue;
         for (const Posto& p : mappa.posti) if (const int n = dove(p.p); n >= 0 && nodi_[static_cast<std::size_t>(n)].zona == z) ++nemici;
         const int colpi = conta(z, [](const std::string& t) { return t == "caricatore" || t == "munizioni"; }), cure = conta(z, [](const std::string& t) { return t == "cura" || t == "medicina" ? 3 : t == "pasto" ? 1 : 0; });
         // lungo i muri, dove si va a guardare; al centro intralciano la vista
@@ -574,6 +670,45 @@ void Livello::bottino() {
             if (deponi(grande ? "cura" : "pasto")) k += grande ? 3 : 1;
         }
     }
+}
+
+// I pezzi da raccolta stanno dove si fatica ad arrivare; un capo di vestiario, dove si dorme o dove si tengono le armi. Un flusso a parte: il resto della mappa non si muove
+void Livello::preziosi() {
+    Dado d = flusso(14);
+    auto metti = [&](const char* che, int i) { for (int k = 0; k < 10; ++k) if (k < 5 ? al_muro(che, i, d) : a_terra(che, i, d)) return true; return false; };
+    std::vector<int> lontane, armi;
+    for (std::size_t k = 0; k < nodi_.size(); ++k) {
+        const Nodo& n = nodi_[k];
+        const int i = static_cast<int>(k);
+        if (n.corridoio || i == inizio_ || !tocca(i)) continue;
+        if (n.segreto) { if (d.si(0.55f)) metti("reperto", i); continue; }
+        if (n.zona > 0) lontane.push_back(i);
+        if (n.ruolo == Ruolo::caserma || n.ruolo == Ruolo::armeria || n.ruolo == Ruolo::cabina) armi.push_back(i);
+    }
+    d.mescola(lontane), d.mescola(armi);
+    const int quanti_r = rich_.carattere == Indole::caveau ? 2 : d.si(0.14f + 0.08f * static_cast<float>(rich_.grandezza)) ? 1 : 0;
+    for (std::size_t k = 0; k < lontane.size() && static_cast<int>(k) < quanti_r; ++k) metti("reperto", lontane[k]);
+    if (!armi.empty() && d.si(rich_.carattere == Indole::arsenale ? 0.8f : 0.35f)) metti("veste", armi[0]);
+}
+
+// Le dosi si applicano alla fine: si toglie a sorte, o si aggiunge dove c'è posto. Le chiavi non si toccano mai
+void Livello::dosa() {
+    Dado d = flusso(15);
+    const Dosi& q = rich_.dosi;
+    std::vector<int> sale;
+    for (std::size_t i = 0; i < nodi_.size(); ++i) if (!nodi_[i].corridoio && static_cast<int>(i) != inizio_ && !nodi_[i].segreto && tocca(static_cast<int>(i))) sale.push_back(static_cast<int>(i));
+    auto regola = [&](int dose, auto&& buono, const std::vector<const char*>& che, bool muro) {
+        const auto quanti_c = std::count_if(mappa.oggetti.begin(), mappa.oggetti.end(), [&](const Oggetto& o) { return buono(o.tipo); });
+        if (dose < 100) { std::erase_if(mappa.oggetti, [&](const Oggetto& o) { return buono(o.tipo) && d.fino(100) >= dose; }); return; }
+        if (dose == 100 || sale.empty()) return;
+        const int piu = std::max(1, static_cast<int>(quanti_c) * (dose - 100) / 100);
+        for (int k = 0, prove = 0; k < piu && prove < piu * 12; ++prove) { const char* c = d.uno_di(che); const int i = d.uno_di(sale); k += muro ? al_muro(c, i, d) : a_terra(c, i, d); }
+    };
+    regola(q.colpi, [](const std::string& t) { return t == "caricatore" || t == "cartucce" || t == "granata"; }, {"caricatore", "caricatore", "cartucce", "granata"}, false);
+    regola(q.cure, [](const std::string& t) { return t == "cura" || t == "pasto" || t == "siero" || t == "vita"; }, {"cura", "pasto", "pasto", "siero"}, false);
+    regola(q.tesori, [](const std::string& t) { return t == "croce" || t == "calice" || t == "scrigno" || t == "corona" || t == "reperto"; }, {"croce", "croce", "calice", "calice", "scrigno", "reperto"}, false);
+    regola(q.casse, [](const std::string& t) { return t.starts_with("cassa"); }, {"cassa1", "cassa2"}, true);
+    if (q.luci != 100) for (Luce& l : mappa.luci) { const float k = 0.01f * static_cast<float>(q.luci); l.r *= k, l.g *= k, l.b *= k; }
 }
 
 // Nessun tratto di più di otto celle senza niente: dove manca qualcosa si aggiunge un pezzo adatto alla sala

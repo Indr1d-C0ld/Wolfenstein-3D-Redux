@@ -81,7 +81,7 @@ float Cella::sopra(float x, float y) const {
 const char* nome(Sup s) { return NOMI[static_cast<std::size_t>(s)]; }
 
 const char* nome(Tipo t) {
-    constexpr const char* n[] = {"guardia", "ss", "ufficiale", "mutante", "cane"};
+    constexpr const char* n[] = {"guardia", "ss", "ufficiale", "mutante", "cane", "castellano", "primario", "fonditore"};
     return n[static_cast<std::size_t>(t)];
 }
 
@@ -149,6 +149,13 @@ Mappa Mappa::leggi(const std::string& testo) {
         } else if (voce == "addosso") {                      // che cosa porta il nemico appena scritto
             if (m.posti.empty()) throw std::runtime_error("addosso senza un nemico");
             for (std::string q; r >> q;) m.posti.back().addosso.push_back(q);
+        } else if (voce == "chi") {                          // il grado e il nome proprio del nemico appena scritto
+            if (m.posti.empty()) throw std::runtime_error("chi senza un nemico");
+            r >> m.posti.back().grado >> std::ws;
+            std::getline(r, m.posti.back().chi);
+        } else if (voce == "dorme") {
+            if (m.posti.empty()) throw std::runtime_error("dorme senza un nemico");
+            m.posti.back().dorme = true;
         } else if (voce == "oggetto") {
             Oggetto o;
             r >> o.tipo >> o.p.x >> o.p.y >> o.p.z;
@@ -161,7 +168,7 @@ Mappa Mappa::leggi(const std::string& testo) {
                 std::string t;
                 r >> t;
                 bool noto = false;
-                for (Tipo k : {Tipo::guardia, Tipo::ss, Tipo::ufficiale, Tipo::mutante, Tipo::cane}) if (t == nome(k)) p.tipo = k, noto = true;
+                for (int k = 0; k < static_cast<int>(Tipo::QUANTI); ++k) if (t == nome(static_cast<Tipo>(k))) p.tipo = static_cast<Tipo>(k), noto = true;
                 if (!noto) throw std::runtime_error("nemico sconosciuto: " + t);
             }
             r >> p.p.x >> p.p.y >> p.p.z >> p.ang;
@@ -269,6 +276,8 @@ std::string Mappa::scrivi() const {
             for (const std::string& q : p.addosso) s += " " + q;
             s += "\n";
         }
+        if (!p.chi.empty() || p.grado) riga({"chi", std::to_string(p.grado), p.chi});
+        if (p.dorme) riga({"dorme"});
     }
     for (const Vista& v : viste) riga({"vista", v.nome, num(v.p.x), num(v.p.y), num(v.p.z), num(std::round(v.ang / GRADI)), num(v.alzo), v.corrente ? "" : "spenta"});
     s += "pianta\n";

@@ -36,7 +36,7 @@ bool Audio::leggi_wav(const std::string& file, std::vector<float>& campioni) {
     return false;
 }
 
-Audio::Audio(const std::string& cartella) {
+Audio::Audio(const std::string& cartella) : musica_(FREQUENZA) {
     if (std::filesystem::is_directory(cartella))
         for (const auto& e : std::filesystem::directory_iterator(cartella))
             if (e.path().extension() == ".wav") {
@@ -59,7 +59,8 @@ Audio::Audio(const std::string& cartella) {
 
 Audio::~Audio() { if (flusso_) SDL_DestroyAudioStream(flusso_); }
 
-void Audio::generale(float v) { const std::lock_guard<std::mutex> l(m_); volume_ = v; }
+void Audio::generale(float v, float musica) { const std::lock_guard<std::mutex> l(m_); volume_ = v, musica_v_ = musica; }
+void Audio::musica(Brano b, int tensione) { const std::lock_guard<std::mutex> l(m_); musica_.suona(b), musica_.tensione(tensione); }
 void Audio::zitto() { const std::lock_guard<std::mutex> l(m_); voci_.clear(); for (auto& [n, v] : anelli_) v.vs = v.vd = 0; }
 
 void Audio::suona(const std::string& nome, float volume, float lato, float ovatta, float tono) {
@@ -105,6 +106,7 @@ void Audio::mescola(float* fuori, int quadri) {
     for (Voce& v : voci_) voce(v);
     for (auto& [n, v] : anelli_) voce(v);
     std::erase_if(voci_, [](const Voce& v) { return v.pos > 1e17; });
+    if (musica_v_ > 0) musica_.rendi(fuori, quadri, musica_v_);
     for (int i = 0; i < quadri; ++i) {                      // un freno morbido evita che gli spari insieme gracchino
         const float p = std::max(std::abs(fuori[2 * i]), std::abs(fuori[2 * i + 1])) * volume_;
         const float voluto = p > 0.9f ? 0.9f / p : 1.0f;

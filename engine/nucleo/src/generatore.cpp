@@ -5,8 +5,13 @@
 
 namespace officina {
 
+const char* nome(Indole c) {
+    constexpr const char* n[] = {"guarnigione", "arsenale", "corsia", "caveau", "buio", "comando"};
+    return n[static_cast<std::size_t>(c)];
+}
+
 Mappa genera(const Richiesta& r, int* tentativi, std::vector<std::string>* scarti) {
-    constexpr int MASSIMO = 200;
+    const int MASSIMO = r.carattere == Indole::comando ? 2000 : 200;      // un'arena non sta in ogni pianta
     for (int k = 0; k < MASSIMO; ++k) {
         if (tentativi) *tentativi = k + 1;
         Livello l(r, k);
@@ -14,7 +19,8 @@ Mappa genera(const Richiesta& r, int* tentativi, std::vector<std::string>* scart
             if (scarti) scarti->push_back(l.perche);
             continue;
         }
-        const Rapporto q = collauda(l.mappa, r.grandezza);
+        // chi ha cambiato le dosi vuole proprio quelle: basta che la mappa si possa finire
+        const Rapporto q = r.dosi == Dosi{} ? collauda(l.mappa, r.grandezza) : esamina(l.mappa);
         if (q.buona()) return std::move(l.mappa);
         if (scarti) scarti->insert(scarti->end(), q.difetti.begin(), q.difetti.end());
     }

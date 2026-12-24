@@ -8,6 +8,7 @@
 struct SDL_Window;
 struct SDL_Renderer;
 struct SDL_Texture;
+union SDL_Event;
 
 namespace officina {
 
@@ -23,6 +24,9 @@ public:
 
     void presenta(const Tela& t, const Palette& p);
     void schermo_intero();                          // alterna
+    void converti(SDL_Event& e) const;              // le coordinate del mouse diventano punti della tela
+    void mouse(float& x, float& y) const;           // dov'è adesso, in punti della tela
+    void scrittura(bool si);                        // chiede al sistema i caratteri battuti
     static double secondi();                        // orologio monotono
 
 private:

@@ -23,7 +23,7 @@ struct Dado : Caso {
 struct Rett { int x = 0, y = 0, w = 0, h = 0; int area() const { return w * h; } };
 struct Casella { int x = 0, y = 0; bool operator==(const Casella&) const = default; };
 
-enum class Ruolo : std::uint8_t { corridoio, ingresso, montacarichi, refettorio, cucina, studio, caserma, celle, laboratorio, infermeria, armeria, magazzino, caldaia, cripta, cortile, tesoreria, cabina, QUANTI };
+enum class Ruolo : std::uint8_t { corridoio, ingresso, montacarichi, refettorio, cucina, studio, caserma, celle, laboratorio, infermeria, armeria, magazzino, caldaia, cripta, cortile, tesoreria, cabina, arena, QUANTI };
 const char* nome(Ruolo r);
 
 struct Pelle { Sup lato = Sup::pietra, alto = Sup::pietra_alta, pav = Sup::pavimento, sof = Sup::soffitto; std::vector<Sup> accenti; };
@@ -31,7 +31,7 @@ struct Pelle { Sup lato = Sup::pietra, alto = Sup::pietra_alta, pav = Sup::pavim
 struct Nodo {
     Rett r;
     bool corridoio = false, segreto = false;
-    int zona = -1, premio = 0;                              // premio: 1 chiave d'oro, 2 d'argento, 3 leva, 4 quadro
+    int zona = -1, premio = 0;                              // premio: 1 chiave d'oro, 2 d'argento, 3 leva, 4 quadro, 5 uscita
     Ruolo ruolo = Ruolo::corridoio;
     Pelle pelle{};
     float c = 1.3f;                                         // soffitto della sala
@@ -50,9 +50,15 @@ struct Lato {
     int altro(int n) const { return n == a ? b : a; }
 };
 
+Pelle pelle_di(Ruolo r, Quartiere q, Dado& d);
+struct Mestiere { Ruolo r; int castello, bunker, officine, min, max, lato; float c; };       // quanto è frequente nei tre quartieri, e in che misure sta
+extern const std::array<Mestiere, 13> MESTIERI;
+
 class Livello {
 public:
     Livello(const Richiesta& r, int tentativo);
+    Livello(const Mappa& m, const Riempimento& r);          // adozione.cpp: una mappa che c'è già
+    bool riempi();
     bool costruisci();                                      // falso se qualcosa non si incastra: si riprova
     Mappa mappa;
     std::string perche;
@@ -81,11 +87,22 @@ private:
     void arreda_corridoio(int i, Dado& d);
     void bottino();
     void presidio();
+    void comandante();                                      // chi comanda, nell'arena, e chi gli dorme accanto
+    bool capo() const { return rich_.carattere == Indole::comando; }
+    static bool vasta(const Nodo& n) { return !n.corridoio && !n.segreto && n.r.area() >= 108 && std::min(n.r.w, n.r.h) >= 9; }        // ci sta un'arena
     void dotazioni();                                       // che cosa porta addosso ogni nemico
     void casse();
+    void preziosi();                                        // reperti e capi di vestiario
+    void dosa();                                            // aggiunge o toglie ciò che chi genera ha chiesto
     void colma();
     void viste();
     Mappa::Vista inquadra(int i, float porta);
+
+    // adozione.cpp
+    void riconosce();                                       // sale, passaggi e zone di una mappa disegnata da altri
+    Ruolo adatto(const Nodo& n, Dado& d) const;
+    void veste(int i, const Pelle& p);
+    bool tocca(int i) const { return soli_.empty() || soli_[static_cast<std::size_t>(i)]; }
 
     // --- aiuti per l'allestimento
     enum Stato : std::uint8_t { libera, riservata, usata, piena };         // piena: non ci si passa
@@ -113,6 +130,11 @@ private:
     std::vector<Lato> lati_;
     std::vector<int> di_;                                   // nodo di ogni cella, -1 muro, -2 varco
     std::vector<Stato> stato_;
+    std::vector<char> soli_;                                // le sole sale su cui si può lavorare; vuoto: tutte
+    Riempimento pieno_;
+    bool a_mano_ = false;                                   // una mappa disegnata: senza serrature non ha prime sale tranquille
+    bool quieta(const Nodo& n) const { return n.zona == 0 && !a_mano_; }
+    std::size_t gia_ = 0;                                   // i nemici che c'erano già
     std::vector<Serra> ordine_;                             // la serratura di ogni zona dalla seconda in poi; nessuna = cancello con leva
 };
 

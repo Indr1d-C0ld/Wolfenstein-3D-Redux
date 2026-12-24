@@ -15,6 +15,7 @@ inline float esposizione(float livello) { return std::clamp((livello - 8.0f) / 4
 class Penombra {
 public:
     explicit Penombra(const Mappa& m) : noti_(static_cast<std::size_t>(m.larghezza() * m.altezza()) * 4, -1.0f) {}
+    void scorda() { std::fill(noti_.begin(), noti_.end(), -1.0f); }        // una luce si è rotta: si rifanno i conti
     // da 0 a 1, come Mondo::esposizione
     float in(const Mappa& m, const Punto& q, bool corrente) {
         const int x = static_cast<int>(q.x), y = static_cast<int>(q.y);

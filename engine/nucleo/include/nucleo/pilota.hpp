@@ -1,5 +1,6 @@
 #pragma once
 // Un giocatore simulato: cerca chiavi e comandi, apre porte, combatte ed esce. Serve alle prove, non al gioco.
+#include <map>
 #include <set>
 
 #include "nucleo/mondo.hpp"
@@ -30,12 +31,17 @@ private:
     std::vector<int> strada_;
     Meta meta_;
     std::set<int> scartate_;                                // casse e armi a cui ha rinunciato
+    std::map<int, int> insistito_;                          // quante volte in tutto si è scelta la stessa cosa: chi va e viene fra due se ne accorge
     int pazienza_ = 0, voluta_ = -1, intorno_ = 0;
     int ripensa_ = 0, fermo_ = 0, attesa_ = 0, schiva_ = 0, grilletto_ = 0;
     float lato_ = 1;
+    int riparo_ = -1;                                       // dove aspetta che finisca una raffica troppo lunga
     Punto prima_;
     int agguato_ = -1, tenta_ = 0;                          // chi sta seguendo da dietro, e da quanto
     int buono_ = -1;                                        // l'ultima cella da cui si sapeva dove andare
+    Punto ancora_;                                          // dove stava l'ultima volta che si è spostato davvero
+    int da_ancora_ = 0, vaga_ = 0;
+    float rotta_ = 0;
     int calma_ = 0, lasciata_ = -1, lasciata_fino_ = 0;     // da quanto mira a chi non sa nulla, e chi ha lasciato perdere
 };
 

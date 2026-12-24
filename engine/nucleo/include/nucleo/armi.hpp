@@ -7,11 +7,11 @@
 #include <vector>
 
 #include "nucleo/caso.hpp"
+#include "nucleo/pregi.hpp"
 
 namespace officina {
 
 enum class Modello : std::uint8_t { niente, pistola, mitra, fucile, rotante, QUANTI };
-enum class Rarita : std::uint8_t { comune, campo, scelto, cimelio, unico };
 enum class Calibro : std::uint8_t { corto, lungo };         // pistola e mitra; fucile e rotante
 enum class Modulo : std::uint8_t { niente, caricatore, calcio, mirino, silenziatore, canna, molla, QUANTI };
 enum class Tratto : std::uint8_t { niente, ultimo, lesta, imboscata, recupero, freddo, QUANTI };
@@ -42,8 +42,8 @@ struct Scheda {
 };
 inline constexpr float FINESTRA = 0.15f;                    // e per quanto resta buono il momento
 Scheda scheda(const Arma& a);
+Scheda scheda(const Arma& a, const Vantaggi& v);            // nelle mani di chi la usa
 const char* nome(Modello m);
-const char* nome(Rarita r);
 const char* nome(Modulo m);
 const char* nome(Tratto t);
 const char* spiega(Modulo m);
@@ -77,9 +77,19 @@ struct Corredo {
     int sfortuna = 0;                                       // casse aperte di seguito senza un pezzo Scelto o migliore
     std::uint8_t uniche = 0;                                // quelle già viste in questa spedizione
     int livello = 1;
+    std::array<Indumento, Indumento::POSTI> vesti{};
+    std::uint16_t unici = 0;                                // i capi unici già visti stanotte, per modello
+    std::uint32_t raccolta = 0;                             // i reperti che si hanno già: un doppione vale solo moneta
+    Vantaggi innati, doti;                                  // ciò che si è imparato; e la somma con ciò che si indossa
+    void rivesti() { doti = innati; for (const Indumento& a : vesti) a.somma(doti); }
+    Indumento indossa(const Indumento& a) { Indumento& q = vesti[a.posto()]; const Indumento v = q; q = a, rivesti(); return v; }
 
-    static constexpr std::array<int, 2> SCORTA_MASSIMA{120, 90};
-    static constexpr int GRANATE_MASSIME = 3;
+    static constexpr std::array<int, 2> SCORTA_BASE{120, 90};
+    static constexpr int GRANATE_BASE = 3;
+    int massima(Calibro c) const { return doti.piu(Vantaggio::scorta, SCORTA_BASE[static_cast<std::size_t>(c)]); }
+    int granate_massime() const { return GRANATE_BASE + doti[Vantaggio::granate]; }
+    Scheda mia() const { return scheda(arma(), doti); }     // l'arma in mano, nelle mani di chi gioca
+    int cura(int quanto);                                   // quanto si guarisce davvero
     Arma& arma() { return armi[static_cast<std::size_t>(mano)]; }
     const Arma& arma() const { return armi[static_cast<std::size_t>(mano)]; }
     int& riserva(Calibro c) { return scorta[static_cast<std::size_t>(c)]; }
@@ -98,15 +108,16 @@ inline constexpr int SCORTA_MINIMA = 72, SERBATOIO = 16;             // colpi in
 void rifornisci(Corredo& c);
 
 // Rarità di un pezzo: `minima` la decide il posto, `sfortuna` la memoria delle casse precedenti
-Rarita sorteggia(Rarita minima, int sfortuna, bool unica_possibile, Caso& c);
+Rarita sorteggia(Rarita minima, int sfortuna, bool unica_possibile, Caso& c, int fortuna = 0);
 
 // Fra un livello e l'altro i tesori diventano moneta
 struct Offerta {
-    enum Tipo : std::uint8_t { arma, modulo, cura, siero, corti, lunghi, medico, granata } tipo = cura;
+    enum Tipo : std::uint8_t { arma, modulo, cura, siero, corti, lunghi, medico, granata, veste } tipo = cura;
     Arma pezzo{};
     Modulo quale = Modulo::niente;
     int costo = 0;
     bool venduta = false;
+    Indumento capo{};
 };
 std::vector<Offerta> bottega(const Corredo& c, std::uint32_t seme);
 int resto(const Corredo& c, const Offerta& o);              // quanto vale l'arma che si lascia in cambio

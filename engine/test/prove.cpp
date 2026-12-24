@@ -160,6 +160,42 @@ TEST_SUITE("nucleo") {
         for (int i = 0; i < 60; ++i) m.tic(c), c.salta = !c.salta;
         CHECK(m.g.p.x > 6.0f);                                                              // con un salto si scavalca
     }
+    TEST_CASE("chi salta sopra una cassa, un arredo o una ringhiera non ci resta incastrato") {
+        const std::string vuota = "cella # muro lato=mattone alto=mattone\ncella . f=0 c=2\npartenza 4.5 4.5 0\npianta\n#########\n#.......#\n#.......#\n#.......#\n#.......#\n#.......#\n#########\nfine\n";
+        int provati = 0;
+        for (const char* tipo : {"cassa", "cassa2", "botte", "fusto", "tavola", "armatura", "vaso", "lance", "stufa"})
+            for (int k = 0; k < 24; ++k) {                                                  // ci cade sopra da ogni lato: in mezzo alla sala, lungo un muro, in un angolo
+                Mappa q = Mappa::leggi(vuota);
+                const bool largo = k % 3 == 0;
+                const Punto o{largo ? 4.5f : 7.5f, k % 3 == 2 ? 1.5f : 3.5f, 0};
+                q.oggetti.push_back({tipo, o, 0});
+                Mondo m(q, 1, 0);
+                if (m.cose.empty() || m.cose.back().raggio <= 0) continue;
+                const float a = static_cast<float>(k) * PI / 12, r = m.cose.back().raggio;
+                m.g.p = {std::min(7.7f, o.x + 0.12f * std::cos(a)), std::max(1.3f, o.y + 0.12f * std::sin(a)), 0.55f}, m.g.a_terra = false, m.g.vz = 0;
+                CAPTURE(k);
+                Comandi c;
+                for (int i = 0; i < 140; ++i) m.tic(c);                                     // fermo, scivola giù
+                if (largo) CHECK(std::hypot(m.g.p.x - o.x, m.g.p.y - o.y) > r + 0.2f);
+                c.avanti = 1;
+                for (int i = 0; i < 280; ++i) {                                             // poi se ne va verso il fondo della sala, saltando se serve
+                    m.g.ang = std::atan2(5.2f - m.g.p.y, 1.8f - m.g.p.x), c.salta = i % 40 == 39;
+                    m.tic(c);
+                }
+                CHECK(std::hypot(m.g.p.x - 1.8f, m.g.p.y - 5.2f) < 0.6f);
+                ++provati;
+            }
+        CHECK(provati > 100);
+        Mondo m(Mappa::leggi(PICCOLA), 1, 0);
+        m.g.p = {6.02f, 4.5f, 0.46f}, m.g.a_terra = false;
+        for (int i = 0; i < 70; ++i) m.tic({});
+        CHECK(std::abs(m.g.p.x - 6.0f) > 0.2f);                                             // a cavallo della ringhiera
+        m.g.p = {4.5f, 4.5f, 0}, m.g.ang = 0;                                               // e chi cammina non la attraversa
+        Comandi c;
+        c.avanti = 1;
+        for (int i = 0; i < 200; ++i) m.tic(c);
+        CHECK(m.g.p.x < 6.0f);
+    }
     TEST_CASE("si passa sotto un soffitto basso solo abbassati") {
         Mondo m(Mappa::leggi(PICCOLA), 1, 0);
         m.g.p = {1.5f, 3.5f, 0};
@@ -571,7 +607,7 @@ fine
                 CHECK(compra(c, o) == si);
                 CHECK(c.monete == (si ? prima - dovuto : prima));
                 CHECK(c.monete >= 0);
-                const bool unica = o.tipo == Offerta::arma || o.tipo == Offerta::modulo || o.tipo == Offerta::siero;
+                const bool unica = o.tipo == Offerta::arma || o.tipo == Offerta::modulo || o.tipo == Offerta::siero || o.tipo == Offerta::veste;
                 if (si) CHECK(o.venduta == unica);          // munizioni e cure si ricomprano finché c'è posto
                 if (unica) CHECK_FALSE(compra(c, o));
             }

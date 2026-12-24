@@ -10,6 +10,7 @@
 #include "grafica/risorse.hpp"
 #include "grafica/squadra.hpp"
 #include "grafica/tela.hpp"
+#include "nucleo/carriera.hpp"
 #include "nucleo/mondo.hpp"
 
 namespace officina {
@@ -42,23 +43,36 @@ public:
     float esposizione(const Mondo& m, const Punto& p) const;
     void messaggio(const std::string& s) { messaggio_ = s, da_messaggio_ = 0; }
     // zaino.cpp: targhette, inventario, bottega
-    void zaino(Tela& t, const Mondo& m, int voce) const;    // voce: 0-2 armi, 3-8 tasche
-    void bottega(Tela& t, const Corredo& c, const std::vector<Offerta>& v, int voce, int livello) const;
+    void zaino(Tela& t, const Mondo& m, int voce) const;    // voce: 0-2 armi, 3-8 tasche, 9-12 ciò che si indossa (il secondo foglio)
+    // fascicolo.cpp: la carriera a schermo intero, e la pagella di un piano
+    enum Foglio { fg_grado, fg_perizie, fg_raccolta, fg_registro, fg_albo, FOGLI };
+    void fascicolo(Tela& t, const Carriera& c, int foglio, int voce, bool conferma) const;
+    void pagella(Tela& t, const Mondo& m, const Pagella& p, double da) const;       // da: secondi da quando si è aperta, per i numeri che corrono
+    void insegna(Tela& t, int grado, int cx, int cy, int alto) const;
+    void bottega(Tela& t, const Corredo& c, const std::vector<Offerta>& v, int voce, int livello, const std::string& avanti = "Livello seguente") const;
 
     enum Colore { nero, bianco, osso, grigio, fumo, inchiostro, rosso, ambra, verde, ciano, azzurro, COLORI };
     std::uint8_t colore(Colore c) const { return ui_[c]; }
     std::uint8_t colore(Rarita r) const { constexpr Colore v[] = {osso, verde, azzurro, ambra, rosso}; return ui_[v[static_cast<std::size_t>(r)]]; }
     const Carattere &piccolo, &medio, &grande;
 
+    // per chi disegna una pianta: l'editor
+    const Immagine& superficie(Sup s) const;                // come sta sul muro, ferma
+    const Tabelle& tabelle() const { return tab_; }
+    void icona(Tela& t, const std::string& nome, int cx, int cy, int largo, int alto, int tinta = -1) const;       // tinta: solo la sagoma, di quel colore; un oggetto al centro del punto, alla copia più grande che ci sta
+    int a_capo(Tela& t, const std::string& testo, int x, int y, int w, std::uint8_t c) const;       // va a capo e restituisce la y dopo l'ultima riga
+
 private:
     struct Caratteri { Carattere a, b, c; };
     void arma(Tela& t, const Mondo& m, float fra);
     void targa(Tela& t, int x, int y, int w, int h, int veli = 1) const;
-    void icona(Tela& t, const std::string& nome, int cx, int cy, int largo, int alto) const;       // un oggetto al centro del punto, alla copia più grande che ci sta
-    int a_capo(Tela& t, const std::string& testo, int x, int y, int w, std::uint8_t c) const;       // va a capo e restituisce la y dopo l'ultima riga
     int carta(Tela& t, const Arma& a, const Arma* contro, int x, int y, int w) const;       // nome, rarità, misure, moduli e tratti; restituisce l'altezza
+    int panno(Tela& t, const Indumento& a, const Indumento* contro, int x, int y, int w) const;       // lo stesso per un capo d'abbigliamento
+    void grosso(Tela& t, const std::string& s, int x, int y, int k, std::uint8_t c, Allinea a = Allinea::sinistra) const;      // il carattere grande, ogni punto k volte
+    void avvisi(Tela& t) const;                             // ciò che si è appena guadagnato
     void targhetta(Tela& t, const Mondo& m) const;          // ciò che si ha davanti e si può prendere con E
     void tasche(Tela& t, const Mondo& m) const;
+    void indole(Tela& t, const Mondo& m) const;             // il carattere di chi si sta guardando
     void gesti(Tela& t, const Mondo& m) const;              // ricarica attiva, parti colpite, granate vicine
     const Immagine& im(const std::string& n) const { return ris_.prendi(n); }
     std::string dati_;
@@ -77,17 +91,26 @@ private:
     Squadra squadra_;
     Resa resa_;
     std::uint8_t ui_[COLORI] = {};
-    std::uint8_t grani_[8] = {};
+    std::uint8_t grani_[10] = {};
     std::vector<Figura> figure_;
     std::vector<Lampo> lampi_;
     struct Scoppio { Punto p; int da; };
     std::vector<Scoppio> scoppi_;
+    struct Sbuffo { Punto p; Materia che; float forza; int da; bool specchio; };
+    std::vector<Sbuffo> sbuffi_;                            // dove è appena arrivato un colpo
+    float scossa_ = 0, calore_ = 0;                         // un'esplosione vicina scuote la vista; una canna calda fuma
+    std::size_t buie_ = 0;                                  // lampade rotte già spente
+    std::uint8_t pezzi_[static_cast<std::size_t>(Materia::QUANTE)] = {};       // il colore di una scheggia vista da lontano
+    void velo(Tela& t, const Immagine& im, int x, int y) const;                // un'immagine a mezza trasparenza
     std::string messaggio_;
     int da_messaggio_ = 10000;
     void scopri(const Mondo& m);
     void rivela(const Mondo& m);
     bool rivelata_ = false;
     std::vector<std::uint8_t> viste_;                       // celle gia' viste, per la pianta
+    mutable Vantaggi doti_;                                 // di chi si stanno leggendo le misure delle armi
+    struct Avviso { Merito::Tipo che; int quante, punti, da; };
+    std::vector<Avviso> avvisi_;
     int chiavi_ = 0, tesori_ = 0;                           // gia' annunciati
     std::vector<Punto> prima_, ora_;                        // occhi e guardie agli ultimi due passi, per l'interpolazione
 };

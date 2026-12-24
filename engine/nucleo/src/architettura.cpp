@@ -9,13 +9,13 @@ namespace {
 constexpr int DX[] = {-1, 1, 0, 0}, DY[] = {0, 0, -1, 1};   // ovest, est, nord, sud: le facce di una cella
 using enum Sup;
 
-// Quanto è frequente un mestiere nei tre quartieri, e in che misure sta
-struct Mestiere { Ruolo r; int castello, bunker, officine, min, max, lato; float c; };
-constexpr Mestiere MESTIERI[] = {
+}  // namespace
+
+const std::array<Mestiere, 13> MESTIERI{{
     {Ruolo::refettorio, 6, 2, 2, 48, 400, 6, 1.75f}, {Ruolo::cucina, 3, 2, 1, 20, 72, 4, 1.45f},     {Ruolo::studio, 4, 3, 2, 16, 70, 4, 1.45f},     {Ruolo::caserma, 3, 5, 3, 24, 100, 4, 1.40f},
     {Ruolo::celle, 4, 2, 0, 42, 170, 6, 1.35f},      {Ruolo::laboratorio, 1, 6, 3, 28, 150, 5, 1.70f}, {Ruolo::infermeria, 1, 4, 1, 20, 80, 4, 1.50f}, {Ruolo::armeria, 3, 4, 3, 20, 100, 4, 1.50f},
     {Ruolo::magazzino, 2, 3, 6, 24, 400, 4, 1.80f},  {Ruolo::caldaia, 1, 2, 6, 42, 200, 6, 2.00f},   {Ruolo::cripta, 5, 0, 1, 25, 130, 5, 1.10f},    {Ruolo::cortile, 3, 1, 3, 49, 400, 7, 2.60f},
-    {Ruolo::cabina, 1, 2, 3, 16, 50, 4, 1.40f}};
+    {Ruolo::cabina, 1, 2, 3, 16, 50, 4, 1.40f}}};
 
 Pelle pelle_di(Ruolo r, Quartiere q, Dado& d) {
     const bool c = q == Quartiere::castello, o = q == Quartiere::officine;
@@ -41,13 +41,13 @@ Pelle pelle_di(Ruolo r, Quartiere q, Dado& d) {
         case Ruolo::tesoreria: return o ? rivetti_p : c ? marmo_p : acciaio_p;
         case Ruolo::cabina: return o ? rivetti_p : c ? pietra_p : acciaio_p;
         case Ruolo::montacarichi: return o ? lamiera_p : rivetti_p;
+        case Ruolo::arena: { Pelle p = c ? marmo_p : o ? scuro_p : acciaio_p; if (c) p.pav = selciato, p.accenti = {marmo_crepa}; return p; }
         default: return c ? pietra_p : o ? mattone_p : acciaio_p;
     }
 }
-}  // namespace
 
 const char* nome(Ruolo r) {
-    constexpr const char* n[] = {"corridoio", "ingresso", "montacarichi", "refettorio", "cucina", "studio", "caserma", "celle", "laboratorio", "infermeria", "armeria", "magazzino", "caldaia", "cripta", "cortile", "tesoreria", "cabina"};
+    constexpr const char* n[] = {"corridoio", "ingresso", "montacarichi", "refettorio", "cucina", "studio", "caserma", "celle", "laboratorio", "infermeria", "armeria", "magazzino", "caldaia", "cripta", "cortile", "tesoreria", "cabina", "arena"};
     return n[static_cast<std::size_t>(r)];
 }
 const char* nome(Quartiere q) {
@@ -76,7 +76,7 @@ void Livello::ruoli() {
         } else if (static_cast<int>(i) == inizio_) {
             n.ruolo = Ruolo::ingresso, n.pelle = vie[0], n.c = 1.40f;
         } else if (static_cast<int>(i) == fine_) {
-            n.ruolo = Ruolo::montacarichi, n.pelle = pelle_di(n.ruolo, q_, d), n.c = 1.50f;
+            n.ruolo = capo() ? Ruolo::arena : Ruolo::montacarichi, n.pelle = pelle_di(n.ruolo, q_, d), n.c = capo() ? 2.30f : 1.50f;
         } else if (n.segreto) {
             n.ruolo = Ruolo::tesoreria, n.pelle = pelle_di(n.ruolo, q_, d), n.c = 1.30f;
         } else {
@@ -97,6 +97,10 @@ void Livello::ruoli() {
         for (const Mestiere& m : MESTIERI) {
             if (n.r.area() < m.min || n.r.area() > m.max || std::min(n.r.w, n.r.h) < m.lato) continue;
             float p = static_cast<float>(q_ == Quartiere::castello ? m.castello : q_ == Quartiere::bunker ? m.bunker : m.officine);
+            // il carattere del piano: più armerie in un arsenale, più corsie in una corsia
+            if (rich_.carattere == Indole::arsenale) p *= m.r == Ruolo::armeria ? 5.0f : m.r == Ruolo::caserma ? 2.5f : 1.0f;
+            if (rich_.carattere == Indole::corsia) p *= m.r == Ruolo::infermeria ? 6.0f : m.r == Ruolo::laboratorio ? 3.0f : m.r == Ruolo::cripta ? 2.0f : 1.0f;
+            if (rich_.carattere == Indole::caveau) p *= m.r == Ruolo::studio ? 4.0f : m.r == Ruolo::refettorio || m.r == Ruolo::magazzino ? 1.8f : 1.0f;
             for (int k = usati[m.r]; k > 0; --k) p *= 0.30f;
             // chi ha i comandi sta dove hanno senso
             if (n.premio == 3) p *= m.r == Ruolo::caldaia || m.r == Ruolo::magazzino || m.r == Ruolo::cabina ? 9.0f : 0.4f;
@@ -334,6 +338,15 @@ void Livello::struttura() {
                 if (!(corto >= 7 && d.si(0.6f) && fossa(-0.25f, cemento, striscia, 2))) sagoma();
                 break;
             case Ruolo::tesoreria: if (corto >= 6) fossa(0.25f, marmo, gradino, 2); break;
+            case Ruolo::arena: {
+                // due file di colonne e qualche cassa bassa: ripari che si vedono, con giri larghi intorno
+                const int s0 = corto >= 11 ? 3 : 2;
+                for (int l = 2 + (lungo - 5) % 4 / 2; l < lungo - 1; l += 4) tonda(l, s0), tonda(l, corto - 1 - s0);
+                if (q_ == Quartiere::castello) for (int q = 0; q < 4; ++q) mura(n, {{q & 1 ? r.x + r.w - 1 : r.x, q & 2 ? r.y + r.h - 1 : r.y}});
+                casse(std::max(3, r.area() / 40));
+                for (const Casella& c : celle(static_cast<int>(i), false)) if (at(c).pav == cassa) at(c).f = 0.5f, at(c).lato = cassa_bassa;
+                break;
+            }
             case Ruolo::armeria: if (lungo >= 7) pilastri(3); break;
             case Ruolo::ingresso: if (lungo >= 7 && d.si(0.7f)) pilastri(3); else sagoma(); break;
             case Ruolo::magazzino:
@@ -399,6 +412,8 @@ void Livello::pelli() {
                 const int ax = x - (f > 1), ay = y - (f < 2);
                 const bool vicino = ax >= 0 && ay >= 0 && mappa.at(ax, ay).muro && mappa.at(ax, ay).pelle[k] != niente && mappa.at(ax, ay).pelle[k] != p.lato;
                 c.pelle[k] = !p.accenti.empty() && !vicino && d.si(0.15f) ? d.uno_di(p.accenti) : p.lato, c.pelle_alta[k] = p.alto;
+                // nell'arena delle officine le bocche dei forni guardano dentro, una ogni quattro passi
+                if (nodi_[static_cast<std::size_t>(n)].ruolo == Ruolo::arena && q_ == Quartiere::officine && c.uso == Uso::niente && (f > 1 ? x : y) % 4 == 1) c.pelle[k] = forno, c.pelle_alta[k] = mattone_scuro;
             }
         }
     // leva, quadro e montacarichi: sulla parete più lontana dalle porte, davanti a una cella libera

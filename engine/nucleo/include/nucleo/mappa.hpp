@@ -52,6 +52,7 @@ struct Cella {
     }
     float piede() const { return soletta() ? s1 : f; }     // dove poggiano le ringhiere
     float sopra(float x, float y) const;                   // quota del soffitto in quel punto del mondo
+    bool operator==(const Cella&) const = default;
 };
 
 struct Punto { float x = 0.0f, y = 0.0f, z = 0.0f; };
@@ -62,10 +63,12 @@ struct Luce { Punto p; float r = 1, g = 1, b = 1, raggio = 5; Gruppo gruppo = Gr
 struct Oggetto { std::string tipo; Punto p; float ang = 0; };
 
 // Chi abita la mappa
-enum class Tipo : std::uint8_t { guardia, ss, ufficiale, mutante, cane };
+enum class Tipo : std::uint8_t { guardia, ss, ufficiale, mutante, cane, castellano, primario, fonditore, QUANTI };      // gli ultimi tre comandano un distretto
 const char* nome(Tipo t);
+inline bool capo(Tipo t) { return t >= Tipo::castellano; }
 struct Sala { std::string nome; int x = 0, y = 0, w = 0, h = 0; };         // per la pianta, l'interfaccia e i controlli
-struct Posto { Tipo tipo = Tipo::guardia; Punto p; float ang = 0; std::vector<Punto> ronda{}; bool rinforzo = false; std::vector<std::string> addosso{}; };       // addosso: che cosa lascia cadere, oltre all'arma
+struct Posto { Tipo tipo = Tipo::guardia; Punto p; float ang = 0; std::vector<Punto> ronda{}; bool rinforzo = false; std::vector<std::string> addosso{}; std::string chi{}; int grado = 0; bool dorme = false; };
+// addosso: che cosa lascia cadere, oltre all'arma; chi: nome proprio, per chi ne ha uno; grado: quanto è più forte del solito; dorme: finché non lo chiamano
 
 // Cosa ha incontrato un raggio. faccia: 0 ovest, 1 est, 2 nord, 3 sud (lato della cella colpita), 4 sopra, 5 sotto, 6 cielo
 inline constexpr float RINGHIERA = 0.44f;                   // altezza delle ringhiere

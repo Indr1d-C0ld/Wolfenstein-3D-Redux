@@ -68,16 +68,62 @@ The local reference build used cached upstream sources and SDL files. A clean ne
 
 ![The Foundry in the new engine, 960 × 540 in 256 colours](images/043-fonderia.png)
 
-Officina is moving from ECWolf to its own **C++20 and SDL3** engine at **960 × 540** in **256 colours**. From the title screen you pick a level generated from a seed or one of two hand-written maps. Release 041 stays playable as the reference.
+Officina is moving from ECWolf to its own **C++20 and SDL3** engine at **960 × 540** in **256 colours**. From the title screen you start a **night of nine floors**, play a single level or open the **map editor**. The in-game text is Italian. Release 041 stays playable as the reference.
 
 ~~~sh
 bash engine/costruisci.sh          # CMake, Ninja, a C++20 compiler and SDL3 3.2 or later
 engine/build/officina data
-engine/build/prove                 # rules, generator, simulated games, 256-colour check
+engine/build/prove                 # 79 tests: rules, generator, simulated games, editor, 256 colours
 engine/build/officina-banco data tempi 8
 ~~~
 
 Controls: WASD and mouse, click to fire, `1` `2` `3` or the wheel to switch weapon, `R` reload, `E` use and take, `V` or right button knife, `G` or middle button grenade, `X` drag a body, `H` heal, `I` inventory, `Space` jump, `Ctrl` crouch, `Shift` walk, `Tab` floor plan, `F2` change look, `F3` timings, `F11` full screen, `F12` screenshot.
+
+### A night in the complex
+
+![The night map: three districts, branching routes and a commander at the end of each](images/050-notte.png)
+
+You go in at 22:00 and dawn breaks at 06:00. In between lie nine floors in three districts, joined by branching routes. Before choosing a floor you see its character, size, garrison strength and likely finds.
+
+- **Six kinds of floor.** Garrison, arsenal, ward, vault, blackout and command differ in enemies, loot and light.
+- **The clock.** A small floor costs half an hour, a large one more than an hour. Resting restores health and costs 45 minutes. After dawn the garrison goes up a rank.
+- **A fall does not end the night.** You return to the last stop, lose half an hour and choose whether to retry, shop or take another route. The commander keeps some of the wounds.
+- **The officer who saw you.** If he survives he finds you again on the next floor, promoted and with the same temperament.
+- **Resume at any time.** The night saves itself at every stop.
+
+At the end of each district the goods lift only moves once the commander is down. Each has a gesture that gives warning and a moment when he is exposed.
+
+| Colonel Varn, the Castellan | Doctor Raske, the Head Physician | Master Grell, the Founder |
+|---|---|---|
+| ![The Castellan with his two rotary guns](images/050-castellano.png) | ![The Head Physician among the vapours of his vials](images/050-primario.png) | ![The Founder among the foundry vents](images/050-fonditore.png) |
+| Sweeps the hall with two rotary guns, then has to let them cool. The armour holds until it breaks open. | Keeps his distance, throws vials of poisonous vapour and wakes his subjects. | Lobs grenades. Up close he slams a hammer, which you avoid by jumping. |
+
+### Who you are facing
+
+Every enemy gets a **temperament** and seven traits from the seed: courage, fury, caution, discipline, insight, sight and aim. The class sets the limits. A guard can be brave, but not as brave as an SS trooper; a mutant knows no caution.
+
+| Temperament | What he does |
+|---|---|
+| Spavaldo (bold) | comes at you, above all while you reload |
+| Cauto (cautious) | fires from corners and keeps his distance |
+| Ligio (dutiful) | follows orders; lost without an officer |
+| Nervoso (nervous) | hears everything, shoots badly, may run |
+| Cacciatore (hunter) | works out where you are going, circles you and does not call out |
+| Vendicativo (vengeful) | loses all judgement when a comrade falls |
+| Freddo (cold) | waits at the doorway with his weapon levelled |
+| Svogliato (idle) | hardly looks and soon gives up the search |
+
+- **Watch and learn.** Keep someone in your sights for a moment and you read his name and temperament. Recognising it earns experience.
+- **The garrison learns too.** Camp behind the same corner and you get flanked and shelled with grenades. Rush in and someone will be waiting. Your reputation carries over between floors and appears on the map under «Di te si dice».
+
+### What a shot leaves behind
+
+![The same shot on iron, wood, shutter, brick, vase, lamp, barrel and pans](images/050-effetti.png)
+
+- **Sixteen materials.** Stone, brick, wood, iron, glass, cloth, earthenware, water, wine and more each have their own puff, splinters, mark and sound.
+- **Furniture breaks.** A vase shatters, a barrel spills wine, a pipe vents steam. A broken lamp really goes out: the room stays dark and guards see you less.
+- **Bodies react.** Blood reaches the wall behind, shots push, and a blast moves even the fallen.
+- **Each weapon has its own muzzle flash** and lights the room with its own strength. Grenades leave scorch marks and smoke.
 
 ### Levels from a seed
 
@@ -88,6 +134,7 @@ The same seed always gives the same level. Choose a size (small, medium, large) 
 - **Mission.** Two to four locks per level: gold key, silver key, portcullis with a lever, magnetic door with an electrical panel. None can be bypassed. Loops, shortcuts and secret passages keep the route from being a single line.
 - **Rooms with a purpose.** Sixteen kinds, from refectory to crypt, with vaults, columns, pits, galleries and courtyards. Furniture comes in recognisable groups.
 - **Never deserted.** An independent checker rereads every level and rejects bare rooms, empty stretches, dead ends without a reward, unlit rooms and ammunition shortages.
+- **Doses.** Enemies, elites, dogs, ammunition, care, treasure, crates, lights and locks can be set before generating, from none to triple.
 - **Plan and summary.** `Tab` shows what you have seen, with doors coloured by lock. The exit screen gives the share of enemies, secrets and treasure.
 
 ![Floor plan of seed 77, Bunker district](images/046-pianta.png)
@@ -101,11 +148,13 @@ The same seed always gives the same level. Choose a size (small, medium, large) 
 The simulated player is there to find dead stops. Pace and difficulty still need manual play.
 
 ~~~sh
+engine/build/officina --aiuto                               # help
 engine/build/officina data --genera 77 --grandezza 2 --quartiere bunker
 engine/build/officina-genera scrivi 77 level.map 2          # write: seed, file, size 1 to 3
 engine/build/officina-genera lotto 1 100 2                  # batch: check a hundred seeds
 engine/build/officina-genera gioca 1 20 2                   # play: simulate twenty levels
 engine/build/officina-genera gioca 1 20 2 -1 1              # the same levels, quietly; 2 for assault
+engine/build/officina-genera notte 1 4                      # night: simulate four whole nights
 python3 strumenti/pianta046.py level.map plan.png 14        # draw the floor plan, needs Pillow
 ~~~
 
@@ -135,6 +184,38 @@ You carry a pistol, two long guns and six pockets, so every find is a choice.
 | **A key you can see** | **The shop** |
 | ![A guard with the gold key on the belt](images/047-chiave.png) | ![Shop between levels](images/047-bottega.png) |
 
+### Career, clothing and relics
+
+![The report at the end of a floor](images/051-pagella.png)
+
+Every floor ends with a grade from D to S, weighing discovery, craft, skin and time. The grade multiplies experience.
+
+- **Forty levels and ten ranks.** Each level gives one point to spend on **25 skills** in five branches: marksman, shadow, grit, demolition and trader. The last entry of each branch changes a rule: crouching, for instance, becomes completely silent. Points can be taken back and spent again.
+- **Clothing.** Jacket, boots, belt and charm: sixteen items and eight unique pieces, with perks that grow with rarity. They last one night.
+- **Thirty relics in six sets.** They stay in your collection for good. A complete set gives a permanent advantage.
+- **Seven levels of rigour.** Winning a night opens the next: a stronger garrison, weaker healing, falls that cost an hour.
+- **Dossier.** Rank, skills, collection, 46 statistics and the ten best nights can be read from the title screen and between floors.
+
+| Skills | Collection |
+|---|---|
+| ![Twenty-five skills in five branches](images/051-perizie.png) | ![Thirty relics in six sets](images/051-raccolta.png) |
+
+### The map editor
+
+![The editor with the panel that generates a map from a seed and doses](images/051-editor.png)
+
+It opens from the title screen and works on the same maps the generator writes. Start from an empty hall, or generate a level from a seed and change it.
+
+- **Eleven tools.** Select, room, wall, passages, controls, surfaces, heights, objects, enemies, lights and start. Every action can be undone and redone.
+- **Copy and turn.** An area can be copied, turned by a quarter, mirrored and pasted with everything inside.
+- **Fill.** Draw the walls and leave furniture, lights, enemies and loot to the generator, in one room or the whole map.
+- **Check.** It tells you whether the map can be finished, what is missing and where.
+- **Try.** `F5` plays it at once, `Shift F5` starts from under the mouse, `F6` walks through it without enemies. Then you return to the editor.
+
+![The heights tool, with ledges, stairs, columns, vaults and walkways](images/051-editor-quote.png)
+
+Maps are text files in `~/.local/share/Officina/stanza042/mappe/`. They appear under «Un livello solo» (single level), where they give a quarter of the experience and no relics.
+
 ### Combat
 
 ![A German shepherd leaps while a guard takes aim](images/048-cane.png)
@@ -161,15 +242,17 @@ The weapon you carry decides how you play. With a silenced P38 you move through 
 |---|---|---|
 | ![Knife behind a guard](images/048-coltello.png) | ![Stick grenade thrown at two enemies](images/048-granata.png) | ![Active reload bar and nearby grenade marker](images/048-ricarica.png) |
 
-The simulated player tackles the same levels in two ways. Averages over games won, 80 medium levels per style:
+One hundred and sixty whole nights played by the simulated player, 1,440 floors: all finished, 151 of them before dawn, 99 without a fall.
+
+The same player tackles the same levels in two ways. Averages over games won, 80 medium levels per style:
 
 | | Quiet, P38 | Assault, rotary gun |
 |---|---:|---:|
-| Won | 70 of 80 | 61 of 80 |
-| Alarms | 7.8 | 14.9 |
-| Silent kills | 1.8 | 0 |
-| Rounds fired | 67 | 180 |
-| Enemies disarmed | 1.4 | 5.9 |
+| Won | 77 of 80 | 59 of 80 |
+| Alarms | 7.3 | 14.3 |
+| Silent kills | 2.3 | 0 |
+| Rounds fired | 72 | 168 |
+| Enemies disarmed | 1.5 | 5.1 |
 
 ### Hand-written maps and assets
 
@@ -190,5 +273,7 @@ The simulated player tackles the same levels in two ways. Averages over games wo
 `python3 strumenti/serie042.py soldati` renders them again: about 23 minutes of CPU time, shared between cores. `python3 strumenti/soldati049.py foglio test.png guardia mira fuoco0` draws only the listed poses.
 
 If you own Wolfenstein 3D, `cast` and `pareti` do for the other enemies and for the classic walls what `classica` does for the guard; the results stay in `data/locale/`. The 1992 game drew aiming, firing, pain and death from the front only: for the other sides, and for the new gestures, the engine uses the repository models.
+
+**Commanders, effects, relics and the night view** are original too: `capi050.py`, `effetti050.py`, `reperti051.py` and `notte050.py` in `strumenti/` each rewrite their own pack in `data/serie/`.
 
 The first-person weapons, knife and grenade are original models rendered by `strumenti/arma043.cpp`; a full rebuild takes several minutes. If you own Wolfenstein 3D, `python3 strumenti/serie042.py classica` redraws the 1992 guard at four times the resolution from your own `VSWAP.WL6` (in `pre_assets/Wolf3D/WOLF3D/WOLF3D/`) and writes it to `data/locale/`, which is never committed. It needs Python with NumPy, SciPy and Pillow, plus the game palette in `.re/run/lab/gamepal.dac`.

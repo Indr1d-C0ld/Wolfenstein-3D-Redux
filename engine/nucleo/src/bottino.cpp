@@ -38,8 +38,32 @@ std::vector<std::string> inventario(Tipo t, int zona, Caso& c) {
     return v;
 }
 
+const char* nome(Merito::Tipo t) {
+    constexpr const char* n[] = {"A terra", "Colpo alla testa", "In silenzio", "Colto di sorpresa", "Tiro lungo", "Scoppio", "Per mano loro", "Disarmato", "Di fila", "Carattere capito", "Segreto", "Cassa", "Tesoro", "Reperto", "Chi ti cercava", "Comandante"};
+    return n[t];
+}
+void Mondo::merita(Merito::Tipo t, int punti) { meriti.push_back({t, punti}), ++g.meriti[t], g.esperienza += punti; }
+
+// Un nemico vale quello che costa; il modo in cui cade aggiunge il resto
+void Mondo::vanta(const Guardia& a, bool testa, bool sorpreso, bool zitto, float d) {
+    constexpr int VALE[] = {10, 18, 25, 22, 8, 500, 500, 500};
+    ++g.per_tipo[static_cast<std::size_t>(a.tipo)], ++g.per_causa[static_cast<std::size_t>(causa_)];
+    if (capo(a.tipo)) return merita(Merito::comandante, VALE[static_cast<std::size_t>(a.tipo)] + 60 * a.grado);
+    merita(Merito::caduto, VALE[static_cast<std::size_t>(a.tipo)] * (100 + 6 * a.grado) / 100);
+    if (!a.chi.empty()) merita(Merito::nemesi, 120);
+    if (testa) merita(Merito::testa, 5);
+    if (zitto) merita(Merito::silenzio, 12);
+    else if (sorpreso && causa_ < Causa::scoppio) merita(Merito::sorpresa, 5);
+    if (causa_ == Causa::scoppio) merita(Merito::scoppio, 6);
+    if (causa_ == Causa::altrui) merita(Merito::altrui, 15);
+    if (causa_ < Causa::lama && d > 12.0f) merita(Merito::lontano, 6);
+    fila_ = tempo - ultimo_caduto_ < 4 * TIC ? fila_ + 1 : 1, ultimo_caduto_ = tempo;
+    if (fila_ > 1) merita(Merito::fila, 4 * std::min(5, fila_));
+}
+
 Cosa Mondo::crea(const std::string& tipo, const Punto& p, float ang) {
     Cosa c{Cosa::arredo, p, true, 0, -1, tipo, 0, ang};
+    c.fatta = fibra(tipo);
     if (tipo == "lampada") { c.tipo = Cosa::lampada; return c; }
     if (tipo == "fiamma") { c.tipo = Cosa::fiamma; return c; }
     if (tipo == "vapore") { c.tipo = Cosa::vapore; return c; }
@@ -53,14 +77,19 @@ Cosa Mondo::crea(const std::string& tipo, const Punto& p, float ang) {
         {"chiave_oro", Cosa::chiave, 1, "chiave_oro"}, {"chiave_argento", Cosa::chiave, 2, "chiave_arg"}, {"mappa", Cosa::mappa, 1, "mappa"}, {"modulo", Cosa::modulo, 1, "modulo"}, {"granata", Cosa::granata, 1, "granata"},
         {"medaglia", Cosa::tesoro, 250, "medaglia"}, {"croce", Cosa::tesoro, 100, "croce"}, {"calice", Cosa::tesoro, 500, "calice"}, {"scrigno", Cosa::tesoro, 1000, "scrigno"}, {"corona", Cosa::tesoro, 5000, "corona"},
         {"pistola", Cosa::arma, 1, "pistola"}, {"mitra", Cosa::arma, 2, "mitra"}, {"fucile", Cosa::arma, 3, "fucile"}, {"rotante", Cosa::arma, 4, "rotante"},
+        {"veste", Cosa::veste, -1, ""}, {"giubba", Cosa::veste, 0, ""}, {"stivali", Cosa::veste, 1, ""}, {"cintura", Cosa::veste, 2, ""}, {"amuleto", Cosa::veste, 3, ""}, {"reperto", Cosa::reperto, 0, ""},
         {"cassa1", Cosa::cassa, 1, "cassa"}, {"cassa2", Cosa::cassa, 2, "cassa"}, {"cassa3", Cosa::cassa, 3, "cassa"}};
     const auto q = std::find_if(std::begin(VOCI), std::end(VOCI), [&tipo](const Voce& k) { return tipo == k.nome; });
     c.raggio = ingombro(tipo);
+    if (tipo.starts_with("r_"))                             // un reperto preciso, chiesto per nome
+        if (const int k = reperto_di(tipo.substr(2)); k >= 0) { c.tipo = Cosa::reperto, c.quanto = k; return c; }
     if (q == std::end(VOCI)) return c;
     c.tipo = q->tipo, c.quanto = q->quanto, c.nome = q->immagine;
     if (tipo == "cartucce") c.calibro = Calibro::lungo;
     if (c.tipo == Cosa::arma) c.pezzo = forgia(static_cast<Modello>(c.quanto), sorteggia(Rarita::comune, 0, false, fortuna_), fortuna_);
     if (c.tipo == Cosa::modulo) c.quale = static_cast<Modulo>(1 + fortuna_.fino(static_cast<int>(Modulo::QUANTI) - 1));
+    if (c.tipo == Cosa::veste) c.capo = cuci(q->quanto, sorteggia(Rarita::campo, 0, false, fortuna_, g.doti[Vantaggio::fortuna]), fortuna_), c.nome = immagine(c.capo);
+    if (c.tipo == Cosa::reperto) c.quanto = reperto_a_sorte(Rarita::comune, g.doti[Vantaggio::fortuna], fortuna_), c.nome = std::string("r_") + reperto(c.quanto).sigla;
     return c;
 }
 
@@ -86,7 +115,24 @@ void Mondo::lascia(Cosa c, const Punto& p, float ang, float quanto) {
 
 // Quello che un nemico portava cade attorno a lui: prima l'arma, poi il resto a ventaglio
 void Mondo::bottino(Guardia& a) {
-    const auto tutto = static_cast<float>(a.addosso.size() + (a.arma.c_e() ? 1u : 0u));
+    // qualcuno indossa di meglio dell'uniforme, qualcuno ha rubato prima di te; chi ha un nome, sempre
+    const bool grande = capo(a.tipo), noto = !a.chi.empty();
+    constexpr float VESTE[] = {0.03f, 0.07f, 0.13f, 0.02f, 0, 1, 1, 1}, PREZIOSO[] = {0.005f, 0.012f, 0.04f, 0.012f, 0, 1, 1, 1};
+    const float buona = g.doti.piu(Vantaggio::fortuna);
+    std::vector<Cosa> piu;
+    if (noto || fortuna_.uno() < VESTE[static_cast<std::size_t>(a.tipo)] * buona) {
+        Cosa c = crea("veste", a.p, fortuna_.fra(0, 2 * PI));
+        const Rarita r = sorteggia(grande ? Rarita::cimelio : noto ? Rarita::scelto : Rarita::campo, 0, noto && g.unici == 0, fortuna_, g.doti[Vantaggio::fortuna]);
+        c.capo = cuci(-1, r, fortuna_), c.nome = immagine(c.capo);
+        if (r == Rarita::unico) g.unici = static_cast<std::uint16_t>(g.unici | 1u << (c.capo.modello - 1));
+        piu.push_back(c);
+    }
+    if (noto || fortuna_.uno() < PREZIOSO[static_cast<std::size_t>(a.tipo)] * buona) {
+        Cosa c = crea("reperto", a.p, 0);
+        c.quanto = reperto_a_sorte(grande ? Rarita::scelto : noto ? Rarita::campo : Rarita::comune, g.doti[Vantaggio::fortuna], fortuna_), c.nome = std::string("r_") + reperto(c.quanto).sigla;
+        piu.push_back(c);
+    }
+    const auto tutto = static_cast<float>(a.addosso.size() + piu.size() + (a.arma.c_e() ? 1u : 0u));
     float k = 0;
     const float inizio = fortuna_.fra(0, 2 * PI);
     auto giu = [&](Cosa c) { const float v = inizio + 2 * PI * k++ / std::max(1.0f, tutto); lascia(std::move(c), a.p, v, 0.36f + 0.08f * fortuna_.uno()); };
@@ -96,6 +142,7 @@ void Mondo::bottino(Guardia& a) {
         giu(c);
     }
     for (const std::string& q : a.addosso) giu(crea(q, a.p, fortuna_.fra(0, 2 * PI)));
+    for (const Cosa& c : piu) giu(c);
     a.arma = {}, a.addosso.clear();
 }
 
@@ -106,7 +153,7 @@ void Mondo::cerca_vicina() {
     float meglio = 1e6f;
     for (std::size_t i = 0; i < cose.size(); ++i) {
         const Cosa& c = cose[i];
-        if (!c.presente || c.aperta || !(c.tipo == Cosa::cassa || c.tipo == Cosa::arma || (c.tipo == Cosa::modulo && c.gruppo >= 0))) continue;
+        if (!c.presente || c.aperta || !(c.tipo == Cosa::cassa || c.tipo == Cosa::arma || c.tipo == Cosa::veste || (c.tipo == Cosa::modulo && c.gruppo >= 0))) continue;
         const float dx = c.p.x - g.p.x, dy = c.p.y - g.p.y, d = norma(dx, dy), lato = std::abs(giro(std::atan2(dy, dx) - g.ang));
         if (d > 1.35f || std::abs(c.p.z - g.p.z) > 0.9f || (d > 0.4f && lato > 0.7f)) continue;
         const float v = (d > 0.4f ? lato : 0.3f) + d * 0.25f;
@@ -119,6 +166,15 @@ void Mondo::prendi(std::size_t i) {
     if (c.tipo == Cosa::modulo) {
         if (!g.intasca({Tasca::modulo, c.quale})) { suona(Suono::piene, g.p), notizia = "Tasche piene."; return; }
         suona(Suono::raro1, g.p), notizia = std::string(nome(c.quale)) + " in tasca";
+    } else if (c.tipo == Cosa::veste) {
+        const Indumento vecchio = g.indossa(c.capo);
+        if (vecchio.c_e()) {
+            Cosa v = crea("arredo", c.p, g.ang + 1.2f);
+            v.tipo = Cosa::veste, v.capo = vecchio, v.nome = immagine(vecchio), v.raggio = 0;
+            lascia(v, g.p, g.ang, 0.62f);
+        }
+        suona(Suono::scatto, g.p), suona(tono(c.capo.rarita), g.p);
+        notizia = nome(c.capo) + (c.capo.rarita == Rarita::unico ? std::string(". ") + storia(c.capo) : std::string(", ") + nome(c.capo.rarita));
     } else {
         const int k = g.posto(c.pezzo);
         Arma vecchia = g.armi[static_cast<std::size_t>(k)];
@@ -143,17 +199,19 @@ void Mondo::prendi(std::size_t i) {
 
 // Due pezzi diversi fra cui scegliere, più una scorta che non dipende dalla fortuna
 void Mondo::apri_cassa(std::size_t i) {
-    cose[i].aperta = true, ++casse_aperte;
+    cose[i].aperta = true, ++casse_aperte, merita(Merito::cassa, 10 + 10 * cose[i].quanto);
     const Cosa q = cose[i];
     suona(Suono::cassa, q.p), rumore(q.p, 5.0f);
-    notizia = "Due pezzi: se ne prende uno solo.";
+    const bool terzo = g.doti[Vantaggio::terza] > 0;
+    const int buona = g.doti[Vantaggio::fortuna];
+    notizia = terzo ? "Tre pezzi: se ne prende uno solo." : "Due pezzi: se ne prende uno solo.";
     const auto minima = static_cast<Rarita>(q.quanto);
     const int gruppo = casse_aperte;
     Rarita alta = Rarita::comune;
     Modello primo = Modello::niente;
     std::vector<Cosa> offerta;
     auto metti_arma = [&] {
-        const Rarita r = sorteggia(minima, g.sfortuna, g.uniche == 0, fortuna_);
+        const Rarita r = sorteggia(minima, g.sfortuna, g.uniche == 0, fortuna_, buona);
         Modello m = primo;
         while (m == primo || m == Modello::niente) {        // la pistola esce più di rado: ce l'hanno già tutti
             const int v = fortuna_.fino(10);
@@ -165,18 +223,31 @@ void Mondo::apri_cassa(std::size_t i) {
         if (r == Rarita::unico) g.uniche = static_cast<std::uint8_t>(g.uniche | 1 << static_cast<int>(m));
         alta = std::max(alta, r), offerta.push_back(c);
     };
+    auto metti_veste = [&] {
+        const Rarita r = sorteggia(minima, g.sfortuna, g.unici == 0, fortuna_, buona);
+        Cosa c = crea("arredo", q.p, q.ang);
+        c.tipo = Cosa::veste, c.raggio = 0, c.capo = cuci(-1, r, fortuna_);
+        for (int prove = 0; prove < 8 && r != Rarita::unico && pregio(c.capo) <= pregio(g.vesti[c.capo.posto()]); ++prove) c.capo = cuci(-1, r, fortuna_);        // meglio se serve
+        c.nome = immagine(c.capo);
+        if (r == Rarita::unico) g.unici = static_cast<std::uint16_t>(g.unici | 1u << (c.capo.modello - 1));
+        alta = std::max(alta, r), offerta.push_back(c);
+    };
     metti_arma();
-    if (q.quanto < 3 && fortuna_.uno() < 0.6f) {            // un pezzo da montare su ciò che si ha già
+    const float sorte = fortuna_.uno();
+    if (sorte < (q.quanto == 1 ? 0.36f : 0.45f)) {          // qualcosa da indossare
+        metti_veste();
+    } else if (q.quanto < 3 && sorte < 0.74f) {             // un pezzo da montare su ciò che si ha già
         Cosa c = crea("modulo", q.p, q.ang);
         for (int prove = 0; prove < 20 && !adatto(g.arma().modello, c.quale); ++prove) c.quale = static_cast<Modulo>(1 + fortuna_.fino(static_cast<int>(Modulo::QUANTI) - 1));
         offerta.push_back(c);
     } else {
         metti_arma();
     }
+    if (terzo) offerta[1].tipo == Cosa::veste ? metti_arma() : metti_veste();
     g.sfortuna = alta >= Rarita::scelto ? 0 : g.sfortuna + 1;
     const float cs = std::cos(q.ang), sn = std::sin(q.ang);
     for (std::size_t k = 0; k < offerta.size(); ++k) {      // affiancati sul bordo della cassa
-        const float l = k ? 0.27f : -0.27f;
+        const float l = terzo ? 0.33f * (static_cast<float>(k) - 1.0f) : k ? 0.27f : -0.27f;
         Cosa& c = offerta[k];
         c.gruppo = gruppo, c.p = {q.p.x - sn * l + cs * 0.12f, q.p.y + cs * l + sn * 0.12f, q.p.z + 0.36f};
         cose.push_back(c);
@@ -191,9 +262,9 @@ bool Mondo::usa_tasca(int k) {
     switch (t.tipo) {
         case Tasca::cura:
             if (g.salute >= 100) return false;
-            g.salute = std::min(100, g.salute + 40), t = {}, suona(Suono::raccogli, g.p);
+            g.cura(40), t = {}, suona(Suono::raccogli, g.p);
             return true;
-        case Tasca::siero: g.siero = SIERO, g.salute = std::min(100, g.salute + 10), t = {}, suona(Suono::siero, g.p), notizia = "Siero: veloce e saldo per dodici secondi, poi si paga."; return true;
+        case Tasca::siero: g.siero = g.doti.piu(Vantaggio::siero, SIERO), g.cura(10), t = {}, suona(Suono::siero, g.p), notizia = "Siero: veloce e saldo per " + std::to_string(g.siero / TIC) + " secondi, poi si paga."; return true;
         case Tasca::modulo: {
             Arma& a = g.arma();
             const Montaggio r = monta(a, t.quale);
@@ -226,10 +297,17 @@ void Mondo::lascia_arma(int k) {
     if (g.mano == k || g.prossima == k) g.mano = g.prossima = g.armi[static_cast<std::size_t>(3 - k)].c_e() ? 3 - k : 0, g.ricarica = 0, g.giri = 0, g.rinculo = 0, g.cambio = CAMBIO / 2;
 }
 
+void Mondo::lascia_veste(int k) {
+    if (k < 0 || k >= Indumento::POSTI || !g.vesti[static_cast<std::size_t>(k)].c_e()) return;
+    Cosa c = crea("arredo", g.p, g.ang + 1.2f);
+    c.tipo = Cosa::veste, c.capo = g.vesti[static_cast<std::size_t>(k)], c.nome = immagine(c.capo), c.raggio = 0;
+    g.vesti[static_cast<std::size_t>(k)] = {}, g.rivesti(), lascia(c, g.p, g.ang, 0.85f), suona(Suono::scatto, g.p);
+}
+
 // Ciò che non chiede una scelta si prende camminandoci sopra
 void Mondo::raccogli() {
     for (Cosa& c : cose) {
-        if (!c.presente || c.gruppo >= 0 || c.tipo == Cosa::cassa || c.tipo == Cosa::barile || c.tipo == Cosa::arredo || c.tipo == Cosa::lampada || c.tipo == Cosa::fiamma || c.tipo == Cosa::vapore || c.tipo == Cosa::tubo) continue;
+        if (!c.presente || c.gruppo >= 0 || c.tipo == Cosa::cassa || c.tipo == Cosa::veste || c.tipo == Cosa::barile || c.tipo == Cosa::arredo || c.tipo == Cosa::lampada || c.tipo == Cosa::fiamma || c.tipo == Cosa::vapore || c.tipo == Cosa::tubo) continue;
         // ciò che sta su un tavolo si prende allungando la mano
         const float sopra = c.p.z - g.p.z;
         if (norma(c.p.x - g.p.x, c.p.y - g.p.y) > (sopra > 0.2f || c.tipo == Cosa::chiave ? 0.95f : 0.5f) || std::abs(sopra) > 0.6f) continue;
@@ -251,9 +329,9 @@ void Mondo::raccogli() {
             }
             case Cosa::medicina: {
                 const auto cassette = std::count_if(g.tasche.begin(), g.tasche.end(), [](const Tasca& t) { return t.tipo == Tasca::cura; });
-                if (g.salute + c.quanto > 100 && c.quanto >= 30 && cassette < CASSETTE && g.intasca({Tasca::cura, Modulo::niente})) { notizia = "Cassetta di cura in tasca"; break; }
+                if (g.salute + g.doti.piu(Vantaggio::cure, c.quanto) > 100 && c.quanto >= 30 && cassette < CASSETTE && g.intasca({Tasca::cura, Modulo::niente})) { notizia = "Cassetta di cura in tasca"; break; }
                 if (g.salute >= 100) continue;
-                g.salute = std::min(100, g.salute + c.quanto);
+                g.cura(c.quanto);
                 break;
             }
             case Cosa::siero:
@@ -265,12 +343,22 @@ void Mondo::raccogli() {
                 s = Suono::raro1, notizia = std::string(nome(c.quale)) + " in tasca";
                 break;
             case Cosa::granata:
-                if (g.granate >= Corredo::GRANATE_MASSIME) continue;
-                ++g.granate, notizia = "Granata: " + std::to_string(g.granate) + " su " + std::to_string(Corredo::GRANATE_MASSIME);
+                if (g.granate >= g.granate_massime()) continue;
+                ++g.granate, notizia = "Granata: " + std::to_string(g.granate) + " su " + std::to_string(g.granate_massime());
                 break;
             case Cosa::mappa: pianta_trovata = true, s = Suono::raro2, notizia = "Mappa della zona: la pianta è completa, segreti esclusi."; break;
             case Cosa::chiave: g.chiavi |= c.quanto, s = Suono::chiave; break;
-            case Cosa::tesoro: ++g.tesori, g.punti += c.quanto, g.monete += c.quanto, s = Suono::tesoro; break;
+            case Cosa::tesoro: ++g.tesori, g.punti += c.quanto, g.monete += g.doti.piu(Vantaggio::moneta, c.quanto), merita(Merito::tesoro, 3 + c.quanto / 200), s = Suono::tesoro; break;
+            case Cosa::reperto: {                           // il primo va nella raccolta, i doppioni al banco dei pegni
+                const Reperto& r = reperto(c.quanto);
+                const bool nuovo = !(g.raccolta >> c.quanto & 1u);
+                constexpr int VALE[] = {25, 40, 70, 130, 250};
+                g.punti += r.valore, s = tono(r.rarita);
+                if (nuovo) g.raccolta |= 1u << c.quanto, g.reperti.push_back(c.quanto), merita(Merito::reperto, VALE[static_cast<std::size_t>(r.rarita)]);
+                else ++g.doppioni, g.monete += g.doti.piu(Vantaggio::moneta, r.valore), merita(Merito::tesoro, 5);
+                notizia = std::string(r.nome) + (nuovo ? std::string(": nuovo nella raccolta. ") + r.testo : ": ce l'hai già, diventa " + std::to_string(g.doti.piu(Vantaggio::moneta, r.valore)) + " in moneta.");
+                break;
+            }
             default: g.salute = 100, g.aggiungi(Calibro::corto, c.quanto), g.aggiungi(Calibro::lungo, c.quanto / 3), s = Suono::tesoro; break;
         }
         c.presente = false;

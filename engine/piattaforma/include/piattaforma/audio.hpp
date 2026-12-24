@@ -5,6 +5,8 @@
 #include <unordered_map>
 #include <vector>
 
+#include "nucleo/musica.hpp"
+
 struct SDL_AudioStream;
 
 namespace officina {
@@ -21,7 +23,8 @@ public:
     // volume 0..1, lato da -1 (sinistra) a 1 (destra), ovatta 0..1 per ciò che sta dietro un muro
     void suona(const std::string& nome, float volume, float lato = 0, float ovatta = 0, float tono = 1);
     void continuo(const std::string& nome, float volume, float lato = 0);     // un anello per nome, da aggiornare a ogni immagine
-    void generale(float v);
+    void generale(float v, float musica);                                     // quanto si sente tutto, e quanto la musica
+    void musica(Brano b, int tensione);                                       // da 0, calma, a 3
     void zitto();
 
     void mescola(float* fuori, int quadri);                                   // chiamata da SDL
@@ -34,7 +37,8 @@ private:
     std::unordered_map<std::string, Voce> anelli_;
     std::mutex m_;
     SDL_AudioStream* flusso_ = nullptr;
-    float volume_ = 0.8f, freno_ = 1.0f;
+    float volume_ = 0.8f, freno_ = 1.0f, musica_v_ = 0.5f;
+    Musica musica_;
 };
 
 }  // namespace officina

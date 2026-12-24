@@ -3,6 +3,7 @@
 // ancora aperte. Così reggono pavimenti e soffitti a quote diverse e le solette viste da sopra e da sotto.
 #include <array>
 #include <cstdint>
+#include <future>
 #include <vector>
 
 #include "grafica/luci.hpp"
@@ -24,6 +25,7 @@ struct Figura {
     std::uint8_t colore = 0;
     float largo = 0, alto = 0;          // solo per i quadratini, in celle
     int piu = 0;                        // luce in più
+    bool spenta = false;                // una lampada rotta: niente parti accese
 };
 
 struct Lampo { Punto p; float raggio; int forza; };
@@ -39,6 +41,9 @@ public:
     void prepara(const Risorse& r, const Tabelle& t);       // da chiamare anche quando cambiano serie o palette
     void segna(const Segno& s);
     void pulisci_segni();
+    void spegni(int luce);                                  // una lampada rotta: indice in Mappa::luci
+    void aggiorna_luci(bool aspetta);
+    void riaccendi();
     void disegna(Tela& tela, const Mappa& m, const Camera& c, const Stato& s, std::vector<Figura>& figure, const std::vector<Lampo>& lampi);
 
     const Luci& luci() const { return luci_; }
@@ -73,7 +78,10 @@ private:
     std::size_t prossimo_ = 0;
     std::vector<Immagine> aloni_;
     std::array<std::uint8_t, Tabelle::TINTE> smorza_{};      // la stessa tinta, a metà strada dalla luce bianca
-    std::uint8_t c_foro_ = 0, c_orlo_ = 0, c_sangue_[4] = {}, c_acqua_ = 0, c_grata_ = 0;
+    std::uint8_t c_foro_ = 0, c_orlo_ = 0, c_sangue_[4] = {}, c_acqua_ = 0, c_grata_ = 0, c_dentro_[static_cast<std::size_t>(Materia::QUANTE)][3] = {};
+    std::vector<int> da_spegnere_;
+    std::vector<Luci::Toppa> toppe_;
+    std::future<Luci::Toppa> conto_;                        // dopo luci_: alla fine si aspetta prima di buttarle
 
     // fotogramma in corso
     std::vector<std::uint8_t> pix_;                         // per colonne

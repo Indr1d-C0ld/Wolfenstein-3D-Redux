@@ -1,0 +1,208 @@
+#include "nucleo/carriera.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <sstream>
+
+#include "nucleo/mondo.hpp"
+#include "nucleo/spedizione.hpp"
+
+namespace officina {
+
+namespace {
+struct Nome { const char *chiave, *testo; };
+constexpr std::array<Nome, static_cast<std::size_t>(Conto::QUANTI)> CONTI{{
+    {"notti", "Notti cominciate"}, {"vinte", "Notti finite"}, {"prima_alba", "Finite prima dell'alba"}, {"piani", "Piani superati"}, {"cadute", "Ritirate"}, {"secondi", "Tempo in gioco"}, {"metri", "Metri percorsi"},
+    {"guardie", "Guardie"}, {"scelti", "Scelti"}, {"ufficiali", "Ufficiali"}, {"mutanti", "Mutanti"}, {"cani", "Cani"}, {"castellano", "Il Castellano"}, {"primario", "Il Primario"}, {"fonditore", "Il Fonditore"}, {"ricercatori", "Ufficiali che ti cercavano"},
+    {"pistola", "Con la pistola"}, {"mitra", "Con il mitra"}, {"fucile", "Con il fucile"}, {"rotante", "Con la rotante"}, {"lama", "Con il coltello"}, {"scoppi", "Con uno scoppio"}, {"altrui", "Per mano loro"},
+    {"sparati", "Colpi sparati"}, {"a_segno", "Colpi a segno"}, {"testa", "Alla testa"}, {"silenziose", "In silenzio"}, {"sorprese", "Colti di sorpresa"}, {"lontani", "Tiri lunghi"}, {"disarmati", "Disarmati"}, {"subiti", "Danni subìti"},
+    {"segreti", "Segreti trovati"}, {"casse", "Casse aperte"}, {"tesori", "Tesori raccolti"}, {"moneta", "Valore dei tesori"}, {"reperti", "Reperti trovati"}, {"doppioni", "Doppioni venduti"}, {"rotti", "Arredi fatti a pezzi"}, {"studiati", "Caratteri capiti"}, {"perfette", "Ricariche perfette"},
+    {"voto_s", "Piani da S"}, {"voto_a", "Piani da A"}, {"voto_b", "Piani da B"}, {"voto_c", "Piani da C"}, {"voto_d", "Piani da D"}, {"disegnate", "Mappe tue e ritoccate"}}};
+constexpr const char* GRADO[] = {"Fuggiasco", "Staffetta", "Esploratore", "Incursore", "Sabotatore", "Cacciatore", "Ombra", "Fantasma", "Flagello", "Leggenda"};
+constexpr std::array<Rigore, Carriera::RIGORI> RIGORE{{
+    {"Notte serena", "Le regole di sempre."},
+    {"Coprifuoco", "Il presidio è più forte di un grado."},
+    {"Razioni corte", "Ogni cura rende un quarto in meno."},
+    {"Voce di corridoio", "Dal primo piano sanno già come giochi."},
+    {"Lunga ritirata", "Ogni caduta costa un'ora, e metà della moneta."},
+    {"Stato d'assedio", "Il presidio sale di un altro grado."},
+    {"Senza appello", "Chi cade lascia sul posto ciò che indossa."},
+}};
+}  // namespace
+
+const char* nome(Conto c) { return CONTI[static_cast<std::size_t>(c)].testo; }
+const char* chiave(Conto c) { return CONTI[static_cast<std::size_t>(c)].chiave; }
+const char* nome_grado(int g) { return GRADO[std::clamp(g, 0, Carriera::GRADI - 1)]; }
+const Rigore& rigore(int k) { return RIGORE[static_cast<std::size_t>(std::clamp(k, 0, Carriera::RIGORI - 1))]; }
+Vantaggio premio(int s, int& quanto) {
+    struct P { Vantaggio che; int quanto; };
+    constexpr P PREMI[] = {{Vantaggio::ricarica, 6}, {Vantaggio::passo, 12}, {Vantaggio::esperienza, 8}, {Vantaggio::sconto, 6}, {Vantaggio::fortuna, 25}, {Vantaggio::siero, 35}};
+    quanto = PREMI[s].quanto;
+    return PREMI[s].che;
+}
+
+int Carriera::serve(int l) {                                // una notte media vale 14 mila: sei livelli la prima, il quarantesimo dopo una quarantina, o la metà con i rigori duri
+    const int n = std::clamp(l, 1, LIVELLI) - 1;
+    return 390 * n * n;
+}
+int Carriera::livello(int e) {
+    int l = 1;
+    while (l < LIVELLI && e >= serve(l + 1)) ++l;
+    return l;
+}
+bool Carriera::impara(int k) {
+    if (!addestramento.puo(k, liberi())) return false;
+    ++addestramento.gradi[static_cast<std::size_t>(k)];
+    return true;
+}
+std::uint32_t Carriera::raccolta() const {
+    std::uint32_t v = 0;
+    for (int k = 0; k < REPERTI; ++k) if (pezzi[static_cast<std::size_t>(k)] > 0) v |= 1u << k;
+    return v;
+}
+bool Carriera::completa(int s) const { return (raccolta() >> (5 * s) & 31u) == 31u; }
+Vantaggi Carriera::vantaggi(int r) const {
+    Vantaggi v;
+    addestramento.somma(v);
+    for (int s = 0; s < SERIE; ++s) if (completa(s)) { int q = 0; const Vantaggio che = premio(s, q); v.aggiungi(che, q); }
+    if (r >= 2) v.aggiungi(Vantaggio::cure, -25);
+    return v;
+}
+
+Pagella Carriera::chiudi(const Mondo& m, int tic, int grandezza, int grado_, int rigore_, bool disegnata) {
+    const Giocatore& g = m.g;
+    Pagella p;
+    p.superato = m.esito == Esito::vinta, p.disegnata = disegnata, p.prima = p.dopo = esperienza;
+
+    // quattro parti: quanto si è guardato in giro, come si è lavorato, quanto è costato, quanto si è stati svelti
+    auto quota = [](int a, int b) { return b > 0 ? std::min(1.0f, static_cast<float>(a) / static_cast<float>(b)) : 1.0f; };
+    const int nemici = static_cast<int>(m.guardie.size()), limite = 75 * grandezza + 5 * nemici, secondi = tic / TIC;
+    const float mira = g.sparati ? static_cast<float>(g.a_segno) / static_cast<float>(g.sparati) : 0.0f, teste = quota(g.alla_testa, std::max(1, g.abbattuti)), silenzio = quota(g.silenziose, std::max(1, g.abbattuti));
+    const float scoperta = 0.45f * quota(m.segreti_trovati, m.segreti) + 0.30f * quota(g.tesori, m.tesori) + 0.25f * quota(m.casse_aperte, m.casse);
+    // chi non si fa vedere lavora bene quanto chi non sbaglia un colpo
+    const float mestiere = std::max(m.notato ? 0.0f : 1.0f, std::min(1.0f, std::max(std::min(1.0f, mira / 0.60f) * 0.65f + std::min(1.0f, teste / 0.35f) * 0.35f, std::min(1.0f, silenzio / 0.55f))));
+    const float pelle = std::clamp(1.0f - static_cast<float>(g.subiti) / 140.0f, 0.0f, 1.0f), tempo = std::clamp(static_cast<float>(limite) / static_cast<float>(std::max(1, secondi)), 0.0f, 1.0f);
+    p.parti = {static_cast<int>(std::lround(30 * scoperta)), static_cast<int>(std::lround(35 * mestiere)), static_cast<int>(std::lround(20 * pelle)), static_cast<int>(std::lround(15 * tempo))};
+    for (int v : p.parti) p.punteggio += v;
+    if (!p.superato) p.punteggio /= 2;
+    p.voto = p.punteggio >= 88 ? 'S' : p.punteggio >= 74 ? 'A' : p.punteggio >= 60 ? 'B' : p.punteggio >= 45 ? 'C' : 'D';
+
+    // ciò che si è fatto
+    std::array<int, Merito::QUANTI> resta = g.meriti;
+    const int fatti = g.esperienza;
+    auto conta = [&](const char* testo, std::initializer_list<int> quali) {
+        int n = 0;
+        for (int q : quali) n += resta[static_cast<std::size_t>(q)];
+        if (n) p.voci.push_back({testo, n, 0});
+    };
+    conta("Nemici a terra", {Merito::caduto, Merito::comandante}), conta("Colpi alla testa", {Merito::testa}), conta("In silenzio o di sorpresa", {Merito::silenzio, Merito::sorpresa});
+    conta("Tiri lunghi, scoppi, colpi di fila", {Merito::lontano, Merito::scoppio, Merito::altrui, Merito::fila}), conta("Disarmati e capiti", {Merito::disarmato, Merito::studio});
+    conta("Segreti, casse e tesori", {Merito::segreto, Merito::cassa, Merito::tesoro}), conta("Reperti", {Merito::reperto});
+    p.voci.insert(p.voci.begin(), {"Azioni", 0, fatti});
+    p.grezza = fatti;
+    auto premia = [&](bool si, const char* testo, int punti) { if (si) p.voci.push_back({testo, 0, punti}), p.grezza += punti; };
+    if (p.superato) {
+        premia(true, "Piano superato", 60 * grandezza + 15 * grado_);
+        premia(!m.notato && nemici > 3, "Nessuno ti ha visto", 150);
+        premia(g.sparati == 0 && nemici > 3, "Senza sparare un colpo", 120);
+        premia(g.subiti == 0 && nemici > 3, "Illeso", 100);
+        premia(m.segreti > 0 && m.segreti_trovati == m.segreti, "Tutti i segreti", 60);
+        premia(m.tesori > 2 && g.tesori >= m.tesori, "Tutti i tesori", 60);
+        premia(mira >= 0.6f && g.sparati >= 20, "Mano sicura", 50);
+        premia(secondi <= limite, "Svelto", 40);
+    }
+    p.per_cento = p.superato ? p.voto == 'S' ? 150 : p.voto == 'A' ? 130 : p.voto == 'B' ? 115 : p.voto == 'C' ? 100 : 90 : 40;
+    p.per_cento = p.per_cento * (100 + 15 * rigore_) / 100 * (100 + g.doti[Vantaggio::esperienza]) / 100;
+    if (disegnata) p.per_cento /= 4;
+    p.totale = p.grezza * p.per_cento / 100;
+    if (disegnata) p.totale = std::min(250, p.totale);
+    esperienza = std::min(serve(LIVELLI), esperienza + p.totale), p.dopo = esperienza;
+
+    // la raccolta cresce solo se si esce vivi, e mai con ciò che ci si è messi da soli sulla strada
+    if (p.superato && !disegnata) {
+        std::array<bool, SERIE> gia{};
+        for (int s = 0; s < SERIE; ++s) gia[static_cast<std::size_t>(s)] = completa(s);
+        for (int k : g.reperti) if (k >= 0 && k < REPERTI) ++pezzi[static_cast<std::size_t>(k)], p.reperti.push_back(k);
+        for (int s = 0; s < SERIE; ++s) if (!gia[static_cast<std::size_t>(s)] && completa(s)) p.serie.push_back(s);
+    }
+
+    // e le statistiche, che non mentono
+    auto piu = [this](Conto c, std::int64_t n) { conti[static_cast<std::size_t>(c)] += n; };
+    piu(Conto::secondi, secondi), piu(Conto::metri, static_cast<std::int64_t>(2.0f * g.passo));
+    for (std::size_t k = 0; k < g.per_tipo.size(); ++k) conti[static_cast<std::size_t>(Conto::guardie) + k] += g.per_tipo[k];
+    for (std::size_t k = 0; k < g.per_causa.size(); ++k) conti[static_cast<std::size_t>(Conto::pistola) + k] += g.per_causa[k];
+    piu(Conto::ricercatori, g.meriti[Merito::nemesi]), piu(Conto::sparati, g.sparati), piu(Conto::a_segno, g.a_segno), piu(Conto::testa, g.alla_testa), piu(Conto::silenziose, g.silenziose), piu(Conto::sorprese, g.meriti[Merito::sorpresa]), piu(Conto::lontani, g.meriti[Merito::lontano]);
+    piu(Conto::disarmati, g.disarmati), piu(Conto::subiti, g.subiti), piu(Conto::segreti, m.segreti_trovati), piu(Conto::casse, m.casse_aperte), piu(Conto::tesori, g.tesori), piu(Conto::moneta, g.punti), piu(Conto::reperti, static_cast<std::int64_t>(p.reperti.size()));
+    piu(Conto::rotti, m.rotti), piu(Conto::studiati, g.meriti[Merito::studio]), piu(Conto::perfette, g.perfette), piu(Conto::doppioni, g.doppioni);
+    if (disegnata) piu(Conto::disegnate, 1);
+    else if (p.superato) piu(Conto::piani, 1), piu(p.voto == 'S' ? Conto::voto_s : p.voto == 'A' ? Conto::voto_a : p.voto == 'B' ? Conto::voto_b : p.voto == 'C' ? Conto::voto_c : Conto::voto_d, 1);
+    else piu(Conto::cadute, 1);
+    return p;
+}
+
+int Carriera::registra(const Spedizione& s) {
+    Impresa i{s.seme, 0, s.rigore, s.riga, s.minuti, s.cadute, livello(), s.stato == Spedizione::Stato::finita};
+    if (i.finita) {
+        ++conti[static_cast<std::size_t>(Conto::vinte)], rigore_vinto = std::max(rigore_vinto, s.rigore);
+        if (!s.alba()) ++conti[static_cast<std::size_t>(Conto::prima_alba)];
+    }
+    i.punti = std::max(0, s.riga * 1000 + s.punti / 10 + s.silenziose * 40 + s.segreti * 120 - s.cadute * 400 + (i.finita ? 3000 + std::max(0, Spedizione::ALBA - s.minuti) * 15 : 0)) * (100 + 20 * s.rigore) / 100;
+    if (i.piani == 0) return -1;
+    const auto q = std::find_if(albo.begin(), albo.end(), [&](const Impresa& a) { return a.punti < i.punti; });
+    const auto k = q - albo.begin();
+    if (k >= ALBO) return -1;
+    albo.insert(q, i);
+    if (albo.size() > ALBO) albo.resize(ALBO);
+    return static_cast<int>(k);
+}
+
+std::string Carriera::scrivi() const {
+    std::ostringstream s;
+    s << "officina-carriera 1\nesperienza " << esperienza << "\nrigore " << rigore_vinto << "\nperizie";
+    for (int g : addestramento.gradi) s << ' ' << g;
+    s << "\n";
+    for (int k = 0; k < REPERTI; ++k) if (pezzi[static_cast<std::size_t>(k)]) s << "reperto " << reperto(k).sigla << ' ' << pezzi[static_cast<std::size_t>(k)] << "\n";
+    for (std::size_t k = 0; k < conti.size(); ++k) if (conti[k]) s << "conto " << CONTI[k].chiave << ' ' << conti[k] << "\n";
+    for (const Impresa& i : albo) s << "impresa " << i.seme << ' ' << i.punti << ' ' << i.rigore << ' ' << i.piani << ' ' << i.minuti << ' ' << i.cadute << ' ' << i.livello << ' ' << i.finita << "\n";
+    s << "fine\n";
+    return s.str();
+}
+// Le voci che non conosce le salta: un file di una versione più nuova resta leggibile
+std::optional<Carriera> Carriera::leggi(const std::string& testo) {
+    std::istringstream f(testo);
+    std::string riga, parola;
+    int versione = 0;
+    if (!(f >> parola >> versione) || parola != "officina-carriera" || versione != 1) return {};
+    Carriera c;
+    bool fine = false;
+    while (!fine && std::getline(f, riga)) {
+        std::istringstream q(riga);
+        if (!(q >> parola)) continue;
+        if (parola == "fine") fine = true;
+        else if (parola == "esperienza") q >> c.esperienza;
+        else if (parola == "rigore") q >> c.rigore_vinto;
+        else if (parola == "perizie") {
+            for (int k = 0, v = 0; k < PERIZIE && q >> v; ++k) c.addestramento.gradi[static_cast<std::size_t>(k)] = static_cast<std::uint8_t>(std::clamp(v, 0, perizia(k).gradi));
+            q.clear();
+        } else if (parola == "reperto") {
+            std::string sigla;
+            int n = 0;
+            if (q >> sigla >> n) if (const int k = reperto_di(sigla); k >= 0) c.pezzi[static_cast<std::size_t>(k)] = std::clamp(n, 0, 1000000);
+        } else if (parola == "conto") {
+            std::string quale;
+            std::int64_t n = 0;
+            if (q >> quale >> n) for (std::size_t k = 0; k < c.conti.size(); ++k) if (quale == CONTI[k].chiave) c.conti[k] = std::max<std::int64_t>(0, n);
+        } else if (parola == "impresa") {
+            Impresa i;
+            if (q >> i.seme >> i.punti >> i.rigore >> i.piani >> i.minuti >> i.cadute >> i.livello >> i.finita && c.albo.size() < ALBO) c.albo.push_back(i);
+        } else continue;
+        if (!q) return {};
+    }
+    if (!fine) return {};
+    c.esperienza = std::clamp(c.esperienza, 0, serve(LIVELLI)), c.rigore_vinto = std::clamp(c.rigore_vinto, -1, RIGORI - 1);
+    if (c.liberi() < 0) c.addestramento = {};               // punti che non tornano: si ridistribuiscono
+    std::stable_sort(c.albo.begin(), c.albo.end(), [](const Impresa& a, const Impresa& b) { return a.punti > b.punti; });
+    return c;
+}
+
+}  // namespace officina

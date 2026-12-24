@@ -14,8 +14,10 @@
 #include <thread>
 
 #include "nucleo/penombra.hpp"
+#include "nucleo/carriera.hpp"
 #include "nucleo/generatore.hpp"
 #include "nucleo/pilota.hpp"
+#include "nucleo/spedizione.hpp"
 
 using namespace officina;
 
@@ -45,10 +47,14 @@ int main(int n, char** a) {
     const std::string che = a[1];
     const auto primo = static_cast<std::uint32_t>(std::strtoul(a[2], nullptr, 10));
     const int grandezza = n > 4 ? std::atoi(a[4]) : 2, quartiere = n > 5 ? std::atoi(a[5]) : -1;
+    const int coda = che == "gioca" ? 7 : 6;                // in fondo, se si vuole: carattere del piano (0-5) e grado (0-6)
+    const auto carattere = static_cast<Indole>(n > coda ? std::clamp(std::atoi(a[coda]), 0, 5) : 0);
+    const int grado = n > coda + 1 ? std::atoi(a[coda + 1]) : 0;
+    auto richiesta = [&](std::uint32_t seme) { Richiesta r{seme, grandezza, quartiere}; r.carattere = carattere, r.grado = grado, r.capo = "Comandante"; return r; };
     if (che == "scrivi") {
         std::vector<std::string> scarti;
         int prove = 0;
-        const Mappa m = genera({primo, grandezza, quartiere}, &prove, &scarti);
+        const Mappa m = genera(richiesta(primo), &prove, &scarti);
         std::ofstream(a[3]) << m.scrivi();
         const Rapporto r = collauda(m, grandezza);
         std::printf("%s: %dx%d, %d tentativi, %d sale, %d celle, %d oggetti di %d tipi, %d mestieri, %d famiglie, %d serrature, %d anelli, %d nemici, %d segreti, %d tesori, percorso %d\n", m.titolo.c_str(), m.larghezza(), m.altezza(), prove, r.sale, r.celle, r.oggetti, r.tipi, r.ruoli,
@@ -63,7 +69,7 @@ int main(int n, char** a) {
         std::map<std::string, int> motivi;
         std::atomic<int> falliti{0};
         insieme(quanti, [&](int i) {
-            const Richiesta q{primo + static_cast<std::uint32_t>(i), grandezza, quartiere};
+            const Richiesta q = richiesta(primo + static_cast<std::uint32_t>(i));
             std::vector<std::string> scarti;
             int prove = 0;
             const auto t0 = std::chrono::steady_clock::now();
@@ -99,19 +105,22 @@ int main(int n, char** a) {
         std::map<std::string, Misura> misure;
         int vinte = 0, perse = 0, ferme = 0;
         insieme(quanti, [&](int i) {
-            const Richiesta q{primo + static_cast<std::uint32_t>(i), grandezza, quartiere};
+            const Richiesta q = richiesta(primo + static_cast<std::uint32_t>(i));
             // stile: 0 di mezzo con l'MP40, 1 ombra con la P38 silenziata, 2 assalto con la rotante
             const auto stile = static_cast<Stile>(n > 6 ? std::atoi(a[6]) : 0);
             Corredo cor;
             if (stile == Stile::ombra) cor.armi = {Arma{Modello::pistola, Rarita::scelto, {Modulo::silenziatore, Modulo::mirino}, {}, 8}, Arma{}, Arma{}}, cor.mano = 0;
             if (stile == Stile::assalto) cor.armi[1] = {Modello::rotante, Rarita::comune, {}, {}, 60}, cor.scorta[1] = 90, cor.granate = 3;
             Mondo m(genera(q), q.seme, 7, cor);
+            if (std::getenv("NEUTRI")) for (Guardia& chi : m.guardie) chi.animo = {}, chi.tempra = Tempra::ligio;       // per confronto: tutti uguali
             Pilota p(q.seme, 0.045f, 20, stile);
             const int limite = 20 * 60 * TIC;
             // con la luce di ogni punto: chi gioca di nascosto ha bisogno del buio, e i caduti si vedono secondo dove stanno
             Penombra luce(m.mappa());
+            std::size_t buie = 0;
             while (m.tempo < limite && m.esito == Esito::in_corso) {
-                m.esposizione(luce.in(m.mappa(), m.g.p, m.corrente));
+                if (m.buie.size() != buie) buie = m.buie.size(), luce.scorda();
+                    m.esposizione(luce.in(m.mappa(), m.g.p, m.corrente));
                 for (Guardia& chi : m.guardie) if (!chi.viva() && (chi.tempo == 1 || m.tempo % 20 == 0)) chi.luce = luce.in(m.mappa(), chi.p, m.corrente);
                 m.tic(p.decidi(m));
             }
@@ -124,11 +133,94 @@ int main(int n, char** a) {
             for (const auto& [k, v] : std::map<std::string, int>{{"eliminazioni silenziose", m.g.silenziose}, {"allarmi", m.allarmi}, {"disarmati", m.g.disarmati}, {"colpi sparati", m.g.sparati}})
                 misure[(m.esito == Esito::vinta ? "vinte: " : "perse: ") + k].v.push_back(static_cast<float>(v));
             if (m.esito == Esito::persa) misure["perse: secondi"].v.push_back(static_cast<float>(m.tempo) / TIC);
+            constexpr const char* GESTI[] = {"assalti", "giri di lato", "attese al varco", "fughe", "nascondigli frugati", "ire"};
+            for (std::size_t k = 0; k < m.gesti.size(); ++k) misure[std::string("carattere: ") + GESTI[k]].v.push_back(static_cast<float>(m.gesti[k]));
             misure["nemici abbattuti %"].v.push_back(100.0f * static_cast<float>(m.g.abbattuti) / static_cast<float>(std::max<std::size_t>(1, m.guardie.size())));
         });
         std::printf("%d partite: %d vinte, %d perse, %d ferme\n", quanti, vinte, perse, ferme);
         for (auto& [k, v] : misure) v.stampa(k.c_str());
         return ferme ? 1 : 0;
+    }
+    if (che == "notte") {                                   // notte primo quanti [stile] [di fila]: spedizioni intere, dalle dieci all'uscita; di fila: più notti con la stessa carriera
+        const int fila = n > 5 ? std::clamp(std::atoi(a[5]), 1, 40) : 0;
+        const auto stile = static_cast<Stile>(n > 4 ? std::clamp(std::atoi(a[4]), 0, 2) : 0);
+        std::map<std::string, Misura> misure;
+        int finite = 0, prima_dell_alba = 0, guasti = 0;
+        insieme(quanti, [&](int i) {
+            Carriera vita;
+            std::string cammino;
+            for (int turno = 0; turno < std::max(1, fila); ++turno) {
+            Spedizione s(primo + static_cast<std::uint32_t>(i + 1000 * turno));
+            Caso d(s.seme ^ 0x3c6ef372u);
+            auto istruisci = [&](Corredo& c) { if (fila) c.innati = vita.vantaggi(s.rigore), c.raccolta = vita.raccolta(), c.rivesti(); };
+            if (fila) for (int giro = 0; giro < 40 && vita.liberi() > 0; ++giro) vita.impara(d.fino(PERIZIE));       // a caso: chi gioca sceglie meglio
+            istruisci(s.corredo), istruisci(s.arrivo);
+            const int esperienza = vita.esperienza;
+            std::string diario;
+            int tentativi = 0, guasto = 0, comandanti = 0, murati = 0;
+            std::array<int, 3> prove_capo{};
+            while (s.stato != Spedizione::Stato::finita && !guasto) {
+                if (s.stato == Spedizione::Stato::mappa) {
+                    // in bottega: prima ciò che tiene in vita, poi le armi
+                    auto banco = s.banco();
+                    for (std::size_t k = 0; k < banco.size(); ++k)
+                        if (const auto t = banco[k].tipo; (t == Offerta::medico && s.corredo.salute < 80) || (t == Offerta::modulo && s.corredo.monete > 4000) || (t == Offerta::cura && s.corredo.monete > 1500) || t == Offerta::arma || (t == Offerta::corti && s.corredo.scorta[0] < 80) || (t == Offerta::granata && s.corredo.monete > 3000)) s.acquista(banco, k);
+                    if (s.corredo.salute < 65 && s.minuti + Spedizione::RIPOSO < Spedizione::ALBA - 60) s.riposa();
+                    std::vector<int> aperte;
+                    for (int k = 0; k < static_cast<int>(s.piani[static_cast<std::size_t>(s.riga)].size()); ++k) if (s.aperto(k)) aperte.push_back(k);
+                    if (aperte.empty()) { guasto = 1; break; }
+                    // chiudere e riaprire il gioco non deve cambiare niente
+                    const auto letta = Spedizione::leggi(s.scrivi());
+                    if (!letta || letta->scrivi() != s.scrivi()) { guasto = 2; break; }
+                    s = *letta;
+                    s.entra(aperte[static_cast<std::size_t>(d.fino(static_cast<int>(aperte.size())))]);
+                }
+                const Piano p = s.attuale();
+                const Richiesta q = s.richiesta(p);
+                Mondo m(genera(q), q.seme + static_cast<std::uint32_t>(tentativi) * 7919u, 7, s.corredo);
+                s.prepara(m);
+                Pilota pilota(q.seme + static_cast<std::uint32_t>(tentativi), 0.045f, 20, stile);
+                Penombra luce(m.mappa());
+                std::size_t buie = 0;
+                while (m.tempo < 20 * 60 * TIC && m.esito == Esito::in_corso) {
+                    if (m.buie.size() != buie) buie = m.buie.size(), luce.scorda();
+                    m.esposizione(luce.in(m.mappa(), m.g.p, m.corrente));
+                    for (Guardia& chi : m.guardie) if (!chi.viva() && (chi.tempo == 1 || m.tempo % 20 == 0)) chi.luce = luce.in(m.mappa(), chi.p, m.corrente);
+                    m.tic(pilota.decidi(m));
+                    if (m.tempo % 20 == 0) for (const Guardia& chi : m.guardie) murati += chi.viva() && m.mappa().at(static_cast<int>(chi.p.x), static_cast<int>(chi.p.y)).muro;
+                }
+                if (murati) { guasto = 6, diario += " guardia nel muro, seme " + std::to_string(q.seme); break; }
+                if (fila) vita.chiudi(m, m.tempo, p.grandezza, q.grado, s.rigore, false), istruisci(m.g);
+                if (m.esito == Esito::vinta) {
+                    if (p.capo()) prove_capo[static_cast<std::size_t>(comandanti++)] = tentativi + 1;
+                    if (p.capo() && m.comandante() >= 0) { guasto = 3; break; }
+                    diario += std::string(" ") + nome(p.carattere)[0] + std::to_string(p.grandezza) + (tentativi ? "x" + std::to_string(tentativi + 1) : "");
+                    s.superato(m, m.tempo), tentativi = 0;
+                } else if (m.esito == Esito::in_corso) {
+                    guasto = 4, diario += " fermo nel seme " + std::to_string(q.seme) + " misura " + std::to_string(q.grandezza) + " carattere " + nome(q.carattere);
+                    char r[220];
+                    const int capo_ = m.comandante();
+                    std::snprintf(r, sizeof r, " in %.1f %.1f %.1f, %d vivi, arma %d con %d colpi, scorte %d e %d, salute %d", m.g.p.x, m.g.p.y, m.g.p.z, m.vive(), static_cast<int>(m.g.arma().modello), m.g.arma().colpi, m.g.scorta[0], m.g.scorta[1], m.g.salute), diario += r;
+                    if (capo_ >= 0) { const Guardia& c = m.guardie[static_cast<std::size_t>(capo_)]; std::snprintf(r, sizeof r, ", comandante in %.1f %.1f con %d su %d, fase %d da %d tic, cammina %d", c.p.x, c.p.y, c.vita, c.massima, static_cast<int>(c.fase), c.tempo, c.cammina), diario += r; }
+                } else {
+                    s.caduto(m);
+                    if (++tentativi > 25) guasto = 5;
+                }
+            }
+            const std::lock_guard g(chiave);
+            if (guasto) { ++guasti, std::printf("notte %u: guasto %d alla riga %d,%s\n", s.seme, guasto, s.riga, diario.c_str()); return; }
+            ++finite, prima_dell_alba += !s.alba();
+            if (fila) vita.registra(s), cammino += " " + std::to_string(vita.esperienza - esperienza) + "/L" + std::to_string(vita.livello());
+            if (fila && turno + 1 == fila) std::printf("carriera %d: esperienza e livello notte per notte%s | %d reperti diversi su %d, livelli di perizia %d, voti S %d A %d B %d C %d D %d, %d cadute\n", i, cammino.c_str(), static_cast<int>(std::count_if(vita.pezzi.begin(), vita.pezzi.end(), [](int k) { return k > 0; })), static_cast<int>(vita.conto(Conto::reperti) + vita.conto(Conto::doppioni)), vita.addestramento.spesi(), static_cast<int>(vita.conto(Conto::voto_s)), static_cast<int>(vita.conto(Conto::voto_a)), static_cast<int>(vita.conto(Conto::voto_b)), static_cast<int>(vita.conto(Conto::voto_c)), static_cast<int>(vita.conto(Conto::voto_d)), static_cast<int>(vita.conto(Conto::cadute)));
+            if (!fila) std::printf("notte %u: fuori alle %s, %d cadute,%s | %s\n", s.seme, s.ora().c_str(), s.cadute, diario.c_str(), finale(s).titolo.c_str());
+            for (const auto& [k, v] : std::map<std::string, int>{{"cadute", s.cadute}, {"soste", s.soste}, {"minuti sull'orologio", s.minuti}, {"minuti di gioco", s.tempo / 60}, {"abbattuti", s.abbattuti}, {"segreti", s.segreti}, {"moneta alla fine", s.corredo.monete}, {"ufficiali che tornavano, caduti", s.traditi},
+                                                                 {"prove, primo comandante", prove_capo[0]}, {"prove, secondo comandante", prove_capo[1]}, {"prove, terzo comandante", prove_capo[2]}, {"arma alla fine, pregio", std::max({pregio(s.corredo.armi[0]), pregio(s.corredo.armi[1]), pregio(s.corredo.armi[2])})}})
+                misure[k].v.push_back(static_cast<float>(v));
+            }
+        });
+        std::printf("%d notti: %d finite, %d prima dell'alba, %d guaste\n", quanti, finite, prima_dell_alba, guasti);
+        for (auto& [k, v] : misure) v.stampa(k.c_str());
+        return guasti ? 1 : 0;
     }
     return 1;
 }

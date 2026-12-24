@@ -2,7 +2,9 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cmath>
+#include <utility>
 #include <string>
 
 #include "nucleo/caso.hpp"
@@ -12,7 +14,7 @@ namespace officina {
 namespace {
 constexpr int W = LARGHEZZA_TELA, H = ALTEZZA_TELA, PASSO = 16, NB = 8, PZ = 64;
 constexpr float LONTANO = 1e6f;
-constexpr std::uint8_t SCURO = 254, OMBRA = 253;            // segni che scuriscono invece di coprire
+constexpr std::uint8_t SCURO = 254, OMBRA = 253, CHIARO = 252;            // segni che scuriscono o schiariscono invece di coprire
 constexpr int DX[] = {-1, 1, 0, 0}, DY[] = {0, 0, -1, 1};
 
 // Rumore liscio e ripetibile, per pozzanghere e bordi dei segni
@@ -106,6 +108,14 @@ void Resa::prepara(const Risorse& r, const Tabelle& t) {
     cielo_ = &r.prendi("cielo"), ringhiera_ = &r.prendi("ringhiera");
     for (std::size_t i = 0; i < smorza_.size(); ++i) smorza_[i] = static_cast<std::uint8_t>(Tabelle::tinta(1 + Tabelle::LUCI[i][0], 1 + Tabelle::LUCI[i][1], 1 + Tabelle::LUCI[i][2]));
     c_foro_ = t.vicino(14, 12, 12), c_orlo_ = t.vicino(168, 160, 148), c_acqua_ = t.vicino(20, 26, 38), c_grata_ = t.vicino(92, 100, 108);
+    // il materiale com'è dentro, appena scheggiato: ombra, mezzo tono, luce
+    constexpr int DENTRO[static_cast<std::size_t>(Materia::QUANTE)][3][3] = {
+        {{74, 70, 68}, {150, 144, 136}, {204, 198, 186}}, {{84, 38, 26}, {172, 96, 66}, {220, 160, 124}}, {{104, 96, 86}, {206, 198, 182}, {240, 234, 220}}, {{60, 32, 16}, {164, 112, 62}, {220, 178, 116}},
+        {{30, 32, 36}, {120, 126, 130}, {222, 226, 220}}, {{44, 84, 94}, {148, 196, 200}, {240, 252, 250}},   {{50, 40, 40}, {128, 110, 104}, {190, 176, 160}},  {{74, 40, 28}, {180, 120, 84}, {232, 190, 156}},
+        {{18, 38, 18}, {54, 100, 42}, {120, 160, 78}},    {{38, 30, 22}, {98, 82, 62}, {150, 132, 106}},      {{84, 70, 50}, {184, 166, 132}, {236, 224, 196}},  {{30, 44, 60}, {70, 96, 116}, {180, 206, 212}},
+        {{40, 6, 18}, {84, 14, 34}, {140, 44, 62}},       {{120, 124, 130}, {170, 176, 180}, {220, 224, 224}}, {{120, 30, 8}, {240, 120, 30}, {255, 214, 120}},  {{62, 6, 8}, {112, 12, 11}, {168, 30, 22}}};
+    for (std::size_t k = 0; k < static_cast<std::size_t>(Materia::QUANTE); ++k)
+        for (std::size_t q = 0; q < 3; ++q) c_dentro_[k][q] = t.vicino(DENTRO[k][q][0], DENTRO[k][q][1], DENTRO[k][q][2]);
     c_sangue_[0] = t.vicino(92, 8, 8), c_sangue_[1] = t.vicino(124, 14, 12), c_sangue_[2] = t.vicino(62, 6, 8), c_sangue_[3] = t.vicino(168, 30, 22);
     // aloni a gradini: 0 caldo, 1 freddo, 2 rosso, 3 bianco lunare; da 4 a 8 i cinque livelli del bottino
     const float tono[9][3] = {{96, 58, 22}, {26, 66, 78}, {92, 16, 10}, {40, 52, 78}, {40, 38, 32}, {18, 84, 32}, {18, 56, 124}, {128, 88, 14}, {136, 18, 14}};
@@ -150,33 +160,177 @@ void Resa::pulisci_segni() {
     segni_.clear(), padroni_.clear(), prossimo_ = 0;
 }
 
+// Ogni segno si disegna prima su un foglietto, un punto della trama per volta, poi si incolla sulla faccia.
+// Le fogge vengono dal materiale: la pietra si scheggia a spigoli, l'intonaco si sfoglia, il legno si apre lungo la vena, il ferro si ammacca, il vetro si incrina.
+struct Foglietto {
+    int r;
+    std::vector<std::uint8_t> v;
+    explicit Foglietto(int raggio) : r(raggio), v(static_cast<std::size_t>((2 * raggio + 1) * (2 * raggio + 1)), VUOTO) {}
+    bool dentro(int i, int j) const { return i >= -r && i <= r && j >= -r && j <= r; }
+    std::uint8_t& at(int i, int j) { return v[static_cast<std::size_t>((j + r) * (2 * r + 1) + i + r)]; }
+    void punto(float x, float y, std::uint8_t c, bool copre = true) {
+        const int i = static_cast<int>(std::lround(x)), j = static_cast<int>(std::lround(y));
+        if (dentro(i, j) && (copre || at(i, j) == VUOTO)) at(i, j) = c;
+    }
+    // un tratto spezzato, sottile
+    void crepa(Caso& c, float x, float y, float a, float lunga, std::uint8_t tono, bool luce) {
+        for (float t = 0; t < lunga; t += 0.7f) {
+            if (c.fino(5) == 0) a += c.fra(-0.7f, 0.7f);
+            x += std::cos(a) * 0.7f, y += std::sin(a) * 0.7f;
+            if (luce) punto(x + 1, y + 1, CHIARO, false);
+            punto(x, y, tono);
+        }
+    }
+    // un poligono irregolare; `tono(d, l)` riceve la distanza dal centro in raggi e quanto il punto sta in luce
+    template <class F>
+    void cratere(Caso& c, float x, float y, float raggio, float schiaccia, float giro, int lati, F tono) {
+        std::array<float, 16> l{};
+        for (int k = 0; k < lati; ++k) l[static_cast<std::size_t>(k)] = c.fra(0.62f, 1.18f);
+        const float cs = std::cos(giro), sn = std::sin(giro);
+        const int m = static_cast<int>(raggio * 1.3f * std::max(1.0f, schiaccia)) + 1;
+        for (int j = -m; j <= m; ++j)
+            for (int i = -m; i <= m; ++i) {
+                const float u = (static_cast<float>(i) * cs + static_cast<float>(j) * sn) / schiaccia, w = -static_cast<float>(i) * sn + static_cast<float>(j) * cs;
+                const float a = (std::atan2(w, u) / 6.2831853f + 0.5f) * static_cast<float>(lati), f = a - std::floor(a);
+                const auto k = static_cast<std::size_t>(static_cast<int>(a) % lati), q = (k + 1) % static_cast<std::size_t>(lati);
+                const float d = std::hypot(u, w) / (raggio * (l[k] + (l[q] - l[k]) * f));
+                if (d < 1.0f) if (const std::uint8_t e = tono(d, static_cast<float>(i + j) / (raggio * 1.4f)); e != VUOTO) punto(x + static_cast<float>(i), y + static_cast<float>(j), e);
+            }
+    }
+};
+
 void Resa::segna(const Segno& s) {
     Caso c(s.seme);
-    const int r = s.tipo == 0 ? 4 : s.tipo == 1 ? 6 + c.fino(9) : s.tipo == 2 ? 92 : 40;
-    const float giro = c.fra(0, 6.28f);
-    // il segno scavalca i bordi: ogni punto cerca la propria cella e il proprio strato
-    for (int j = -r; j <= r; ++j)
-        for (int i = -r; i <= r; ++i) {
-            const float d = std::hypot(static_cast<float>(i), static_cast<float>(j)) / static_cast<float>(r), a = std::atan2(static_cast<float>(j), static_cast<float>(i)) + giro;
-            const float orlo = 0.62f + 0.38f * liscio(std::cos(a) * 2.6f + 40.0f + static_cast<float>(s.seme % 97), std::sin(a) * 2.6f + 40.0f);
-            std::uint8_t v = VUOTO;
-            const float grana = rumore(i / 2 + static_cast<int>(s.seme % 1000), j / 2);
-            if (s.tipo == 0) {
-                if (d < 0.42f) v = c_foro_;
-                else if (d < 0.78f) v = i + j < 0 ? SCURO : c_orlo_;
-                else if (d < 1.0f && grana > 0.55f) v = OMBRA;
-            } else if (s.tipo == 2) {
-                if (d < orlo * 0.45f) v = SCURO;
-                else if (d < orlo && grana > d * 0.75f) v = d < orlo * 0.75f ? SCURO : OMBRA;
-            } else {
-                if (d < orlo * 0.9f) v = d < orlo * 0.45f ? c_sangue_[grana > 0.7f ? 0 : 2] : c_sangue_[grana > 0.75f ? 3 : grana > 0.35f ? 1 : 0];
-                else if (d < 1.0f && grana > 0.86f) v = c_sangue_[0];
+    const auto che = static_cast<std::size_t>(s.che);
+    const std::uint8_t *in = c_dentro_[che], buco = c_foro_;
+    const bool piana = s.faccia >= 4;
+    const float gx = std::cos(s.giro), gy = piana ? std::sin(s.giro) : -std::sin(s.giro), k = s.forza;
+    const int largo = s.tipo == Segno::bruciatura ? 96 : s.tipo == Segno::pozza ? 46 : s.tipo == Segno::cocci ? 46 : s.tipo == Segno::chiazza ? static_cast<int>(36.0f * k) + 4 : s.tipo == Segno::schizzo ? 12 + static_cast<int>(46.0f * k) : 24;
+    Foglietto f(largo);
+    switch (s.tipo) {
+        case Segno::foro: {
+            const float r = 3.1f + 1.5f * k;
+            switch (s.che) {
+                case Materia::legno: {                      // la vena si apre in su e in giù, con le fibre chiare scoperte
+                    f.cratere(c, 0, 0, r * 0.62f, 2.7f, 1.5708f, 9, [&](float d, float) { return d < 0.42f ? buco : d < 0.72f ? in[0] : in[1]; });
+                    for (int q = 0; q < 5; ++q) { const float x = c.fra(-r * 0.6f, r * 0.6f), y = c.fra(-r * 1.7f, r * 0.6f), l = c.fra(3, 8); for (float t = 0; t < l; ++t) f.punto(x, y + t, in[2]), f.punto(x + 1, y + t, SCURO, false); }
+                    f.crepa(c, 0, -r * 1.5f, -1.57f, 5.0f + 3.0f * k, SCURO, false), f.crepa(c, 0, r * 1.5f, 1.57f, 5.0f + 3.0f * k, SCURO, false);
+                    break;
+                }
+                case Materia::ferro: {                      // ammaccatura: conca, orlo lucido dalla parte della luce, vernice saltata
+                    f.cratere(c, 0, 0, r * 1.25f, 1, 0, 14, [&](float d, float l) { return d < 0.36f ? buco : d < 0.62f ? (l < 0 ? in[0] : in[2]) : d < 0.80f ? in[1] : l < 0 ? CHIARO : OMBRA; });
+                    for (int q = 0; q < 4; ++q) { const float a = c.fra(0, 6.28f); for (float t = r * 1.1f; t < r * c.fra(1.5f, 2.3f); t += 0.7f) f.punto(std::cos(a) * t, std::sin(a) * t, in[2], false); }
+                    break;
+                }
+                case Materia::vetro: {                      // un foro e la ragnatela di crepe
+                    for (int q = 0; q < 9; ++q) f.crepa(c, 0, 0, static_cast<float>(q) * 0.698f + c.fra(-0.2f, 0.2f), c.fra(7, 17), q % 3 ? in[2] : in[1], false);
+                    for (int giro = 1; giro < 3; ++giro) for (float a = 0; a < 6.28f; a += 0.12f) if (c.fino(4)) f.punto(std::cos(a) * r * 0.95f * static_cast<float>(giro), std::sin(a) * r * 0.95f * static_cast<float>(giro), in[1]);
+                    f.cratere(c, 0, 0, r * 0.62f, 1, 0, 7, [&](float d, float) { return d < 0.7f ? buco : in[2]; });
+                    break;
+                }
+                case Materia::stoffa:                       // uno strappo: il lembo pende e si vede il muro sotto
+                    f.cratere(c, 0, r * 0.5f, r * 1.05f, 1.35f, 1.5708f, 6, [&](float d, float l) { return d > 0.78f ? (l < 0 ? in[0] : in[2]) : in[1]; });
+                    f.cratere(c, 0, 0, r * 0.45f, 1, 0, 7, [&](float, float) { return buco; });
+                    break;
+                case Materia::terra: case Materia::foglia:
+                    f.cratere(c, 0, 0, r * 1.5f, 1, c.fra(0, 3), 9, [&](float d, float l) { return d < 0.35f ? buco : d < 0.7f ? SCURO : l > 0.2f ? CHIARO : OMBRA; });
+                    break;
+                case Materia::intonaco: {                   // si stacca una scaglia larga e piatta, dallo spessore in ombra
+                    const float g = r * (1.15f + 0.35f * k);
+                    f.cratere(c, c.fra(-1, 1), c.fra(-1, 1), g, c.fra(1.0f, 1.3f), c.fra(0, 3.1f), 8, [&](float d, float l) { return d > 0.80f ? (l < 0 ? in[0] : in[2]) : in[1]; });
+                    f.cratere(c, 0, 0, r * 0.62f, 1, 0, 8, [&](float d, float l) { return d < 0.55f ? buco : l < 0 ? in[0] : in[2]; });
+                    for (int q = 0; q < 3; ++q) { const float a = c.fra(0, 6.28f); f.crepa(c, std::cos(a) * g * 0.8f, std::sin(a) * g * 0.8f, a, c.fra(5, 10), SCURO, true); }
+                    break;
+                }
+                default: {                                  // pietra, mattone, osso: cratere a spigoli e crepe corte
+                    f.cratere(c, 0, 0, r * 1.25f, c.fra(1.0f, 1.25f), c.fra(0, 3.1f), 9, [&](float d, float l) { return d < 0.34f ? buco : d < 0.66f ? (l < -0.1f ? in[0] : in[1]) : l < 0 ? in[1] : in[2]; });
+                    for (int q = 0; q < 3; ++q) { const float a = c.fra(0, 6.28f); f.crepa(c, std::cos(a) * r, std::sin(a) * r, a, c.fra(3, 7) * k, SCURO, true); }
+                    for (int q = 0; q < 6; ++q) f.punto(c.fra(-r * 2, r * 2), c.fra(-r * 2, r * 2), q % 2 ? in[1] : OMBRA, false);
+                }
             }
+            break;
+        }
+        case Segno::graffio:                                // la lama lascia due solchi lucidi
+            for (int q = 0; q < 2; ++q) {
+                const float l = c.fra(13, 20), x = c.fra(-2, 2), y = static_cast<float>(q) * 4.0f - 2.0f;
+                for (float t = -l; t < l; t += 0.6f) { const float arco = t * t * 0.012f; f.punto(x + gx * t, y + gy * t + arco, in[2]), f.punto(x + gx * t, y + gy * t + arco + 1, SCURO, false); }
+            }
+            break;
+        case Segno::bruciatura: {                           // cuore nero, raggi di fuliggine, qualche punto ancora chiaro di pietra spaccata
+            const float seme = static_cast<float>(s.seme % 97);
+            for (int j = -92; j <= 92; ++j)
+                for (int i = -92; i <= 92; ++i) {
+                    const float d = std::hypot(static_cast<float>(i), static_cast<float>(j)) / 92.0f, a = std::atan2(static_cast<float>(j), static_cast<float>(i));
+                    const float orlo = 0.40f + 0.34f * liscio(std::cos(a) * 2.6f + 40.0f + seme, std::sin(a) * 2.6f + 40.0f) + 0.30f * liscio(std::cos(a) * 9.0f + 60.0f + seme, std::sin(a) * 9.0f + 60.0f), g = rumore(i / 2 + static_cast<int>(s.seme % 1000), j / 2);
+                    if (d < orlo * 0.45f) f.at(i, j) = d < orlo * 0.22f && g > 0.45f ? c_foro_ : SCURO;
+                    else if (d < orlo && g > d * 0.62f) f.at(i, j) = d < orlo * 0.72f ? SCURO : OMBRA;
+                }
+            for (int q = 0; q < 7; ++q) { const float a = c.fra(0, 6.28f); f.crepa(c, std::cos(a) * 9, std::sin(a) * 9, a, c.fra(14, 34), c_foro_, true); }
+            break;
+        }
+        case Segno::pozza: {                                // si allarga restando la stessa: il contorno viene dal seme
+            const float raggio = 40.0f * k, seme = static_cast<float>(s.seme % 89);
+            const int m = static_cast<int>(raggio * 1.05f) + 1;
+            for (int j = -std::min(m, largo); j <= std::min(m, largo); ++j)
+                for (int i = -std::min(m, largo); i <= std::min(m, largo); ++i) {
+                    const float a = std::atan2(static_cast<float>(j), static_cast<float>(i)), orlo = raggio * (0.60f + 0.42f * liscio(std::cos(a) * 1.9f + 30.0f + seme, std::sin(a) * 1.9f + 30.0f)), d = std::hypot(static_cast<float>(i), static_cast<float>(j) * 1.12f);
+                    if (d > orlo) continue;
+                    const float dal_bordo = orlo - d, lucido = liscio(static_cast<float>(i) * 0.09f + 11.0f + seme, static_cast<float>(j) * 0.16f + 5.0f);
+                    f.at(i, j) = dal_bordo < 1.6f ? c_sangue_[2] : i + j < 0 && dal_bordo < 3.4f ? c_sangue_[3] : lucido > 0.66f ? c_sangue_[1] : lucido > 0.60f ? c_sangue_[0] : c_sangue_[dal_bordo < 6.0f ? 0 : 2];
+                }
+            break;
+        }
+        case Segno::cocci: {                                // ciò che resta a terra: pezzi piatti, ognuno con la sua ombra
+            const bool lunghi = s.che == Materia::legno || s.che == Materia::osso;
+            for (int q = 0, n = static_cast<int>(30.0f * k); q < n; ++q) {
+                const float a = c.fra(0, 6.28f), d = std::sqrt(c.uno()) * 32.0f * k, x = std::cos(a) * d + gx * 5, y = std::sin(a) * d + gy * 5, r = c.fra(1.6f, lunghi ? 3.0f : 5.0f) * (1.2f - d / 90.0f), giro = c.fra(0, 3.14f), stretto = lunghi ? c.fra(2.4f, 4.5f) : c.fra(1.0f, 1.6f);
+                Caso stesso(static_cast<std::uint32_t>(q) * 31u + s.seme), ombra = stesso;
+                f.cratere(ombra, x + 1.6f, y + 1.6f, r, stretto, giro, 5, [&](float, float) { return SCURO; });
+                f.cratere(stesso, x, y, r, stretto, giro, 5, [&](float dd, float l) { return dd > 0.72f ? (l < 0 ? in[2] : in[0]) : q % 4 == 0 ? in[2] : in[1]; });
+            }
+            break;
+        }
+        case Segno::chiazza: {                              // il bagnato scurisce, il vino colora
+            const float raggio = std::max(3.0f, 34.0f * k), seme = static_cast<float>(s.seme % 71);
+            const int m = std::min(largo, static_cast<int>(raggio * 1.05f) + 1);
+            for (int j = -m; j <= m; ++j)
+                for (int i = -m; i <= m; ++i) {
+                    const float a = std::atan2(static_cast<float>(j), static_cast<float>(i)), orlo = raggio * (0.55f + 0.48f * liscio(std::cos(a) * 2.2f + 30.0f + seme, std::sin(a) * 2.2f + 30.0f)), d = std::hypot(static_cast<float>(i), static_cast<float>(j));
+                    if (d > orlo) continue;
+                    if (s.che == Materia::vino) f.at(i, j) = orlo - d < 1.5f ? in[0] : i + j < 0 && orlo - d < 3.0f && raggio > 8 ? in[2] : liscio(static_cast<float>(i) * 0.12f + seme, static_cast<float>(j) * 0.12f) > 0.55f ? in[1] : in[0];
+                    else f.at(i, j) = orlo - d < 1.3f && raggio > 6 ? SCURO : OMBRA;
+                }
+            break;
+        }
+        case Segno::schizzo: {                              // un corpo, poi gocce sempre più piccole nella direzione del colpo; sui muri qualcuna cola
+            const float r = 2.2f + 4.2f * k;
+            auto goccia = [&](float x, float y, float g, float allunga, float giro) {
+                f.cratere(c, x, y, g, allunga, giro, 11, [&](float d, float l) { return d > 0.74f && g > 2 ? c_sangue_[2] : g > 3 && l < -0.25f && d > 0.45f && d < 0.66f ? c_sangue_[3] : c_sangue_[d < 0.4f ? 1 : 0]; });
+            };
+            for (int q = 0, n = 8 + static_cast<int>(34.0f * k); q < n; ++q) {
+                const float a = std::atan2(gy, gx) + c.fra(-1, 1) * c.fra(0.1f, 0.95f), d = r * 0.6f + (static_cast<float>(largo) * 0.92f - r) * c.uno() * c.uno(), g = std::max(0.7f, r * 0.40f * (1.0f - d / static_cast<float>(largo)) * c.fra(0.25f, 1.15f));
+                goccia(std::cos(a) * d, std::sin(a) * d, g, c.fra(1.3f, 2.8f), a);
+            }
+            for (int q = 0; q < 4; ++q) goccia(c.fra(-r, r) * 0.7f, c.fra(-r, r) * 0.7f, r * c.fra(0.45f, 0.85f), c.fra(1.1f, 1.8f), std::atan2(gy, gx) + c.fra(-0.5f, 0.5f));      // un corpo frastagliato, non un disco
+            if (!piana && k > 0.5f)
+                for (int q = 0; q < 2 + static_cast<int>(3.0f * k); ++q) {
+                    const float x = c.fra(-r, r) * 0.8f, l = c.fra(5, 30) * std::min(1.2f, k);
+                    for (float t = 0; t < l; ++t) { f.punto(x, r * 0.4f + t, c_sangue_[0]); if (t < l * 0.7f) f.punto(x + 1, r * 0.4f + t, c_sangue_[2]); }
+                    f.punto(x, r * 0.4f + l, c_sangue_[1]), f.punto(x + 1, r * 0.4f + l, c_sangue_[2]), f.punto(x, r * 0.4f + l + 1, c_sangue_[2]);
+                }
+            break;
+        }
+        default: break;
+    }
+    // il segno scavalca i bordi: ogni punto cerca la propria cella e il proprio strato
+    for (int j = -largo; j <= largo; ++j)
+        for (int i = -largo; i <= largo; ++i) {
+            const std::uint8_t v = f.at(i, j);
             if (v == VUOTO) continue;
-            const float u = s.u + static_cast<float>(i) / 128.0f, w = s.v + static_cast<float>(s.faccia >= 4 ? j : -j) / 128.0f;
+            const float u = s.u + static_cast<float>(i) / 128.0f, w = s.v + static_cast<float>(piana ? j : -j) / 128.0f;
             int cx = s.cx, cy = s.cy, strato = 0;
             float x, y;
-            if (s.faccia >= 4) {
+            if (piana) {
                 cx = static_cast<int>(std::floor(u)), cy = static_cast<int>(std::floor(w));
                 if (cx != s.cx || cy != s.cy) {              // oltre il bordo solo se il piano continua alla stessa quota
                     if (cx < 0 || cy < 0 || cx >= w_ || cy >= h_ || !m_ || m_->at(cx, cy).muro || m_->at(cx, cy).f != m_->at(s.cx, s.cy).f) continue;
@@ -190,12 +344,35 @@ void Resa::segna(const Segno& s) {
                 if (strato < 0 || strato >= Luci::STRATI) continue;
                 x = u - static_cast<float>(q), y = static_cast<float>(strato) - w;
             }
-            std::uint8_t* f = foglio(m_ ? m_->indice(cx, cy) : cy * w_ + cx, s.faccia, strato);
-            if (!f) continue;
+            std::uint8_t* foglio_suo = foglio(m_ ? m_->indice(cx, cy) : cy * w_ + cx, s.faccia, strato);
+            if (!foglio_suo) continue;
             const int px = std::clamp(static_cast<int>(x * 128), 0, 127), py = std::clamp(static_cast<int>(y * 128), 0, 127);
-            std::uint8_t& o = f[px * 128 + py];
-            if (o == VUOTO || v < OMBRA) o = v;
+            std::uint8_t& o = foglio_suo[px * 128 + py];
+            if (o == VUOTO || v < CHIARO) o = v;
         }
+}
+
+// --- lampade rotte ----------------------------------------------------------------------------------------------------
+
+// La zona si ricalcola mentre si continua a disegnare; appena è pronta la si cuce al suo posto
+void Resa::spegni(int luce) { da_spegnere_.push_back(luce); }
+
+void Resa::aggiorna_luci(bool aspetta) {
+    for (;;) {
+        if (conto_.valid()) {
+            if (!aspetta && conto_.wait_for(std::chrono::seconds(0)) != std::future_status::ready) return;
+            toppe_.push_back(conto_.get());
+            luci_.cuci(toppe_.back());
+        }
+        if (da_spegnere_.empty()) return;
+        conto_ = std::async(std::launch::async, [this, quali = std::exchange(da_spegnere_, {})] { return luci_.senza(quali); });
+        if (!aspetta) return;
+    }
+}
+
+void Resa::riaccendi() {
+    aggiorna_luci(true);
+    luci_.ripristina(toppe_);
 }
 
 // --- colonna ----------------------------------------------------------------------------------------------------------
@@ -252,6 +429,7 @@ void Resa::colonna(int x, Colonna& c) {
                     const std::uint8_t o = seg[static_cast<int>(fx * 128.0f) * 128 + static_cast<int>(fy * 128.0f)];
                     if (o == SCURO) liv -= 17;
                     else if (o == OMBRA) liv -= 9;
+                    else if (o == CHIARO) liv += 8;
                     else if (o != VUOTO) v = o;
                 }
                 if (bagnabile) {
@@ -307,6 +485,7 @@ void Resa::colonna(int x, Colonna& c) {
                         const std::uint8_t o = seg[iv];
                         if (o == SCURO) liv -= 17;
                         else if (o == OMBRA) liv -= 9;
+                        else if (o == CHIARO) liv += 8;
                         else if (o != VUOTO) p = o;
                     }
                     c.pix[y] = tab.luce(tinta, std::clamp(liv, 0, 63), pz.viva)[p];
@@ -345,6 +524,7 @@ void Resa::colonna(int x, Colonna& c) {
                     const std::uint8_t o = seg[static_cast<int>(fx * 128.0f) * 128 + static_cast<int>(fy * 128.0f)];
                     if (o == SCURO) liv -= 17;
                     else if (o == OMBRA) liv -= 9;
+                    else if (o == CHIARO) liv += 8;
                     else if (o != VUOTO) v = o;
                 }
                 c.pix[y] = tab.luce(tinta, std::clamp(liv, 0, 63), pz.viva)[v];
@@ -497,7 +677,7 @@ void Resa::figure(int x0, int x1) {
                 const int gx = std::clamp(static_cast<int>(f.p.x * NB), 0, w_ * NB - 1), gy = std::clamp(static_cast<int>(f.p.y * NB), 0, h_ * NB - 1);
                 liv += bagliore_[static_cast<std::size_t>(gy * w_ * NB + gx)];
             }
-            tavola = tab.luce(smorza(l.tinta), std::clamp(liv + 4, 10, 63), im.viva);     // più chiare del fondo e meno tinte: volto e divisa si distinguono
+            tavola = tab.luce(smorza(l.tinta), f.spenta ? std::clamp(liv - 10, 3, 24) : std::clamp(liv + 4, 10, 63), im.viva && !f.spenta);     // più chiare del fondo e meno tinte: volto e divisa si distinguono
         }
         // da lontano si usa la copia ridotta: la figura non sfarfalla
         const int rid = im.rw[0] == 0 || s > 0.70f ? 0 : s > 0.35f ? 1 : s > 0.175f ? 2 : 3;
@@ -572,6 +752,7 @@ void Resa::striscia(int k) {
 }
 
 void Resa::disegna(Tela& tela, const Mappa& m, const Camera& cam, const Stato& s, std::vector<Figura>& fig, const std::vector<Lampo>& lampi) {
+    aggiorna_luci(false);
     tela_ = &tela, m_ = &m, cam_ = cam, stato_ = s, figure_ = &fig;
     foc_ = focale(cam.fov), oriz_ = H * 0.5f + cam.alzo * foc_, cs_ = std::cos(cam.ang), sn_ = std::sin(cam.ang);
     const float g = static_cast<float>(s.tempo);
