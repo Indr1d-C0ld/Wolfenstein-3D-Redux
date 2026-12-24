@@ -26,7 +26,7 @@ engine/build/officina data
 Le prove e le misure si lanciano dalla stessa cartella.
 
 ~~~sh
-engine/build/prove                 # 89 prove: regole, generatore, partite simulate, editor, obiettivi, 256 colori
+engine/build/prove                 # 104 prove: regole, generatore, partite simulate, incarichi, editor, obiettivi, 256 colori
 engine/build/officina-banco data tempi 8
 ~~~
 
@@ -43,16 +43,17 @@ Officina gira su un motore scritto da zero in **C++20 e SDL3**, a **960 × 540**
 - **Combattimento.** Colpi alla testa, al braccio e alla gamba, ricarica attiva, granate, coltello, corpi da nascondere. Ogni materiale risponde ai colpi a modo suo.
 - **Nemici.** Ognuno ha un nome e un carattere. L’ufficiale divide i compiti fra i suoi, il cane segue l’odore, e il presidio impara come giochi. Ogni gesto è disegnato da tutti i lati: si vede a chi stanno sparando.
 - **Carriera.** Quaranta livelli, venticinque perizie, trenta reperti da collezione, statistiche e albo delle notti migliori.
-- **Obiettivi.** Novantasei, ognuno con la sua icona in pixel art e un avviso in gioco.
+- **Incarichi.** Su ogni piano un lavoro diverso, facoltativo: dal forziere da aprire a orecchio al deposito da far saltare. Chi lo fa trova cambiato il piano dopo.
+- **Obiettivi.** Centoquattro, ognuno con la sua icona in pixel art e un avviso in gioco.
 - **Musica.** Sette brani suonati da un sintetizzatore FM scritto per il gioco, più tesi quando scatta l’allarme.
 
-Comandi: WASD e mouse, clic per sparare, `1` `2` `3` o rotella per cambiare arma, `R` ricarica, `E` usa e prende, `V` o tasto destro coltello, `G` o tasto centrale granata, `X` trascina un corpo, `H` cura, `I` inventario, `Spazio` salta, `Ctrl` si abbassa, `Maiusc` cammina, `TAB` pianta, `F2` cambia aspetto, `F3` misure, `F11` schermo intero, `F12` istantanea.
+Comandi: WASD e mouse, clic per sparare, `1` `2` `3` o rotella per cambiare arma, `R` ricarica, `E` usa e prende (per un incarico si tiene premuto), `V` o tasto destro coltello, `G` o tasto centrale granata, `X` trascina un corpo, `H` cura, `I` inventario, `Spazio` salta, `Ctrl` si abbassa, `Maiusc` cammina, `TAB` pianta, `F2` cambia aspetto, `F3` misure, `F11` schermo intero, `F12` istantanea.
 
 ### Una notte nel complesso
 
 ![La mappa della notte: tre distretti, strade a bivi e un comandante in fondo a ciascuno](docs/images/050-notte.png)
 
-Si entra alle 22 e alle 6 fa giorno. In mezzo ci sono nove piani in tre distretti, collegati da bivi. Di ogni piano vedi prima il carattere, la misura, la forza del presidio e quello che ci puoi trovare.
+Si entra alle 22 e alle 6 fa giorno. In mezzo ci sono nove piani in tre distretti, collegati da bivi. Di ogni piano vedi prima il carattere, la misura, la forza del presidio, quello che ci puoi trovare e l’incarico che ti aspetta.
 
 - **Sei caratteri di piano.** Guarnigione, arsenale, corsia, caveau, buio e comando cambiano nemici, bottino e luce.
 - **L’orologio.** Un piano piccolo costa mezz’ora, uno grande più di un’ora. Riposare rende salute e costa 45 minuti. Dopo l’alba il presidio sale di grado.
@@ -66,6 +67,35 @@ In fondo a ogni distretto il montacarichi parte solo quando chi comanda è a ter
 |---|---|---|
 | ![Il Castellano con le due rotanti](docs/images/050-castellano.png) | ![Il Primario fra i vapori delle sue fiale](docs/images/050-primario.png) | ![Il Fonditore fra gli sfiati della fonderia](docs/images/050-fonditore.png) |
 | Spazza la sala con due rotanti, poi deve lasciarle raffreddare. La corazza regge finché non si apre. | Tiene le distanze, lancia fiale di vapore velenoso e sveglia i suoi soggetti. | Tira granate a parabola. Da vicino batte il martello, che si evita con un salto. |
+
+### Gli incarichi
+
+![Le valvole della radio si staccano tenendo premuto E](docs/images/053-radio.png)
+
+Sui sei piani senza comandante c’è un lavoro da fare. Non è obbligatorio: il montacarichi parte lo stesso. Ma ognuno cambia il piano dopo, e la mappa della notte dice prima quale incarico trovi su ogni strada e che cosa ne viene.
+
+| Incarico | Come si fa | Il piano dopo |
+|---|---|---|
+| Far tacere la radio | Si staccano le valvole, o si fa a pezzi | Nessuno chiama aiuto, e la tua fama pesa la metà |
+| Le carte nel forziere | Si cercano gli scatti a orecchio. Un ufficiale ha in tasca la combinazione. L’esplosivo apre, ma brucia le carte | La pianta è completa, passaggi segreti compresi |
+| Far saltare il deposito | Si trova la carica, si posa, si hanno trenta secondi. Una granata non aspetta | Un uomo su cinque manca, e nessuno ha granate |
+| Il prigioniero | Gli si tagliano le corde | Ti cura, e al bivio apre tutte le strade |
+| Il dispaccio | Lo porta un ufficiale. Se ti scopre e gli lasci il tempo, lo brucia | Gli ufficiali sono altrove, al loro posto guardie semplici |
+| Fermare i generatori | Si chiude il carburante a ogni motore, o si spacca. Fermi tutti, le porte magnetiche si sganciano | Le lampade sono quasi tutte spente |
+| Distruggere le colture | Si svuotano i cilindri, o si rompono da lontano: il vapore è velenoso | I mutanti dormono in piedi, e gli altri sentono la metà |
+
+- **Con calma o alla svelta.** Il gesto si fa tenendo premuto `E`, e un colpo addosso lo interrompe. Rompere è più rapido, ma si sente.
+- **Si trovano a orecchio.** La radio gracchia, il motore batte, il cilindro gorgoglia, il prigioniero bussa. Sulla pianta il segno compare quando li hai visti.
+- **Anche nei livelli singoli.** L’incarico si sceglie dal menu, si lascia a sorte o si toglie, e il vantaggio vale per il livello dopo.
+- **Anche nell’editor.** Gli oggetti degli incarichi hanno una famiglia loro, e a un ufficiale si può mettere in tasca il dispaccio o la combinazione.
+
+| La miccia corre | Il prigioniero | Le colture |
+|---|---|---|
+| ![Trenta secondi per allontanarsi dal deposito, con una guardia ancora in piedi](docs/images/053-miccia.png) | ![Le corde del prigioniero si tagliano tenendo premuto E](docs/images/053-prigioniero.png) | ![Lo scarico di un cilindro si apre a mano, quasi in silenzio](docs/images/053-colture.png) |
+
+![Sei oggetti degli incarichi, sopra come si trovano e sotto a lavoro fatto](docs/images/053-oggetti.png)
+
+Il giocatore simulato ha giocato le stesse 180 notti due volte, 60 per ogni stile. Facendo gli incarichi impiega circa due minuti in più a notte e cade quanto prima, in media 0,6 volte: il vantaggio ripaga il rischio, non regala la notte. Tutte e 360 arrivano in fondo.
 
 ### Chi hai davanti
 
@@ -118,7 +148,7 @@ Il giocatore simulato serve a trovare i blocchi. Ritmo e difficoltà richiedono 
 
 ~~~sh
 engine/build/officina --aiuto
-engine/build/officina data --genera 77 --grandezza 2 --quartiere bunker
+engine/build/officina data --genera 77 --grandezza 2 --quartiere bunker --incarico radio
 engine/build/officina-genera scrivi 77 livello.map 2        # seme, file, grandezza da 1 a 3
 engine/build/officina-genera lotto 1 100 2                  # collauda cento semi
 engine/build/officina-genera gioca 1 20 2                   # fa giocare venti livelli
@@ -164,7 +194,7 @@ Ogni piano si chiude con un voto da D a S, che pesa scoperta, mestiere, pelle e 
 - **Abiti.** Giubba, stivali, cintura e portafortuna: sedici capi e otto pezzi unici, con pregi che crescono con la rarità. Durano una notte.
 - **Trenta reperti in sei serie.** Restano nella raccolta per sempre. Una serie completa dà un vantaggio stabile.
 - **Sette rigori.** Vincere una notte apre il successivo: presidio più forte, cure che rendono meno, cadute che costano un’ora.
-- **Fascicolo.** Grado, perizie, raccolta, 46 statistiche, obiettivi e l’albo delle dieci notti migliori si consultano dal titolo e fra un piano e l’altro.
+- **Fascicolo.** Grado, perizie, raccolta, 54 statistiche, obiettivi e l’albo delle dieci notti migliori si consultano dal titolo e fra un piano e l’altro.
 
 | Perizie | Raccolta |
 |---|---|
@@ -172,12 +202,12 @@ Ogni piano si chiude con un voto da D a S, che pesa scoperta, mestiere, pelle e 
 
 ### Gli obiettivi
 
-![Il foglio degli obiettivi: sei di otto raggiunti nel capitolo Materia, uno a 431 su 700, uno ancora nascosto](docs/images/052-obiettivi.png)
+![Il foglio degli obiettivi: sei di otto raggiunti nel capitolo Incarichi](docs/images/052-obiettivi.png)
 
-Novantasei obiettivi in dodici capitoli: la notte, i comandanti, ombra, assalto, armi, materia, segreti e tesori, raccolta, guardaroba, rigori, mestiere, editor. Si può finire un piano senza sparare un colpo, far saltare quattro barili, trascinare un caduto dove è buio o vestirsi solo di Cimeli.
+Centoquattro obiettivi in tredici capitoli: la notte, i comandanti, ombra, assalto, armi, materia, segreti e tesori, raccolta, guardaroba, rigori, mestiere, incarichi, editor. Si può finire un piano senza sparare un colpo, far saltare quattro barili, trascinare un caduto dove è buio o vestirsi solo di Cimeli.
 
-- **Quattro metalli.** Ferro, bronzo, argento e oro dicono quanto costa arrivarci, e ognuno ha la sua cornice. Dieci sono di ferro e si prendono quasi subito, diciotto d’oro.
-- **Tredici sono nascosti.** Sul foglio c’è un lucchetto finché non li raggiungi.
+- **Quattro metalli.** Ferro, bronzo, argento e oro dicono quanto costa arrivarci, e ognuno ha la sua cornice. Undici sono di ferro e si prendono quasi subito, diciannove d’oro.
+- **Quattordici sono nascosti.** Sul foglio c’è un lucchetto finché non li raggiungi.
 - **Avviso.** Entra di lato, lontano dal mirino e dai messaggi, con un suono suo; quello d’oro è più lungo. Se arrivano insieme, passano uno alla volta.
 - **Foglio.** Si apre dal fascicolo, alla voce «Obiettivi»: su e giù scelgono il capitolo. Mostra data, metallo e a che punto sei.
 - **Che cosa conta.** Valgono la notte e i livelli generati con le dosi normali. Non contano le prove lanciate dall’editor, i livelli con le dosi ritoccate, la Fonderia e i Quartieri. Una mappa disegnata da te, giocata da «Un livello solo», vale soltanto per il capitolo dell’editor.
@@ -185,9 +215,9 @@ Novantasei obiettivi in dodici capitoli: la notte, i comandanti, ombra, assalto,
 
 ![L’avviso di un obiettivo durante uno scontro](docs/images/052-avviso.png)
 
-![Le icone degli ottantatré obiettivi in vista e il lucchetto di quelli nascosti](docs/images/052-icone.png)
+![Le icone dei novanta obiettivi in vista e il lucchetto di quelli nascosti](docs/images/052-icone.png)
 
-Nove carriere del giocatore simulato, dieci notti ciascuna: da 18 a 23 obiettivi dopo la prima notte, da 49 a 54 dopo la decima, 60 diversi in tutto. Gli altri chiedono silenzio, segreti, rigori o l’editor, che lui non usa: per ognuno dei novantasei una prova automatica costruisce la situazione giusta e quella mancata per un soffio.
+Nove carriere del giocatore simulato, nove notti ciascuna: da 19 a 25 obiettivi dopo la prima notte, da 55 a 58 dopo la nona, 63 diversi in tutto. Gli altri chiedono silenzio, segreti, rigori o l’editor, che lui non usa: per ognuno dei centoquattro una prova automatica costruisce la situazione giusta e quella mancata per un soffio.
 
 ### L’editor di mappe
 
@@ -231,7 +261,7 @@ L’arma che porti decide come si gioca. Con la P38 silenziata si passa al buio,
 |---|---|---|
 | ![Coltello alle spalle di una guardia](docs/images/048-coltello.png) | ![Granata a manico lanciata contro due nemici](docs/images/048-granata.png) | ![Barra della ricarica attiva e avviso di granata vicina](docs/images/048-ricarica.png) |
 
-Centosessanta notti giocate per intero dal giocatore simulato, 1.440 piani: tutte finite, 151 prima dell’alba, 99 senza cadute.
+Centottanta notti giocate per intero dal giocatore simulato, incarichi compresi, 1.620 piani: tutte finite, 177 prima dell’alba, 109 senza cadute.
 
 Lo stesso giocatore affronta gli stessi livelli in due modi. Medie delle partite vinte, 80 livelli medi per stile:
 
@@ -261,7 +291,9 @@ Lo stesso giocatore affronta gli stessi livelli in due modi. Medie delle partite
 
 **Comandanti, effetti, reperti e panorama notturno** sono originali anche loro: `capi050.py`, `effetti050.py`, `reperti051.py` e `notte050.py`, in `strumenti/`, riscrivono ciascuno il proprio pacchetto in `data/serie/`.
 
-**Icone degli obiettivi.** Novantasei emblemi e un lucchetto, modellati in `strumenti/obiettivi052.hpp` e resi due volte: a 48 punti per l’avviso, a 96 per il foglio. `python3 strumenti/obiettivi052.py` riscrive `data/serie/obiettivi.pak`; `python3 strumenti/obiettivi052.py foglio prova.png 96 0 1 2` disegna solo le icone indicate. `python3 strumenti/suoni042.py obiettivi` rifà i due suoni dell’avviso; con `riposo` si rifà quello della sosta sulla mappa della notte.
+**Oggetti degli incarichi.** Radio, forziere, deposito, prigioniero, generatore, cilindro, carica, dispaccio e combinazione, 21 figure fra stati e movimento, da 16 angolazioni,, stanno in `strumenti/incarichi053.hpp`. `python3 strumenti/incarichi053.py` riscrive `data/serie/incarichi.pak`, `python3 strumenti/suoni042.py incarichi` gli otto suoni.
+
+**Icone degli obiettivi.** Centoquattro emblemi e un lucchetto, modellati in `strumenti/obiettivi052.hpp` e resi due volte: a 48 punti per l’avviso, a 96 per il foglio. `python3 strumenti/obiettivi052.py` riscrive `data/serie/obiettivi.pak`; `python3 strumenti/obiettivi052.py foglio prova.png 96 0 1 2` disegna solo le icone indicate. `python3 strumenti/suoni042.py obiettivi` rifà i due suoni dell’avviso; con `riposo` si rifà quello della sosta sulla mappa della notte.
 
 `python3 strumenti/serie042.py soldati` rende di nuovo i soldati: circa 23 minuti di processore, divisi fra i core. `python3 strumenti/soldati049.py foglio prova.png guardia mira fuoco0` disegna solo le pose indicate.
 

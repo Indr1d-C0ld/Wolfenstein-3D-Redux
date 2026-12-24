@@ -49,6 +49,7 @@ public:
         if (!libera_) sale();
         oggetti();
         nemici();
+        incarico();
         return r_;
     }
 
@@ -275,6 +276,26 @@ private:
                 if (s > 0 && std::abs(v.p.z - o.p.z) < 0.4f && std::hypot(v.p.x - o.p.x, v.p.y - o.p.y) < (q + s) * 0.8f) difetto("oggetti sovrapposti: ", o.tipo, " e ", v.tipo, qui(o.p.x, o.p.y));
             }
         }
+    }
+
+    // Ciò che serve all'incarico si deve poter raggiungere; che sia facile no
+    void incarico() {
+        r_.incarico = incarico_di(m_);
+        if (tutto_.empty() || r_.incarico == Incarico::nessuno) return;
+        std::set<Incarico> quali;
+        int cariche = 0;
+        for (const Oggetto& o : m_.oggetti) {
+            const Incarico i = incarico_di(o.tipo);
+            if (i != Incarico::nessuno) quali.insert(i);
+            if (o.tipo == "carica" && fino_a(tutto_, o.p) >= 0) ++cariche;
+            if (i != r_.incarico) continue;
+            int spazio = 0;                                 // si lavora in piedi, da una delle celle accanto
+            for (int k = 0; k < 4; ++k) spazio += m_.dentro(static_cast<int>(o.p.x) + DX[k], static_cast<int>(o.p.y) + DY[k]) && tutto_[static_cast<std::size_t>(m_.indice(static_cast<int>(o.p.x) + DX[k], static_cast<int>(o.p.y) + DY[k]) * 2)] >= 0;
+            if (!spazio) difetto("incarico irraggiungibile: ", o.tipo, qui(o.p.x, o.p.y));
+        }
+        for (const Posto& p : m_.posti) if (!p.rinforzo && porta(p, "dispaccio")) quali.insert(Incarico::dispaccio);
+        if (quali.size() > 1) difetto("più di un incarico: vale solo il primo, ", nome(r_.incarico));
+        if (r_.incarico == Incarico::deposito && !cariche) difetto("un deposito senza una carica: resta solo una granata");
     }
 
     void nemici() {

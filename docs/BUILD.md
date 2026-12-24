@@ -24,7 +24,7 @@ engine/build/officina data
 Tests and timings run from the same folder.
 
 ~~~sh
-engine/build/prove                 # 89 tests: rules, generator, simulated games, editor, achievements, 256 colours
+engine/build/prove                 # 104 tests: rules, generator, simulated games, tasks, editor, achievements, 256 colours
 engine/build/officina-banco data tempi 8
 ~~~
 
@@ -34,13 +34,13 @@ engine/build/officina-banco data tempi 8
 
 Officina runs on an engine written from scratch in **C++20 and SDL3**, at **960 × 540** in **256 colours**. From the title screen you start a **night of nine floors**, play a single level or open the **map editor**. The in-game text is Italian.
 
-Controls: WASD and mouse, click to fire, `1` `2` `3` or the wheel to switch weapon, `R` reload, `E` use and take, `V` or right button knife, `G` or middle button grenade, `X` drag a body, `H` heal, `I` inventory, `Space` jump, `Ctrl` crouch, `Shift` walk, `Tab` floor plan, `F2` change look, `F3` timings, `F11` full screen, `F12` screenshot.
+Controls: WASD and mouse, click to fire, `1` `2` `3` or the wheel to switch weapon, `R` reload, `E` use and take (hold it for a task), `V` or right button knife, `G` or middle button grenade, `X` drag a body, `H` heal, `I` inventory, `Space` jump, `Ctrl` crouch, `Shift` walk, `Tab` floor plan, `F2` change look, `F3` timings, `F11` full screen, `F12` screenshot.
 
 ### A night in the complex
 
 ![The night map: three districts, branching routes and a commander at the end of each](images/050-notte.png)
 
-You go in at 22:00 and dawn breaks at 06:00. In between lie nine floors in three districts, joined by branching routes. Before choosing a floor you see its character, size, garrison strength and likely finds.
+You go in at 22:00 and dawn breaks at 06:00. In between lie nine floors in three districts, joined by branching routes. Before choosing a floor you see its character, size, garrison strength, likely finds and the task that awaits you.
 
 - **Six kinds of floor.** Garrison, arsenal, ward, vault, blackout and command differ in enemies, loot and light.
 - **The clock.** A small floor costs half an hour, a large one more than an hour. Resting restores health and costs 45 minutes. After dawn the garrison goes up a rank.
@@ -54,6 +54,35 @@ At the end of each district the goods lift only moves once the commander is down
 |---|---|---|
 | ![The Castellan with his two rotary guns](images/050-castellano.png) | ![The Head Physician among the vapours of his vials](images/050-primario.png) | ![The Founder among the foundry vents](images/050-fonditore.png) |
 | Sweeps the hall with two rotary guns, then has to let them cool. The armour holds until it breaks open. | Keeps his distance, throws vials of poisonous vapour and wakes his subjects. | Lobs grenades. Up close he slams a hammer, which you avoid by jumping. |
+
+### Tasks
+
+![Holding E pulls the valves out of the radio](images/053-radio.png)
+
+Each of the six floors without a commander has a job to do. It is optional: the goods lift moves either way. But each one changes the next floor, and the night map tells you beforehand which task lies on each route and what comes of it.
+
+| Task | How | The next floor |
+|---|---|---|
+| Silence the radio | Pull the valves, or smash it | Nobody calls for help, and your reputation counts half |
+| The papers in the strongbox | Listen for the clicks. An officer has the combination in his pocket. Explosives open it but burn the papers | The floor plan is complete, secret passages included |
+| Blow up the depot | Find the charge, place it, and you have thirty seconds. A grenade will not wait | One man in five is missing, and nobody has grenades |
+| The prisoner | Cut the ropes | He heals you, and every route is open at the next fork |
+| The dispatch | An officer carries it. If he finds you out and you give him time, he burns it | The officers are elsewhere, plain guards take their place |
+| Stop the generators | Shut the fuel on each engine, or smash it. Once all are silent the magnetic doors release | Nearly all the lamps are out |
+| Destroy the cultures | Drain the cylinders, or break them from afar: the vapour is poisonous | The mutants sleep on their feet, and everyone else hears half as far |
+
+- **Quietly or quickly.** You hold `E`, and taking a hit interrupts you. Smashing things is faster, but people hear it.
+- **Found by ear.** The radio crackles, the engine thumps, the cylinder gurgles, the prisoner knocks. The mark appears on the floor plan once you have seen them.
+- **In single levels too.** Pick the task from the menu, leave it to chance or turn it off; the benefit carries over to the next level.
+- **In the editor too.** Task objects have a family of their own, and you can put the dispatch or the combination in an officer’s pocket.
+
+| The fuse is burning | The prisoner | The cultures |
+|---|---|---|
+| ![Thirty seconds to get away from the depot, with a guard still standing](images/053-miccia.png) | ![Holding E cuts the prisoner’s ropes](images/053-prigioniero.png) | ![A cylinder’s drain is opened by hand, almost in silence](images/053-colture.png) |
+
+![Six task objects, as you find them above and once the job is done below](images/053-oggetti.png)
+
+The simulated player went through the same 180 nights twice, 60 in each style. With the tasks a night takes about two minutes longer and he falls as often as before, 0.6 times on average: the benefit pays for the risk without giving the night away. All 360 reach the end.
 
 ### Who you are facing
 
@@ -106,7 +135,7 @@ The simulated player is there to find dead stops. Pace and difficulty still need
 
 ~~~sh
 engine/build/officina --aiuto                               # help
-engine/build/officina data --genera 77 --grandezza 2 --quartiere bunker
+engine/build/officina data --genera 77 --grandezza 2 --quartiere bunker --incarico radio
 engine/build/officina-genera scrivi 77 level.map 2          # write: seed, file, size 1 to 3
 engine/build/officina-genera lotto 1 100 2                  # batch: check a hundred seeds
 engine/build/officina-genera gioca 1 20 2                   # play: simulate twenty levels
@@ -152,7 +181,7 @@ Every floor ends with a grade from D to S, weighing discovery, craft, skin and t
 - **Clothing.** Jacket, boots, belt and charm: sixteen items and eight unique pieces, with perks that grow with rarity. They last one night.
 - **Thirty relics in six sets.** They stay in your collection for good. A complete set gives a permanent advantage.
 - **Seven levels of rigour.** Winning a night opens the next: a stronger garrison, weaker healing, falls that cost an hour.
-- **Dossier.** Rank, skills, collection, 46 statistics, achievements and the ten best nights can be read from the title screen and between floors.
+- **Dossier.** Rank, skills, collection, 54 statistics, achievements and the ten best nights can be read from the title screen and between floors.
 
 | Skills | Collection |
 |---|---|
@@ -160,12 +189,12 @@ Every floor ends with a grade from D to S, weighing discovery, craft, skin and t
 
 ### Achievements
 
-![The achievements page: six of eight reached in the Materia chapter, one at 431 of 700, one still hidden](images/052-obiettivi.png)
+![The achievements page: six of eight reached in the Incarichi (tasks) chapter](images/052-obiettivi.png)
 
-Ninety-six achievements in twelve chapters: the night, the commanders, shadow, assault, weapons, materials, secrets and treasure, collection, wardrobe, rigour, craft and editor. You can finish a floor without firing a shot, blow up four barrels, drag a body into the dark or dress in nothing but heirlooms.
+One hundred and four achievements in thirteen chapters: the night, the commanders, shadow, assault, weapons, materials, secrets and treasure, collection, wardrobe, rigour, craft, tasks and editor. You can finish a floor without firing a shot, blow up four barrels, drag a body into the dark or dress in nothing but heirlooms.
 
-- **Four metals.** Iron, bronze, silver and gold show how hard each one is, and each metal has its own frame. Ten are iron and come almost at once, eighteen are gold.
-- **Thirteen are hidden.** The page shows a padlock until you reach them.
+- **Four metals.** Iron, bronze, silver and gold show how hard each one is, and each metal has its own frame. Eleven are iron and come almost at once, nineteen are gold.
+- **Fourteen are hidden.** The page shows a padlock until you reach them.
 - **Notice.** It slides in from the side, away from the crosshair and the messages, with its own sound; the gold one is longer. When several arrive together they appear one at a time.
 - **Page.** Open the dossier and go to «Obiettivi»; up and down choose the chapter. It shows date, metal and progress.
 - **What counts.** The night and generated levels with normal doses. Tests started from the editor, levels with altered doses, the Foundry and the Districts do not count. A map you drew, played from «Un livello solo», counts only towards the editor chapter.
@@ -173,9 +202,9 @@ Ninety-six achievements in twelve chapters: the night, the commanders, shadow, a
 
 ![The notice of an achievement during a fight](images/052-avviso.png)
 
-![The icons of the eighty-three visible achievements and the padlock of the hidden ones](images/052-icone.png)
+![The icons of the ninety visible achievements and the padlock of the hidden ones](images/052-icone.png)
 
-Nine careers of the simulated player, ten nights each: 18 to 23 achievements after the first night, 49 to 54 after the tenth, 60 different ones in all. The others ask for stealth, secrets, rigours or the editor, which it does not use: for each of the ninety-six an automatic test builds the situation that earns it and the one that just misses.
+Nine careers of the simulated player, nine nights each: 19 to 25 achievements after the first night, 55 to 58 after the ninth, 63 different ones in all. The others ask for stealth, secrets, rigours or the editor, which it does not use: for each of the one hundred and four an automatic test builds the situation that earns it and the one that just misses.
 
 ### The map editor
 
@@ -219,7 +248,7 @@ The weapon you carry decides how you play. With a silenced P38 you move through 
 |---|---|---|
 | ![Knife behind a guard](images/048-coltello.png) | ![Stick grenade thrown at two enemies](images/048-granata.png) | ![Active reload bar and nearby grenade marker](images/048-ricarica.png) |
 
-One hundred and sixty whole nights played by the simulated player, 1,440 floors: all finished, 151 of them before dawn, 99 without a fall.
+One hundred and eighty whole nights played by the simulated player, tasks included, 1,620 floors: all finished, 177 of them before dawn, 109 without a fall.
 
 The same player tackles the same levels in two ways. Averages over games won, 80 medium levels per style:
 
@@ -253,7 +282,9 @@ If you own Wolfenstein 3D, `cast` and `pareti` do for the other enemies and for 
 
 **Commanders, effects, relics and the night view** are original too: `capi050.py`, `effetti050.py`, `reperti051.py` and `notte050.py` in `strumenti/` each rewrite their own pack in `data/serie/`.
 
-**Achievement icons.** Ninety-six emblems and a padlock, modelled in `strumenti/obiettivi052.hpp` and rendered twice: at 48 pixels for the notice and at 96 for the page. `python3 strumenti/obiettivi052.py` rewrites `data/serie/obiettivi.pak`; `python3 strumenti/obiettivi052.py foglio test.png 96 0 1 2` draws only the listed icons. `python3 strumenti/suoni042.py obiettivi` rebuilds the two notice sounds; `riposo` rebuilds the one for resting on the night map.
+**Task objects.** Radio, strongbox, depot, prisoner, generator, cylinder, charge, dispatch and combination, 21 figures counting states and movement, from 16 angles, live in `strumenti/incarichi053.hpp`. `python3 strumenti/incarichi053.py` rewrites `data/serie/incarichi.pak`, `python3 strumenti/suoni042.py incarichi` the eight sounds.
+
+**Achievement icons.** One hundred and four emblems and a padlock, modelled in `strumenti/obiettivi052.hpp` and rendered twice: at 48 pixels for the notice and at 96 for the page. `python3 strumenti/obiettivi052.py` rewrites `data/serie/obiettivi.pak`; `python3 strumenti/obiettivi052.py foglio test.png 96 0 1 2` draws only the listed icons. `python3 strumenti/suoni042.py obiettivi` rebuilds the two notice sounds; `riposo` rebuilds the one for resting on the night map.
 
 The first-person weapons, knife and grenade are original models rendered by `strumenti/arma043.cpp`; a full rebuild takes several minutes. If you own Wolfenstein 3D, `python3 strumenti/serie042.py classica` redraws the 1992 guard at four times the resolution from your own `VSWAP.WL6` (in `pre_assets/Wolf3D/WOLF3D/WOLF3D/`) and writes it to `data/locale/`, which is never committed. It needs Python with NumPy, SciPy and Pillow, plus the game palette in `.re/run/lab/gamepal.dac`.
 

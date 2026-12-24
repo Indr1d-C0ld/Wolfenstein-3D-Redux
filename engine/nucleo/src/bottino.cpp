@@ -39,7 +39,7 @@ std::vector<std::string> inventario(Tipo t, int zona, Caso& c) {
 }
 
 const char* nome(Merito::Tipo t) {
-    constexpr const char* n[] = {"A terra", "Colpo alla testa", "In silenzio", "Colto di sorpresa", "Tiro lungo", "Scoppio", "Per mano loro", "Disarmato", "Di fila", "Carattere capito", "Segreto", "Cassa", "Tesoro", "Reperto", "Chi ti cercava", "Comandante"};
+    constexpr const char* n[] = {"A terra", "Colpo alla testa", "In silenzio", "Colto di sorpresa", "Tiro lungo", "Scoppio", "Per mano loro", "Disarmato", "Di fila", "Carattere capito", "Segreto", "Cassa", "Tesoro", "Reperto", "Chi ti cercava", "Comandante", "Incarico"};
     return n[t];
 }
 void Mondo::merita(Merito::Tipo t, int punti) { meriti.push_back({t, punti}), ++g.meriti[t], g.esperienza += punti; }
@@ -78,11 +78,13 @@ Cosa Mondo::crea(const std::string& tipo, const Punto& p, float ang) {
         {"medaglia", Cosa::tesoro, 250, "medaglia"}, {"croce", Cosa::tesoro, 100, "croce"}, {"calice", Cosa::tesoro, 500, "calice"}, {"scrigno", Cosa::tesoro, 1000, "scrigno"}, {"corona", Cosa::tesoro, 5000, "corona"},
         {"pistola", Cosa::arma, 1, "pistola"}, {"mitra", Cosa::arma, 2, "mitra"}, {"fucile", Cosa::arma, 3, "fucile"}, {"rotante", Cosa::arma, 4, "rotante"},
         {"veste", Cosa::veste, -1, ""}, {"giubba", Cosa::veste, 0, ""}, {"stivali", Cosa::veste, 1, ""}, {"cintura", Cosa::veste, 2, ""}, {"amuleto", Cosa::veste, 3, ""}, {"reperto", Cosa::reperto, 0, ""},
+        {"carica", Cosa::ordigno, 1, "carica"}, {"dispaccio", Cosa::foglio, 1, "dispaccio"}, {"combinazione", Cosa::foglio, 2, "combinazione"},
         {"cassa1", Cosa::cassa, 1, "cassa"}, {"cassa2", Cosa::cassa, 2, "cassa"}, {"cassa3", Cosa::cassa, 3, "cassa"}};
     const auto q = std::find_if(std::begin(VOCI), std::end(VOCI), [&tipo](const Voce& k) { return tipo == k.nome; });
     c.raggio = ingombro(tipo);
     if (tipo.starts_with("r_"))                             // un reperto preciso, chiesto per nome
         if (const int k = reperto_di(tipo.substr(2)); k >= 0) { c.tipo = Cosa::reperto, c.quanto = k; return c; }
+    if (incarico_di(tipo) != Incarico::nessuno) { c.tipo = Cosa::lavoro; return c; }
     if (q == std::end(VOCI)) return c;
     c.tipo = q->tipo, c.quanto = q->quanto, c.nome = q->immagine;
     if (tipo == "cartucce") c.calibro = Calibro::lungo;
@@ -153,7 +155,7 @@ void Mondo::cerca_vicina() {
     float meglio = 1e6f;
     for (std::size_t i = 0; i < cose.size(); ++i) {
         const Cosa& c = cose[i];
-        if (!c.presente || c.aperta || !(c.tipo == Cosa::cassa || c.tipo == Cosa::arma || c.tipo == Cosa::veste || (c.tipo == Cosa::modulo && c.gruppo >= 0))) continue;
+        if (!c.presente || c.aperta || !(c.tipo == Cosa::cassa || c.tipo == Cosa::arma || c.tipo == Cosa::veste || (c.tipo == Cosa::modulo && c.gruppo >= 0) || (c.tipo == Cosa::lavoro && impegno.in_corso() && incarico_di(c.nome) == impegno.quale))) continue;
         const float dx = c.p.x - g.p.x, dy = c.p.y - g.p.y, d = norma(dx, dy), lato = std::abs(giro(std::atan2(dy, dx) - g.ang));
         if (d > 1.35f || std::abs(c.p.z - g.p.z) > 0.9f || (d > 0.4f && lato > 0.7f)) continue;
         const float v = (d > 0.4f ? lato : 0.3f) + d * 0.25f;
@@ -307,7 +309,7 @@ void Mondo::lascia_veste(int k) {
 // Ciò che non chiede una scelta si prende camminandoci sopra
 void Mondo::raccogli() {
     for (Cosa& c : cose) {
-        if (!c.presente || c.gruppo >= 0 || c.tipo == Cosa::cassa || c.tipo == Cosa::veste || c.tipo == Cosa::barile || c.tipo == Cosa::arredo || c.tipo == Cosa::lampada || c.tipo == Cosa::fiamma || c.tipo == Cosa::vapore || c.tipo == Cosa::tubo) continue;
+        if (!c.presente || c.gruppo >= 0 || c.tipo == Cosa::cassa || c.tipo == Cosa::veste || c.tipo == Cosa::barile || c.tipo == Cosa::arredo || c.tipo == Cosa::lampada || c.tipo == Cosa::fiamma || c.tipo == Cosa::vapore || c.tipo == Cosa::tubo || c.tipo == Cosa::lavoro) continue;
         // ciò che sta su un tavolo si prende allungando la mano
         const float sopra = c.p.z - g.p.z;
         if (norma(c.p.x - g.p.x, c.p.y - g.p.y) > (sopra > 0.2f || c.tipo == Cosa::chiave ? 0.95f : 0.5f) || std::abs(sopra) > 0.6f) continue;
@@ -347,6 +349,11 @@ void Mondo::raccogli() {
                 ++g.granate, notizia = "Granata: " + std::to_string(g.granate) + " su " + std::to_string(g.granate_massime());
                 break;
             case Cosa::mappa: pianta_trovata = true, s = Suono::raro2, notizia = "Mappa della zona: la pianta è completa, segreti esclusi."; break;
+            case Cosa::ordigno: impegno.carica = true, s = Suono::impugna, notizia = "Una carica con la miccia. Il posto giusto è fra le munizioni."; break;
+            case Cosa::foglio:
+                s = Suono::raro2;
+                if (c.quanto == 2) impegno.combinazione = true, notizia = "La combinazione del forziere, su un biglietto."; else conclude(true, "Il dispaccio è tuo: firma, timbro e carta intestata.");
+                break;
             case Cosa::chiave: g.chiavi |= c.quanto, s = Suono::chiave; break;
             case Cosa::tesoro: ++g.tesori, g.punti += c.quanto, g.monete += g.doti.piu(Vantaggio::moneta, c.quanto), merita(Merito::tesoro, 3 + c.quanto / 200), s = Suono::tesoro; break;
             case Cosa::reperto: {                           // il primo va nella raccolta, i doppioni al banco dei pegni

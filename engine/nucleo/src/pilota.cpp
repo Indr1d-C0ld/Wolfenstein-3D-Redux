@@ -80,6 +80,30 @@ Pilota::Meta Pilota::scegli(const Mondo& m) const {
         }
     }
     if (r.nodo >= 0) return r;
+    // l'incarico, appena la strada è aperta: prima ciò che serve, poi le mani sulla cosa
+    if (const Impegno& q = m.impegno; svolge_ && q.in_corso() && q.innesco < 0) {
+        cerca(Cosa::foglio, LONTANO, [](const Cosa& k) { return k.nome == "dispaccio"; });
+        if (q.quale == Incarico::deposito && !q.carica) cerca(Cosa::ordigno, LONTANO, sempre);
+        else if (const int chi = m.ufficiale_col_dispaccio(); r.nodo < 0 && chi >= 0 && q.quale == Incarico::dispaccio) {
+            const Guardia& a = m.guardie[static_cast<std::size_t>(chi)];
+            if (const int n = m.nodo(a.p); d[static_cast<std::size_t>(n)] >= 0) r = {n, a.p, 0, false};
+        } else if (r.nodo < 0) {
+            for (std::size_t i = 0; i < m.cose.size(); ++i) {
+                const Cosa& k = m.cose[i];
+                if (k.tipo != Cosa::lavoro || !k.presente || k.aperta || incarico_di(k.nome) != q.quale || scartate_.contains(static_cast<int>(i))) continue;
+                if (const auto [v, n] = fino_a(k.p); v < vicino) {
+                    vicino = v, r = {n, k.p, 0, true, static_cast<int>(i)}, r.tieni = true;
+                    float meglio = 9.0f;
+                    for (int c = 0; c < static_cast<int>(d.size()); ++c)
+                        if (d[static_cast<std::size_t>(c)] >= 0)
+                            if (const Punto p = m.centro(c); std::abs(p.z - k.p.z) <= 0.6f && std::hypot(p.x - k.p.x, p.y - k.p.y) < meglio) meglio = std::hypot(p.x - k.p.x, p.y - k.p.y), r.nodo = c;
+                    const Punto p = m.centro(r.nodo);
+                    r.guarda = std::atan2(k.p.y - p.y, k.p.x - p.x);
+                }
+            }
+        }
+        if (r.nodo >= 0) return r;
+    }
     // i comandi si guardano dal lato e dal piano da cui si usano
     bool magnete = false, cancello = false;
     for (int y = 0; y < mappa.altezza(); ++y)
@@ -137,7 +161,7 @@ Comandi Pilota::decidi(const Mondo& m) {
     const Guardia* b = nullptr;
     float vicino = 14.0f;
     for (const Guardia& a : m.guardie) {
-        if (!a.viva() || (!a.allertata && &a - m.guardie.data() == lasciata_ && m.tempo < lasciata_fino_)) continue;
+        if (!a.viva() || (!a.allertata && (lasciata_ == TUTTI || &a - m.guardie.data() == lasciata_) && m.tempo < lasciata_fino_)) continue;
         const float d = std::hypot(a.p.x - g.p.x, a.p.y - g.p.y) + (a.allertata ? 0.0f : 4.0f);
         if (d < vicino && mappa.vede(g.occhio(), {a.p.x, a.p.y, a.p.z + 0.6f})) vicino = d, b = &a;
     }
@@ -154,8 +178,8 @@ Comandi Pilota::decidi(const Mondo& m) {
         if (nuova.nodo >= 0) buono_ = io;
         const int voglio = meta_.cosa >= 0 ? meta_.cosa : meta_.quale;
         pazienza_ = voglio >= 0 && (voglio == voluta_ || stesso) ? pazienza_ + 1 : 0, voluta_ = voglio;
-        if (pazienza_ > (meta_.cosa >= 0 ? 60 : 150)) scartate_.insert(voglio), pazienza_ = 0;      // dodici secondi bastano, trenta se è lontano
-        if (voglio >= 0 && ++insistito_[voglio] > 400) scartate_.insert(voglio), insistito_[voglio] = 0;
+        if (pazienza_ > (meta_.tieni ? 500 : meta_.cosa >= 0 ? 60 : 150)) scartate_.insert(voglio), pazienza_ = 0;      // dodici secondi bastano, trenta se è lontano
+        if (voglio >= 0 && !meta_.tieni && ++insistito_[voglio] > 400) scartate_.insert(voglio), insistito_[voglio] = 0;
     }
     const int meta = meta_.nodo;
     visto_ = b ? visto_ + 1 : 0;
@@ -188,8 +212,10 @@ Comandi Pilota::decidi(const Mondo& m) {
         if (calma) {                                        // fermi e bassi se è di fronte; se dà le spalle ci si avvicina con il coltello
             c.lato = 0, c.avanti = d > 9.0f ? 0.5f : 0.0f, c.corri = false, c.abbassati = d < 9.0f;
             const int chi = static_cast<int>(b - m.guardie.data());
-            if (chi != agguato_) agguato_ = chi, tenta_ = calma_ = 0;
-            if (++calma_ > 14 * TIC) lasciata_ = chi, lasciata_fino_ = m.tempo + 20 * TIC, calma_ = 0;         // il tiro buono non viene: si passa oltre
+            if (visto_ == riflessi_ + 1) calma_ = 0, incerto_ = false;
+            else incerto_ |= chi != agguato_;                // uno si vede in piedi e l'altro da abbassati: la pazienza è una sola, o si resta lì a scegliere
+            if (chi != agguato_) agguato_ = chi, tenta_ = 0;
+            if (++calma_ > 14 * TIC) lasciata_ = incerto_ ? TUTTI : chi, lasciata_fino_ = m.tempo + 20 * TIC, calma_ = 0;         // il tiro buono non viene: si passa oltre
             const bool dietro = std::abs(giro(std::atan2(g.p.y - b->p.y, g.p.x - b->p.x) - b->ang)) > 1.8f;
             if (dietro && b->tipo != Tipo::cane && ++tenta_ < 12 * TIC && std::abs(b->p.z - g.p.z) < 0.4f) c.avanti = 1.0f, c.spara = false;
         }
@@ -211,6 +237,7 @@ Comandi Pilota::decidi(const Mondo& m) {
             c.gira = std::clamp(giro(guarda - g.ang), -0.09f, 0.09f), c.alza = std::clamp(-g.alzo, -0.04f, 0.04f);
             if (std::hypot(q.x - g.p.x, q.y - g.p.y) > 0.15f) verso(m, q, c, false);
             c.usa = std::abs(giro(guarda - g.ang)) < 0.1f && ++attesa_ % 12 == 0;
+            if (meta_.tieni) c.usa = std::abs(giro(guarda - g.ang)) < 0.35f, fermo_ = 0;
         } else if (io == meta) {                             // nella cella dell'oggetto: ci si va sopra
             verso(m, meta_.oggetto, c, false);
             // se c'è un arredo di mezzo gli si gira intorno, prima da una parte e poi dall'altra

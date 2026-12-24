@@ -28,13 +28,13 @@ template <class F> void posa(Tela& t, const Immagine* q, int x, int y, F&& color
 }  // namespace
 
 void Scena::obiettivi(Tela& t, const Carriera& c, int voce, const Fatti& f) const {
-    constexpr int CAPITOLI = static_cast<int>(Capitolo::QUANTI), Y0 = 58, RIGA = 34, X0 = 224, CARTA = 348, ALTA = 100;
+    constexpr int CAPITOLI = static_cast<int>(Capitolo::QUANTI), Y0 = 58, RIGA = 32, X0 = 224, CARTA = 348, ALTA = 100;
     voce = std::clamp(voce, 0, CAPITOLI - 1);
     std::array<int, static_cast<std::size_t>(Metallo::QUANTI)> ho{}, tutti{};
     for (int q = 0; q < CAPITOLI; ++q) {                    // a sinistra i capitoli: una tacca per obiettivo, del suo metallo
         const int y = Y0 + q * RIGA;
         int n = 0;
-        if (q == voce) t.rettangolo_pieno(32, y, 180, 32, ui_[nero]), t.rettangolo_pieno(32, y, 3, 32, ui_[ambra]);
+        if (q == voce) t.rettangolo_pieno(32, y, 180, 31, ui_[nero]), t.rettangolo_pieno(32, y, 3, 31, ui_[ambra]);
         for (int k = 0; k < PER_CAPITOLO; ++k) {
             const auto quale = static_cast<std::size_t>(q * PER_CAPITOLO + k);
             const Metallo m = obiettivo(static_cast<int>(quale)).metallo;

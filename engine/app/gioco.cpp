@@ -18,6 +18,7 @@
 
 #include "nucleo/carriera.hpp"
 #include "nucleo/generatore.hpp"
+#include "nucleo/incarichi.hpp"
 #include "nucleo/pilota.hpp"
 #include "nucleo/spedizione.hpp"
 #include "editor.hpp"
@@ -25,6 +26,7 @@
 #include "piattaforma/audio.hpp"
 #include "piattaforma/finestra.hpp"
 #include "scena.hpp"
+#include "segni.hpp"
 
 using namespace officina;
 
@@ -36,21 +38,29 @@ struct Scelta {
     std::string mappa;                                      // vuota: si genera; una mappa di chi gioca è il percorso intero del file
     int seme = 1, grandezza = 2, quartiere = -1;
     Dosi dosi;                                              // quanto mettere di ogni cosa in un livello solo
+    int incarico = -1;                                      // -1: lo decide il seme; 0 nessuno
+    Incarico dono = Incarico::nessuno;                      // di livello in livello: ciò che si è fatto in quello prima
     std::shared_ptr<const Mappa> disegno;                   // ciò che l'editor sta facendo provare: vale più di tutto
     std::optional<Richiesta> piano;                         // un piano della notte: vale più del resto
     bool operator==(const Scelta&) const = default;
     bool mia() const { return mappa.ends_with(".map"); }
+    Incarico lavoro() const {                               // quello che si troverà, per dirlo già nell'attesa
+        if (piano) return piano->incarico;
+        if (disegno || !mappa.empty()) return Incarico::nessuno;
+        return static_cast<Incarico>(incarico < 0 ? 1 + seme % (static_cast<int>(Incarico::QUANTI) - 1) : incarico);
+    }
     Mappa prepara(const std::string& dati) const {
         if (disegno) return *disegno;
         if (piano) return genera(*piano);
         if (mia()) return Mappa::carica(mappa);
         Richiesta r{static_cast<std::uint32_t>(seme), grandezza, quartiere};
-        r.dosi = dosi;
+        r.dosi = dosi, r.incarico = lavoro(), r.al_buio = dono == Incarico::centrale;
         return mappa.empty() ? genera(r) : Mappa::carica(dati + "/mappe/" + mappa + ".map");
     }
 };
 constexpr std::array<const char*, 3> LUOGHI{"", "fonderia", "quartieri"}, NOMI_LUOGHI{"Livello nuovo", "Fonderia", "Quartieri"}, MISURE{"piccolo", "medio", "grande"};
 constexpr std::array<const char*, 4> NOMI_QUARTIERI{"a sorte", "castello", "bunker", "officine"};
+std::string nome_incarico(int k) { return k < 0 ? "a sorte" : k == 0 ? "nessuno" : mansione(static_cast<Incarico>(k)).titolo; }
 struct Dose { const char* nome; int Dosi::*quale; const char* testo; };
 constexpr std::array<Dose, 9> DOSI{{{"Nemici", &Dosi::nemici, "Quanti sono."}, {"Scelti e ufficiali", &Dosi::scelti, "Quanti di loro valgono di più."}, {"Cani", &Dosi::cani, "Quanti cani."}, {"Colpi", &Dosi::colpi, "Munizioni a terra."}, {"Cure", &Dosi::cure, "Cassette e pasti."},
                                    {"Tesori", &Dosi::tesori, "Valori, abiti e reperti."}, {"Casse", &Dosi::casse, "Casse di armi."}, {"Luci", &Dosi::luci, "Quante lampade sono accese."}, {"Serrature", &Dosi::serrature, "Quante porte chiuse prima dell'uscita."}}};
@@ -76,6 +86,7 @@ struct Opzioni {
             if (n == "seme") scelta.seme = std::clamp(v, 1, SEME_MASSIMO);
             if (n == "grandezza") scelta.grandezza = std::clamp(v, 1, 3);
             if (n == "quartiere") scelta.quartiere = std::clamp(v, -1, 2);
+            if (n == "incarico") scelta.incarico = std::clamp(v, -1, static_cast<int>(Incarico::QUANTI) - 1);
             if (n.size() == 2 && n[0] == 'd' && n[1] >= '0' && n[1] <= '8') scelta.dosi.*DOSI[static_cast<std::size_t>(n[1] - '0')].quale = std::clamp(v, 0, n[1] == '8' ? 4 : Dosi::MASSIMO);
         }
     }
@@ -83,7 +94,7 @@ struct Opzioni {
     int luogo() const { return static_cast<int>(std::find(LUOGHI.begin(), LUOGHI.end(), scelta.mappa) - LUOGHI.begin()) % 3; }
     void scrivi() const {
         std::ofstream f(file);
-        f << "aspetto " << aspetto << "\nnemici " << nemici << "\nmouse " << mouse << "\nvolume " << volume << "\nmusica " << musica << "\nfov " << fov << "\nluogo " << luogo() << "\nseme " << scelta.seme << "\ngrandezza " << scelta.grandezza << "\nquartiere " << scelta.quartiere << "\n";
+        f << "aspetto " << aspetto << "\nnemici " << nemici << "\nmouse " << mouse << "\nvolume " << volume << "\nmusica " << musica << "\nfov " << fov << "\nluogo " << luogo() << "\nseme " << scelta.seme << "\ngrandezza " << scelta.grandezza << "\nquartiere " << scelta.quartiere << "\nincarico " << scelta.incarico << "\n";
         for (std::size_t k = 0; k < DOSI.size(); ++k) f << "d" << k << " " << scelta.dosi.*DOSI[k].quale << "\n";
         if (scelta.mia()) f << "mia " << std::filesystem::path(scelta.mappa).stem().string() << "\n";
     }
@@ -128,6 +139,8 @@ public:
         seme = seme * 1664525u + 1013904223u;
         mondo = Mondo(mappa, seme, opz.nemici, corredo);
         if (notte) notte->prepara(mondo);
+        else if (scelta.mappa.empty() && !scelta.disegno && scelta.dono != Incarico::nessuno) mondo.frutta(scelta.dono);
+        scena.dono = notte ? notte->dono() : scelta.dono, scena.segue = notte || (scelta.mappa.empty() && !scelta.disegno);
         teso = 0, da_teso = 0;
         scena.nuova();
         passi = 0;
@@ -140,7 +153,7 @@ public:
             const float dx = e.p.x - o.x, dy = e.p.y - o.y, d = std::sqrt(dx * dx + dy * dy + (e.p.z - o.z) * (e.p.z - o.z));
             const float lato = d < 0.5f ? 0.0f : std::clamp((dy * std::cos(mondo.g.ang) - dx * std::sin(mondo.g.ang)) / d, -1.0f, 1.0f) * 0.8f;
             const bool coperto = d > 1.0f && !mondo.mappa().vede(o, {e.p.x, e.p.y, e.p.z + 0.5f});
-            const float portata = e.suono == Suono::sparo_nemico || e.suono == Suono::scoppio || e.suono == Suono::fischietto || e.suono == Suono::saracinesca || e.suono == Suono::abbaio || e.suono == Suono::ordine || e.suono == Suono::grido || e.suono == Suono::schianto || e.suono == Suono::sveglia || e.suono == Suono::giri || e.suono == Suono::crollo ? 9.0f : 4.0f;
+            const float portata = e.suono == Suono::sparo_nemico || e.suono == Suono::scoppio || e.suono == Suono::fischietto || e.suono == Suono::saracinesca || e.suono == Suono::abbaio || e.suono == Suono::ordine || e.suono == Suono::grido || e.suono == Suono::schianto || e.suono == Suono::sveglia || e.suono == Suono::giri || e.suono == Suono::crollo || e.suono == Suono::morse || e.suono == Suono::motore || e.suono == Suono::innesco ? 9.0f : 4.0f;
             float v = e.forza * (d < 1.0f ? 1.0f : 1.0f / (1.0f + (d - 1.0f) * (d - 1.0f) / (portata * portata) + (d - 1.0f) / portata));
             if (coperto) v *= 0.6f;
             std::string n = nome(e.suono);
@@ -154,7 +167,7 @@ public:
                 case Suono::vetro: case Suono::coccio: v *= 0.9f, n += std::to_string(std::rand() % 2); break;
                 case Suono::spruzzo: v *= 0.55f, n += std::to_string(std::rand() % 2); break;
                 case Suono::sparo: case Suono::sparo_pistola: case Suono::sparo_fucile: case Suono::sparo_rotante: v *= 0.62f; break;
-                case Suono::vuoto: case Suono::ricarica: case Suono::vittoria: case Suono::otturatore: case Suono::cassa: case Suono::raro0: case Suono::raro1: case Suono::raro2: case Suono::raro3: case Suono::raro4: tono = 1; break;
+                case Suono::vuoto: case Suono::ricarica: case Suono::vittoria: case Suono::otturatore: case Suono::cassa: case Suono::raro0: case Suono::raro1: case Suono::raro2: case Suono::raro3: case Suono::raro4: case Suono::incarico: case Suono::mancato: case Suono::innesco: tono = 1; break;
                 default: break;
             }
             audio.suona(n, v, lato, coperto ? 0.85f : std::min(0.6f, d / 40.0f), tono);
@@ -215,17 +228,24 @@ public:
         nero_ = v(0, 0, 0), chiaro_ = v(196, 190, 176), fumo_ = v(56, 52, 50), ambra_ = v(255, 196, 60), bianco_ = v(250, 248, 238);
     }
     void disegna(Finestra& f, Tela& t, const Scelta& s, double da) const {
-        constexpr std::array<const char*, 20> CONSIGLI{"Una parete che cede è spesso un poco diversa dalle vicine.", "Sulla pianta: giallo oro, chiaro argento, rosso corrente.", "Ogni zona ha i corridoi di un materiale: il muro dice dove sei.",
+        constexpr std::array<const char*, 25> CONSIGLI{"Una parete che cede è spesso un poco diversa dalle vicine.", "Sulla pianta: giallo oro, chiaro argento, rosso corrente.", "Ogni zona ha i corridoi di un materiale: il muro dice dove sei.",
                                                       "TAB apre la pianta di ciò che hai già visto.", "Chi sente uno sparo viene a vedere. Le porte attutiscono.", "In fondo a ogni vicolo cieco c'è qualcosa.",
                                                        "Una cassa offre due pezzi e ne dà uno solo.", "Chi porta una chiave la tiene alla cintura: si vede.", "Il colore del bagliore dice il livello: verde, azzurro, oro, rosso.",
                                                        "Un pezzo da montare si aggiunge dall'inventario, tasto I.", "Il silenziatore vale più di dieci colpi, se nessuno ti ha visto.", "I tesori di un piano comprano il seguente.",
                                                        "Premi R una seconda volta nel tratto dorato: la ricarica si chiude subito.", "Alle spalle, abbassati e in silenzio: V non sveglia nessuno.", "Un corpo al buio si nota molto meno. X lo sposta.",
                                                        "Tre colpi vicini alla testa e chi ragiona si mette al riparo.", "Il fucile passa il legno delle casse. La pietra no.", "Senza l'ufficiale la squadra non sa più che fare.",
-                                                       "Un cane non apre le porte.", "Chi vede arrivare una granata lascia il riparo."};
+                                                       "Un cane non apre le porte.", "Chi vede arrivare una granata lascia il riparo.",
+                                                       "L'incarico di un piano si può lasciare lì. Ma cambia il piano dopo.", "Il gesto di un incarico si tiene premuto. Un colpo addosso lo interrompe.", "Una radio che gracchia, un motore, un gorgoglio: il lavoro si sente da lontano.",
+                                                       "L'ufficiale col dispaccio lo brucia, se gli lasci il tempo.", "Rotto o smontato vale lo stesso. Il rumore no."};
         t.riempi(nero_);
         const std::string che = s.piano ? std::string(titolo(s.piano->carattere)) + ", " + NOMI_QUARTIERI[static_cast<std::size_t>(s.piano->quartiere + 1)] + (s.piano->capo.empty() ? "" : ". Ti aspetta " + s.piano->capo) : s.mappa.empty() ? "Seme " + std::to_string(s.seme) + ", " + MISURE[static_cast<std::size_t>(s.grandezza - 1)] + ", quartiere " + NOMI_QUARTIERI[static_cast<std::size_t>(s.quartiere + 1)] : NOMI_LUOGHI[s.mappa == "fonderia" ? 1 : 2];
         grande_.disegna(t, 48, 66, s.piano ? "IL MONTACARICHI SCENDE" : "SI PREPARA IL LIVELLO", bianco_);
         medio_.disegna(t, 48, 104, che, ambra_);
+        if (const Incarico lavoro = s.lavoro(); lavoro != Incarico::nessuno) {
+            const Mansione& a = mansione(lavoro);
+            segno(t, lavoro, 48, 199, 2, ambra_), medio_.disegna(t, 72, 198, a.titolo, bianco_);
+            medio_.disegna(t, 48, 222, std::string("Al piano dopo: ") + a.dopo, chiaro_);
+        }
         for (int k = 0; k < 24; ++k) t.rettangolo_pieno(48 + k * 12, 150, 9, 14, (static_cast<int>(da * 12) - k + 48) % 24 < 6 ? ambra_ : fumo_);
         medio_.disegna(t, 48, H - 80, CONSIGLI[static_cast<std::size_t>(s.seme + static_cast<int>(da / 5)) % CONSIGLI.size()], chiaro_);
         f.presenta(t, pal_);
@@ -239,7 +259,7 @@ private:
 }  // namespace
 
 int main(int n, char** a) try {
-    constexpr std::array NOTE{"--mappa", "--genera", "--grandezza", "--quartiere", "--notte", "--mostra", "--prova", "--prova-salva", "--avanti", "--pilota", "--istantanea", "--tasti"};
+    constexpr std::array NOTE{"--mappa", "--genera", "--grandezza", "--quartiere", "--incarico", "--notte", "--mostra", "--prova", "--prova-salva", "--avanti", "--pilota", "--istantanea", "--tasti"};
     for (int i = 1; i < n; ++i) {                           // un'opzione sbagliata si dice, prima di aprire la finestra
         const std::string v = a[i];
         if (!v.starts_with("--") || std::find(NOTE.begin(), NOTE.end(), v) != NOTE.end()) continue;
@@ -250,6 +270,7 @@ int main(int n, char** a) try {
                   "  --genera SEME                         un livello solo\n"
                   "  --grandezza 1|2|3                     piccolo, medio, grande\n"
                   "  --quartiere castello|bunker|officine\n"
+                  "  --incarico nessuno|radio|carte|deposito|prigioniero|dispaccio|centrale|colture\n"
                   "  --mappa fonderia|quartieri|FILE.map   una mappa scritta a mano\n"
                   "  --mostra editor|fascicolo             apre subito quella pagina\n"
                   "Per le prove: --prova IMMAGINI, --prova-salva, --avanti SECONDI, --pilota SEME, --istantanea FILE.bmp, --tasti LETTERE");
@@ -267,6 +288,7 @@ int main(int n, char** a) try {
         if (v == "--genera") opz.scelta.mappa.clear(), opz.scelta.seme = std::clamp(std::atoi(q.c_str()), 1, SEME_MASSIMO);
         if (v == "--grandezza") opz.scelta.grandezza = std::clamp(std::atoi(q.c_str()), 1, 3);
         if (v == "--quartiere") for (int k = 0; k < 4; ++k) if (q == NOMI_QUARTIERI[static_cast<std::size_t>(k)]) opz.scelta.quartiere = k - 1;
+        if (v == "--incarico") for (int k = 0; k < static_cast<int>(Incarico::QUANTI); ++k) if (q == nome(static_cast<Incarico>(k))) opz.scelta.incarico = k;
     }
     Audio audio(dati + "/suoni");
     const Attesa attesa(dati);
@@ -275,7 +297,7 @@ int main(int n, char** a) try {
     int seme_notte = 0;                                     // --notte N: la notte di quel seme al posto di quella salvata
     int da_solo = 0;                                        // --pilota N: con --prova, una notte intera giocata dal programma vero, menu compresi; N è la mano del pilota
     int avanti = 0;                                         // --avanti S: prima fa giocare il pilota per S secondi
-    std::string mostra, istantanea = "/tmp/officina-prova.bmp", premi;      // --mostra titolo|attesa|pianta|fine, --istantanea file.bmp, --tasti (vedi sotto)
+    std::string mostra, istantanea = "/tmp/officina-prova.bmp", premi;      // --mostra titolo|attesa|pianta|fine|lavoro|conto|compiuto, --istantanea file.bmp, --tasti (vedi sotto)
     for (int i = 1; i + 1 < n; ++i) {
         const std::string v = a[i];
         if (v == "--prova") prova = std::atoi(a[i + 1]);
@@ -380,7 +402,11 @@ int main(int n, char** a) try {
     if (avanti) {
         Pilota pilota(7);
         partita->mondo.invulnerabile = true;
-        for (int i = 0; i < avanti * TIC && partita->mondo.esito == Esito::in_corso; ++i) partita->mondo.tic(pilota.decidi(partita->mondo)), partita->scena.tic(partita->mondo), ++partita->passi;
+        const Impegno& q = partita->mondo.impegno;          // --mostra lavoro, conto o compiuto: ci si ferma a metà del gesto, con la miccia accesa, a cosa fatta
+        auto qui = [&] {
+            return (mostra == "lavoro" && q.mani >= 0 && q.gesto > q.durata() * 3 / 5) || (mostra == "conto" && ((q.innesco >= 0 && q.innesco < 26 * TIC) || q.fuoco > Impegno::ACCORTO * 3 / 2)) || (mostra == "compiuto" && !q.in_corso() && partita->mondo.tempo - q.quando > TIC);
+        };
+        for (int i = 0; i < avanti * TIC && partita->mondo.esito == Esito::in_corso && !qui(); ++i) partita->mondo.tic(pilota.decidi(partita->mondo)), partita->scena.tic(partita->mondo), ++partita->passi;
     }
     if (mostra == "attesa") {
         attesa.disegna(finestra, tela, opz.scelta, 1.3), tela.salva_bmp(istantanea, Palette::carica(dati + "/palette/fonderia.pal"));
@@ -396,6 +422,7 @@ int main(int n, char** a) try {
     float mx = 0, my = 0;
     double prima = Finestra::secondi(), resto = 0, ms_disegno = 0, ms_giro = 0;
     Comandi tasti;                                          // le pressioni brevi restano finché un passo non le legge
+    bool tiene = false;                                     // E è ancora giù da quando lo si è premuto giocando: gli incarichi vogliono un gesto lungo
     SDL_Gamepad* pad = nullptr;
     auto cattura = [&](bool s) { SDL_SetWindowRelativeMouseMode(SDL_GetKeyboardFocus() ? SDL_GetKeyboardFocus() : SDL_GetWindows(nullptr)[0], s); };
     int foglio = 0;                                         // del menu: 0 le voci principali, 1 il livello solo, 2 le opzioni, 3 una notte nuova
@@ -403,8 +430,9 @@ int main(int n, char** a) try {
     int pagina = Scena::fg_grado, scelto = 0;               // del fascicolo
     bool conferma = false;
     Quadro ritorno = Quadro::titolo;
-    auto passa = [&](Quadro q) { quadro = q, voce = 0, foglio = 0, sovrascrive = false, cattura(q == Quadro::gioco), mx = my = 0; if (q != Quadro::gioco && !prova) opz.scrivi(); };
+    auto passa = [&](Quadro q) { quadro = q, voce = 0, foglio = 0, sovrascrive = false, cattura(q == Quadro::gioco), mx = my = 0, tiene = false; if (q != Quadro::gioco && !prova) opz.scrivi(); };
     if (prova) cattura(false);
+    const bool a_mano = prova && !premi.empty();            // con --tasti comanda chi scrive: niente passeggiata da soli, e la E resta giù
 
     // L'editor: tiene la mappa finché il programma è aperto; ciò che non è salvato resta anche in un file a parte
     std::unique_ptr<Editor> editor;
@@ -463,7 +491,7 @@ int main(int n, char** a) try {
         }
         if (foglio == 1) {
             v.push_back({"Gioca", ""}), v.push_back({"Luogo", luoghi[static_cast<std::size_t>(luogo())].second});
-            if (q.mappa.empty()) v.push_back({"Seme", std::to_string(q.seme)}), v.push_back({"Grandezza", MISURE[static_cast<std::size_t>(q.grandezza - 1)]}), v.push_back({"Quartiere", NOMI_QUARTIERI[static_cast<std::size_t>(q.quartiere + 1)]}), v.push_back({"Dosi", q.dosi == Dosi{} ? "di sempre" : "tue"});
+            if (q.mappa.empty()) v.push_back({"Seme", std::to_string(q.seme)}), v.push_back({"Grandezza", MISURE[static_cast<std::size_t>(q.grandezza - 1)]}), v.push_back({"Quartiere", NOMI_QUARTIERI[static_cast<std::size_t>(q.quartiere + 1)]}), v.push_back({"Incarico", nome_incarico(q.incarico)}), v.push_back({"Dosi", q.dosi == Dosi{} ? "di sempre" : "tue"});
             v.push_back({"Indietro", ""});
             return v;
         }
@@ -499,6 +527,7 @@ int main(int n, char** a) try {
         else if (q == "Rigore") rigore_scelto = std::clamp(rigore_scelto + d, 0, carriera.aperti() - 1), sovrascrive = false;
         else if (q == "Seme della notte") seme_scelto = std::clamp(seme_scelto + d, 0, SEME_MASSIMO), sovrascrive = false;
         else if (q == "Grandezza") opz.scelta.grandezza = (opz.scelta.grandezza - 1 + d + 3) % 3 + 1;
+        else if (q == "Incarico") { constexpr int N = static_cast<int>(Incarico::QUANTI) + 1; opz.scelta.incarico = (opz.scelta.incarico + 1 + d + N) % N - 1; }
         else if (q == "Quartiere") opz.scelta.quartiere = (opz.scelta.quartiere + 1 + d + 4) % 4 - 1;
         else return;
         partita->applica(), audio.suona("scatto", 0.6f);
@@ -541,9 +570,10 @@ int main(int n, char** a) try {
     };
     auto in_bottega = [&] {
         cliente = partita->mondo.g, ++cliente.livello, istruisci(cliente, 0);
+        if (partita->mondo.compiuto() && partita->mondo.impegno.quale == Incarico::prigioniero) cliente.salute = std::min(100, cliente.salute + Spedizione::CURA_AMICO);
         banco = bottega(cliente, partita->seme), passa(Quadro::bottega);
     };
-    auto riparte = [&] { rifornisci(cliente), viaggio = cliente, opz.scelta = partita->scelta, opz.scelta.seme = opz.scelta.seme % SEME_MASSIMO + 1, gioca(); };
+    auto riparte = [&] { rifornisci(cliente), viaggio = cliente, opz.scelta = partita->scelta, opz.scelta.dono = partita->mondo.compiuto() ? partita->mondo.impegno.quale : Incarico::nessuno, opz.scelta.seme = opz.scelta.seme % SEME_MASSIMO + 1, gioca(); };
     if (mostra == "bottega") in_bottega();
     if (mostra == "fine") conto();
     if (mostra == "fascicolo") quadro = Quadro::fascicolo;
@@ -616,8 +646,8 @@ int main(int n, char** a) try {
         else if (q == "Editor di mappe") all_editor();
         else if (q == "Torna all'editor") torna_all_editor();
         else if (q == "Opzioni") foglio = 2, voce = 0;
-        else if (q == "Indietro") { if (foglio == 4) foglio = 1, voce = 5; else foglio = 0, voce = 0; }
-        else if (q == "Gioca") viaggio = Corredo{}, in_notte = false, opz.scelta.piano.reset(), gioca();
+        else if (q == "Indietro") { if (foglio == 4) foglio = 1, voce = 6; else foglio = 0, voce = 0; }
+        else if (q == "Gioca") viaggio = Corredo{}, opz.scelta.dono = Incarico::nessuno, in_notte = false, opz.scelta.piano.reset(), gioca();
         else if (q == "Ritirati alla sosta") conto(), alla_mappa();
         else if (q == "Torna alla sosta" || q == "Sali di un piano" || q == "Fuori, all'aria") alla_mappa();
         else if (q == "Ricomincia") { opz.scelta = partita->scelta, gioca(); if (a_zonzo) partita->mondo.g.chiavi = 3, partita->mondo.invulnerabile = true; }
@@ -632,8 +662,8 @@ int main(int n, char** a) try {
         const double ora = Finestra::secondi(), dt = std::min(0.1, ora - prima);
         prima = ora, ms_giro += (dt * 1000 - ms_giro) * 0.05;
         if (prova && !premi.empty()) {                       // un tasto per immagine: i invio, u d l r frecce, e esc, t tab, z inventario, h cura, x canc, g usa, v coltello, n granata, k trascina, p prova, q giro, cifre
-            constexpr std::string_view SEGNI = "iudlretzhxgvnk1234567890pq";
-            constexpr SDL_Scancode TASTI[] = {SDL_SCANCODE_RETURN, SDL_SCANCODE_UP, SDL_SCANCODE_DOWN, SDL_SCANCODE_LEFT, SDL_SCANCODE_RIGHT, SDL_SCANCODE_ESCAPE, SDL_SCANCODE_TAB, SDL_SCANCODE_I, SDL_SCANCODE_H, SDL_SCANCODE_DELETE, SDL_SCANCODE_E, SDL_SCANCODE_V, SDL_SCANCODE_G, SDL_SCANCODE_X, SDL_SCANCODE_1, SDL_SCANCODE_2, SDL_SCANCODE_3, SDL_SCANCODE_4, SDL_SCANCODE_5, SDL_SCANCODE_6, SDL_SCANCODE_7, SDL_SCANCODE_8, SDL_SCANCODE_9, SDL_SCANCODE_0, SDL_SCANCODE_F5, SDL_SCANCODE_F6};
+            constexpr std::string_view SEGNI = "iudlretzhxgvnk1234567890pqom";
+            constexpr SDL_Scancode TASTI[] = {SDL_SCANCODE_RETURN, SDL_SCANCODE_UP, SDL_SCANCODE_DOWN, SDL_SCANCODE_LEFT, SDL_SCANCODE_RIGHT, SDL_SCANCODE_ESCAPE, SDL_SCANCODE_TAB, SDL_SCANCODE_I, SDL_SCANCODE_H, SDL_SCANCODE_DELETE, SDL_SCANCODE_E, SDL_SCANCODE_V, SDL_SCANCODE_G, SDL_SCANCODE_X, SDL_SCANCODE_1, SDL_SCANCODE_2, SDL_SCANCODE_3, SDL_SCANCODE_4, SDL_SCANCODE_5, SDL_SCANCODE_6, SDL_SCANCODE_7, SDL_SCANCODE_8, SDL_SCANCODE_9, SDL_SCANCODE_0, SDL_SCANCODE_F5, SDL_SCANCODE_F6, SDL_SCANCODE_O, SDL_SCANCODE_N};
             SDL_Event e{};
             e.type = SDL_EVENT_KEY_DOWN;
             if (const auto k = SEGNI.find(premi.front()); k != std::string_view::npos) e.key.scancode = TASTI[k], SDL_PushEvent(&e);
@@ -726,7 +756,7 @@ int main(int n, char** a) try {
                 if (t == SDL_SCANCODE_TAB) pianta = !pianta;
                 if (t == SDL_SCANCODE_SPACE) tasti.salta = true;
                 if (t == SDL_SCANCODE_R) tasti.ricarica = true;
-                if (t == SDL_SCANCODE_E || t == SDL_SCANCODE_F) tasti.usa = true;
+                if (t == SDL_SCANCODE_E || t == SDL_SCANCODE_F) tasti.usa = tiene = true;
                 if (t == SDL_SCANCODE_C) basso_fisso = !basso_fisso;
                 if (t >= SDL_SCANCODE_1 && t <= SDL_SCANCODE_3) tasti.impugna = t - SDL_SCANCODE_1;
                 if (t == SDL_SCANCODE_PAGEUP || t == SDL_SCANCODE_PAGEDOWN || t == SDL_SCANCODE_Q) tasti.impugna = partita->mondo.g.seguente(t == SDL_SCANCODE_PAGEUP ? -1 : 1);
@@ -823,7 +853,7 @@ int main(int n, char** a) try {
                 if (t == SDL_SCANCODE_LEFT || t == SDL_SCANCODE_A) cambia(-1);
                 if (t == SDL_SCANCODE_RIGHT || t == SDL_SCANCODE_D) cambia(1);
                 if (t == SDL_SCANCODE_RETURN || t == SDL_SCANCODE_KP_ENTER || t == SDL_SCANCODE_SPACE) scegli();
-                if (t == SDL_SCANCODE_ESCAPE && foglio == 4) foglio = 1, voce = 5;
+                if (t == SDL_SCANCODE_ESCAPE && foglio == 4) foglio = 1, voce = 6;
                 else if (t == SDL_SCANCODE_ESCAPE && foglio) foglio = 0, voce = 0;
                 else if (t == SDL_SCANCODE_ESCAPE && quadro == Quadro::pausa) passa(Quadro::gioco);
             }
@@ -838,6 +868,8 @@ int main(int n, char** a) try {
             c.corri = !k[SDL_SCANCODE_LSHIFT];               // si corre di norma, Maiusc per camminare in silenzio
             c.abbassati = k[SDL_SCANCODE_LCTRL] || basso_fisso;
             c.spara |= (SDL_GetMouseState(nullptr, nullptr) & SDL_BUTTON_LMASK) != 0;
+            tiene = tiene && (a_mano || k[SDL_SCANCODE_E] || k[SDL_SCANCODE_F] || (pad && SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_NORTH)));
+            c.usa |= tiene;
             const float freccia = (static_cast<float>(k[SDL_SCANCODE_RIGHT]) - static_cast<float>(k[SDL_SCANCODE_LEFT])) * 2.4f * static_cast<float>(dt), s = 0.00022f * static_cast<float>(opz.mouse);
             partita->scena.gira += mx * s + freccia, partita->scena.alza -= my * s;
             mx = my = 0;
@@ -858,7 +890,7 @@ int main(int n, char** a) try {
                 std::printf("pilota: FERMO, notte %u riga %d, in %.2f %.2f %.2f, %d vivi, salute %d, chiavi %d, leva %d\n", notte ? notte->seme : 0u, notte ? notte->riga : -1, m.g.p.x, m.g.p.y, m.g.p.z, m.vive(), m.g.salute, m.g.chiavi, m.leva);
                 da_solo = 0, prova = immagini + 2;
             }
-        } else if (prova && quadro == Quadro::gioco && !avanti) c.avanti = 0.6f, c.spara = immagini % 90 > 50, partita->scena.gira += 0.02f;
+        } else if (prova && quadro == Quadro::gioco && !avanti && !a_mano) c.avanti = 0.6f, c.spara = immagini % 90 > 50, partita->scena.gira += 0.02f;
 
         // --- passi di simulazione
         if (quadro == Quadro::gioco) {
@@ -867,7 +899,7 @@ int main(int n, char** a) try {
                 c.gira = partita->scena.gira, c.alza = partita->scena.alza, partita->scena.gira = partita->scena.alza = 0;
                 passo(c);
                 c.salta = c.ricarica = c.usa = c.cura = c.coltello = c.granata = c.trascina = tasti.spara = tasti.salta = tasti.ricarica = tasti.usa = tasti.cura = tasti.coltello = tasti.granata = tasti.trascina = false;
-                c.impugna = c.tasca = tasti.impugna = tasti.tasca = -1;
+                c.impugna = c.tasca = tasti.impugna = tasti.tasca = -1, c.usa = tiene;
             }
             if (partita->mondo.esito != Esito::in_corso) { if (++da_fine > 110) da_fine = 0, conto(), passa(Quadro::fine); } else da_fine = 0;
         } else {

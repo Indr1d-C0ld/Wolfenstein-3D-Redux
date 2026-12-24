@@ -10,6 +10,7 @@
 #include "nucleo/animo.hpp"
 #include "nucleo/armi.hpp"
 #include "nucleo/caso.hpp"
+#include "nucleo/incarichi.hpp"
 #include "nucleo/mappa.hpp"
 #include "nucleo/materia.hpp"
 
@@ -30,7 +31,8 @@ enum class Suono : std::uint8_t {
     sparo, sparo_nemico, vuoto, ricarica, passo, passo_metallo, passo_nemico, atterra, colpo_muro, colpo_metallo, colpo_carne, fischietto, dolore_nemico,
     morte_nemico, dolore, morte, raccogli, leva, quadro, saracinesca, scoppio, bossolo, fuoco_vivo, scatto, vittoria, porta, porta_chiude, chiusa, chiave, tesoro, segreto, sparo_pistola, sparo_fucile, sparo_rotante, smorzato, otturatore, impugna, cassa, monta, siero, piene, raro0, raro1, raro2, raro3, raro4,
     coltello, lama, lancio, rimbalzo, abbaio, ringhio, morso, guaito, ordine, grido, perfetta, inceppata, sfiora, trascina, giri, fiala, schianto, sveglia,
-    colpo_legno, vetro, coccio, spruzzo, crollo, sfrigola, sfiato, QUANTI
+    colpo_legno, vetro, coccio, spruzzo, crollo, sfrigola, sfiato,
+    incarico, mancato, innesco, scasso, morse, motore, gorgoglio, bussa, QUANTI
 };
 const char* nome(Suono s);
 struct Evento { Suono suono; Punto p; float forza = 1; };
@@ -51,7 +53,7 @@ enum class Parte : std::uint8_t { corpo, testa, braccio, gamba };
 
 // Ciò che si fa di buono, nel momento in cui lo si fa: da qui nasce l'esperienza
 struct Merito {
-    enum Tipo : std::uint8_t { caduto, testa, silenzio, sorpresa, lontano, scoppio, altrui, disarmato, fila, studio, segreto, cassa, tesoro, reperto, nemesi, comandante, QUANTI };
+    enum Tipo : std::uint8_t { caduto, testa, silenzio, sorpresa, lontano, scoppio, altrui, disarmato, fila, studio, segreto, cassa, tesoro, reperto, nemesi, comandante, incarico, QUANTI };
     Tipo tipo; int punti;
 };
 const char* nome(Merito::Tipo t);
@@ -181,7 +183,7 @@ struct Bomba {
 struct Nube { Punto p; float raggio = 1.6f; int vita = 280; };
 
 struct Cosa {
-    enum Tipo : std::uint8_t { munizioni, medicina, barile, lampada, fiamma, vapore, tubo, arredo, chiave, tesoro, vita, arma, modulo, siero, mappa, cassa, granata, veste, reperto } tipo;
+    enum Tipo : std::uint8_t { munizioni, medicina, barile, lampada, fiamma, vapore, tubo, arredo, chiave, tesoro, vita, arma, modulo, siero, mappa, cassa, granata, veste, reperto, lavoro, ordigno, foglio } tipo;       // lavoro: ciò su cui si lavora per l'incarico; foglio: il dispaccio, o la combinazione del forziere
     Punto p;
     bool presente = true;
     int danno = 0, miccia = -1;
@@ -267,9 +269,16 @@ public:
     std::array<int, GESTI> gesti{};         // quante volte il carattere ha deciso per loro
     bool notato = false;                    // qualcuno si è accorto di chi gioca
     int allarmi = 0;                        // quante volte qualcuno ha dato l'allarme a mente fredda
+    Impegno impegno;                        // come va l'incarico di questo piano
+    bool compiuto() const { return impegno.stato == Impegno::fatto || (esito == Esito::vinta && impegno.innesco >= 0); }       // chi sale con la miccia accesa ha finito anche lui
+    int ufficiale_col_dispaccio() const;    // -1 se nessuno ce l'ha più
+    void frutta(Incarico che);              // ciò che l'incarico del piano di prima cambia qui
+    bool muta = false;                      // la radio tace: nessuno può chiamare aiuto
+    bool sordi = false;                     // senza le colture il presidio dorme poco: i rumori gli arrivano da metà strada
     std::vector<Porta> porte;
     bool sganciata = false;                 // le porte magnetiche restano libere da quando la corrente e' mancata
     bool pianta_trovata = false;            // la mappa di un ufficiale: si vede tutto, tranne i segreti
+    bool segreti_noti = false;              // e con le carte del forziere anche quelli
     int casse = 0, casse_aperte = 0;
     int segreti = 0, segreti_trovati = 0, tesori = 0;           // quanti ce ne sono e quanti se ne sono trovati
     Esito esito = Esito::in_corso;
@@ -289,6 +298,10 @@ private:
     void impugna(int k);
     Cosa crea(const std::string& tipo, const Punto& p, float ang);       // dal nome usato nelle mappe
     void cerca_vicina();
+    void lavora(const Comandi& c);          // incarichi.cpp: E tenuto premuto, micce, carte che bruciano
+    void compie(std::size_t i, bool rotta);
+    void conclude(bool bene, const std::string& perche);
+    void innesca(std::size_t i, int fra);
     void prendi(std::size_t i);
     void apri_cassa(std::size_t i);
     void lascia(Cosa c, const Punto& p, float ang, float quanto);
@@ -392,6 +405,8 @@ private:
     struct Discesa { int cella; float alta; bool scende; };
     std::vector<Discesa> segrete_;
     std::vector<Guardia> rinforzi_;
+    struct Botto { Punto p; int fra, danno; float raggio; int suo; };
+    std::vector<Botto> botti_;              // un deposito non salta tutto insieme
     std::vector<int> aperte_;      // celle sotto il cielo, dove piove
 };
 

@@ -22,6 +22,7 @@ struct Piano {
     Indole carattere = Indole::guarnigione;
     int grandezza = 2;
     std::uint32_t seme = 1;
+    Incarico incarico = Incarico::nessuno;                  // il lavoro facoltativo; dove c'è un comandante nessuno
     std::vector<int> seguenti;                              // colonne della riga dopo a cui porta
     bool capo() const { return carattere == Indole::comando; }
     int durata() const;                                     // minuti di orologio che costa
@@ -39,7 +40,7 @@ struct Nemesi {
 struct Spedizione {
     static constexpr int RIGHE = 9, PER_DISTRETTO = 3;
     static constexpr int ALBA = 8 * 60;                     // minuti dalle 22: le sei
-    static constexpr int RIPOSO = 45, RITIRATA = 30, CURA_RIPOSO = 40, FERITE_MASSIME = 50;
+    static constexpr int RIPOSO = 45, RITIRATA = 30, CURA_RIPOSO = 40, CURA_AMICO = 35, FERITE_MASSIME = 50;
     enum class Stato : std::uint8_t { mappa, dentro, finita };
 
     explicit Spedizione(std::uint32_t seme = 1, int rigore = 0);
@@ -57,6 +58,7 @@ struct Spedizione {
     Stato stato = Stato::mappa;
     int riga = 0;                                           // la riga in cui si sceglie, o quella in cui si sta giocando
     std::array<int, RIGHE> strada;                          // la colonna presa in ogni riga; -1 non ancora
+    std::array<Incarico, RIGHE> compiuti{};                 // l'incarico finito in ogni riga: cambia la riga dopo
     int minuti = 0;
     Corredo corredo;                                        // ciò che si ha entrando nel piano
     Corredo arrivo;                                         // e ciò che si aveva arrivando alla sosta: decide lo scaffale della bottega
@@ -67,6 +69,8 @@ struct Spedizione {
     int cadute = 0, soste = 0;                              // quante volte si è perso un piano; quante ci si è riposati
     int tempo = 0, abbattuti = 0, nemici = 0, segreti = 0, segreti_totali = 0, tesori = 0, tesori_totali = 0, punti = 0, silenziose = 0, traditi = 0;      // traditi: ufficiali che tornavano e non tornano più
 
+    Incarico dono() const { return riga > 0 && riga < RIGHE ? compiuti[static_cast<std::size_t>(riga - 1)] : Incarico::nessuno; }      // ciò che vale nella riga in cui si è
+    int incarichi() const;                                  // quanti compiuti questa notte
     bool aperto(int colonna) const;                         // ci si può andare adesso?
     int grado(const Piano& p) const;                        // quanto è forte il presidio, da 0 a 6: conta anche l'ora
     bool alba() const { return minuti >= ALBA; }

@@ -163,9 +163,9 @@ void Scena::fascicolo(Tela& t, const Carriera& c, int foglio, int voce, bool con
         constexpr int QUANTI = static_cast<int>(Conto::QUANTI), RIGHE = (QUANTI + 2) / 3;
         for (int k = 0; k < QUANTI; ++k) {
             const auto q = static_cast<Conto>(k);
-            const int px = 32 + k / RIGHE * 304, py = 62 + k % RIGHE * 24;
+            const int px = 32 + k / RIGHE * 304, py = 61 + k % RIGHE * 21;
             const std::int64_t v = c.conto(q);
-            if (k % RIGHE % 2 == 0) vela(t, px, py - 5, 288, 22), t.rettangolo_pieno(px, py - 5, 288, 22, ui_[nero]);
+            if (k % RIGHE % 2 == 0) vela(t, px, py - 4, 288, 20), t.rettangolo_pieno(px, py - 4, 288, 20, ui_[nero]);
             piccolo.disegna(t, px + 8, py + 2, nome(q), ui_[v ? osso : grigio]), medio.disegna(t, px + 280, py - 2, valore(q, v), ui_[v ? bianco : fumo], Allinea::destra, ui_[nero]);
         }
         const std::int64_t s = c.conto(Conto::sparati);

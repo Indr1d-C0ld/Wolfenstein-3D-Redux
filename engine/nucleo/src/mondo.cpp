@@ -22,7 +22,8 @@ float giro(float a) {
 const char* nome(Suono s) {
     constexpr const char* n[] = {"sparo", "sparo_nemico", "vuoto", "ricarica", "passo", "passo_metallo", "passo_nemico", "atterra", "colpo_muro", "colpo_metallo", "colpo_carne", "fischietto",
                                  "dolore_nemico", "morte_nemico", "dolore", "morte", "raccogli", "leva", "quadro", "saracinesca", "scoppio", "bossolo", "fuoco_vivo", "scatto", "vittoria", "porta", "porta_chiude", "chiusa", "chiave", "tesoro", "segreto", "sparo_pistola", "sparo_fucile", "sparo_rotante", "smorzato", "otturatore", "impugna", "cassa", "monta", "siero", "piene", "raro0", "raro1", "raro2", "raro3", "raro4",
-                                 "coltello", "lama", "lancio", "rimbalzo", "abbaio", "ringhio", "morso", "guaito", "ordine", "grido", "perfetta", "inceppata", "sfiora", "trascina", "giri", "fiala", "schianto", "sveglia", "colpo_legno", "vetro", "coccio", "spruzzo", "crollo", "sfrigola", "sfiato"};
+                                 "coltello", "lama", "lancio", "rimbalzo", "abbaio", "ringhio", "morso", "guaito", "ordine", "grido", "perfetta", "inceppata", "sfiora", "trascina", "giri", "fiala", "schianto", "sveglia", "colpo_legno", "vetro", "coccio", "spruzzo", "crollo", "sfrigola", "sfiato",
+                                 "incarico", "mancato", "innesco", "scasso", "morse", "motore", "gorgoglio", "bussa"};
     return n[static_cast<std::size_t>(s)];
 }
 
@@ -30,7 +31,8 @@ const char* nome(Suono s) {
 float ingombro(const std::string& n) {
     struct Voce { const char* nome; float r; };
     constexpr Voce v[] = {{"fusto", 0.21f}, {"tavola", 0.38f}, {"piantana", 0.16f}, {"colonna", 0.27f}, {"alberello", 0.17f}, {"lavabo", 0.21f}, {"spighe", 0.14f}, {"giara", 0.17f}, {"tavolo", 0.35f}, {"armatura", 0.26f},
-                          {"branda", 0.36f}, {"botte", 0.27f}, {"pozzo", 0.36f}, {"pozzo_secco", 0.36f}, {"stendardo", 0.14f}, {"stufa", 0.21f}, {"lance", 0.36f}, {"vaso", 0.17f}, {"cassa1", 0.27f}, {"cassa2", 0.27f}, {"cassa3", 0.27f}};
+                          {"branda", 0.36f}, {"botte", 0.27f}, {"pozzo", 0.36f}, {"pozzo_secco", 0.36f}, {"stendardo", 0.14f}, {"stufa", 0.21f}, {"lance", 0.36f}, {"vaso", 0.17f}, {"cassa1", 0.27f}, {"cassa2", 0.27f}, {"cassa3", 0.27f},
+                          {"radio", 0.27f}, {"forziere", 0.27f}, {"munizionamento", 0.36f}, {"prigioniero", 0.24f}, {"generatore", 0.33f}, {"coltura", 0.22f}};
     for (const Voce& k : v) if (n == k.nome) return k.r;
     return 0;
 }
@@ -100,7 +102,7 @@ Mondo::Mondo(Mappa m, std::uint32_t seme, int guardie_iniziali, const Corredo& c
         }
     }
     for (std::size_t i = liberi.size(); i > 1; --i) std::swap(liberi[i - 1], liberi[static_cast<std::size_t>(caso_.fino(static_cast<int>(i)))]);
-    std::stable_partition(liberi.begin(), liberi.end(), [](const Posto* p) { return capo(p->tipo) || p->dorme || !p->chi.empty() || std::any_of(p->addosso.begin(), p->addosso.end(), [](const std::string& q) { return q.starts_with("chiave"); }); });
+    std::stable_partition(liberi.begin(), liberi.end(), [](const Posto* p) { return capo(p->tipo) || p->dorme || !p->chi.empty() || std::any_of(p->addosso.begin(), p->addosso.end(), [](const std::string& q) { return q.starts_with("chiave") || q == "dispaccio"; }); });
     for (std::size_t i = 0; i < liberi.size() && static_cast<int>(i) < guardie_iniziali; ++i) {
         Guardia a;
         a.tipo = liberi[i]->tipo, a.vita = tratti(a.tipo).vita;
@@ -110,6 +112,7 @@ Mondo::Mondo(Mappa m, std::uint32_t seme, int guardie_iniziali, const Corredo& c
         guardie.push_back(a);
     }
     forma_squadre(guardie), forma_squadre(rinforzi_);
+    if (impegno.quale = incarico_di(m_); impegno.quale != Incarico::nessuno) impegno.stato = Impegno::aperto, impegno.serve = posati(m_, impegno.quale);
 }
 
 int Mondo::vive() const {
@@ -130,6 +133,7 @@ std::uint64_t Mondo::firma() const {
     for (const Bomba& b : bombe) num(b.p.x), num(b.p.y), num(b.p.z);
     for (const Nube& n : nubi) num(n.p.x), num(n.p.y), mescola(static_cast<std::uint64_t>(n.vita));
     mescola(static_cast<std::uint64_t>(g.granate * 4096 + g.lama * 64 + g.lancio));
+    if (impegno.quale != Incarico::nessuno) mescola(static_cast<std::uint64_t>(impegno.stato * 64 + impegno.fatti)), mescola(static_cast<std::uint64_t>((impegno.innesco + 1) * 8192 + impegno.gesto)), mescola(static_cast<std::uint64_t>(impegno.fuoco));
     return h;
 }
 
@@ -685,6 +689,7 @@ void Mondo::usa(const Comandi& c) {
     if (davanti_ == Uso::leva) {
         leva = true;
         allarme = 20 * TIC;
+        if (muta) notizia = "La sirena suona, ma nessuno risponde.";
         suona(Suono::leva, k.p), suona(Suono::saracinesca, k.p), suona(Suono::fischietto, rinforzi_.empty() ? k.p : rinforzi_.front().p);
         for (Guardia& a : rinforzi_) {
             a.ultimo = g.p, a.fase = Fase::indaga, a.sospetto = 80;
@@ -692,6 +697,8 @@ void Mondo::usa(const Comandi& c) {
         }
         rinforzi_.clear();
         rumore(k.p, 40.0f);
+    } else if (davanti_ == Uso::quadro && impegno.quale == Incarico::centrale && impegno.stato == Impegno::fatto) {
+        suona(Suono::scatto, k.p, 0.6f), notizia = "Dai generatori non arriva più niente.";
     } else if (davanti_ == Uso::quadro) {
         corrente = !corrente;
         if (!corrente) sganciata = true;
@@ -709,6 +716,7 @@ void Mondo::usa(const Comandi& c) {
     } else if (davanti_ == Uso::uscita) {
         esito = Esito::vinta;
         suona(Suono::vittoria, g.p);
+    } else if (vicina_ >= 0 && cose[static_cast<std::size_t>(vicina_)].tipo == Cosa::lavoro) {       // ci vuole tempo: lavora()
     } else if (vicina_ >= 0) {
         if (cose[static_cast<std::size_t>(vicina_)].tipo == Cosa::cassa) apri_cassa(static_cast<std::size_t>(vicina_));
         else prendi(static_cast<std::size_t>(vicina_));
@@ -726,7 +734,7 @@ void Mondo::tic(const Comandi& c) {
     ++g.da_ferita, ++g.da_centro;
     if (esito == Esito::in_corso) {
         muovi_giocatore(c);
-        usa(c);
+        usa(c), lavora(c);
         cerca_preda(), corpi(c);
         arma(c);
         raccogli();

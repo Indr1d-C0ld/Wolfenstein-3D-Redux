@@ -66,6 +66,9 @@ struct Oggetto { std::string tipo; Punto p; float ang = 0; };
 enum class Tipo : std::uint8_t { guardia, ss, ufficiale, mutante, cane, castellano, primario, fonditore, QUANTI };      // gli ultimi tre comandano un distretto
 const char* nome(Tipo t);
 inline bool capo(Tipo t) { return t >= Tipo::castellano; }
+// Il lavoro facoltativo di un piano. Non sta scritto nella mappa: lo dicono gli oggetti che ci sono (incarichi.hpp)
+enum class Incarico : std::uint8_t { nessuno, radio, carte, deposito, prigioniero, dispaccio, centrale, colture, QUANTI };
+const char* nome(Incarico i);
 struct Sala { std::string nome; int x = 0, y = 0, w = 0, h = 0; };         // per la pianta, l'interfaccia e i controlli
 struct Posto { Tipo tipo = Tipo::guardia; Punto p; float ang = 0; std::vector<Punto> ronda{}; bool rinforzo = false; std::vector<std::string> addosso{}; std::string chi{}; int grado = 0; bool dorme = false; };
 // addosso: che cosa lascia cadere, oltre all'arma; chi: nome proprio, per chi ne ha uno; grado: quanto è più forte del solito; dorme: finché non lo chiamano

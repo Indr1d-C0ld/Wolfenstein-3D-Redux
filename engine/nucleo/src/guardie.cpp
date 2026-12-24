@@ -66,11 +66,12 @@ bool Mondo::avanza(Guardia& a, float velocita) {
 
 void Mondo::rumore(const Punto& dove, float portata) {
     const Punto p = fuori(dove);                            // la leva sta nel muro: il rumore nasce da chi la tira, e lì si va a vedere
-    const auto d = distanze(nodo(p), Passo::suono, static_cast<int>(portata));
+    const float arriva = sordi ? 0.5f * portata : portata;
+    const auto d = distanze(nodo(p), Passo::suono, static_cast<int>(arriva));
     for (Guardia& a : guardie) {
         if (!a.viva() || a.dorme) continue;
         const int quanto = d[static_cast<std::size_t>(nodo(a.p))];
-        if (quanto < 0 || static_cast<float>(quanto) > portata * (0.7f + 0.6f * a.animo.occhio)) continue;      // chi è svogliato lascia correre
+        if (quanto < 0 || static_cast<float>(quanto) > arriva * (0.7f + 0.6f * a.animo.occhio)) continue;      // chi è svogliato lascia correre
         if (a.allertata) { if (a.da_vista > 40) a.ultimo = p; continue; }
         a.ultimo = p;
         if (portata >= 25.0f && quanto < 9) {

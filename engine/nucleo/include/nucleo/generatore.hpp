@@ -35,6 +35,8 @@ struct Richiesta {
     std::string nemesi{};                                   // un ufficiale con un nome, che ti cerca
     int nemesi_grado = 0;
     std::string capo{};                                     // il nome di chi comanda
+    Incarico incarico = Incarico::nessuno;                  // il lavoro facoltativo; il resto della mappa resta quello che sarebbe senza
+    bool al_buio = false;                                   // i generatori di sotto sono fermi
     Dosi dosi{};
     bool operator==(const Richiesta&) const = default;
 };
@@ -43,7 +45,8 @@ struct Richiesta {
 struct Rapporto {
     std::vector<std::string> difetti;                       // vuoto se la mappa si può giocare e rispetta le regole
     std::vector<std::string> avvisi;                        // per una mappa disegnata a mano: si gioca lo stesso, ma è bene saperlo
-    int sale = 0, celle = 0, oggetti = 0, tipi = 0, ruoli = 0, famiglie = 0, anelli = 0, serrature = 0, nemici = 0, percorso = 0, vuoto = 0, segreti = 0, tesori = 0, munizioni = 0, casse = 0, scelte = 0, capi = 0;         // scelte: casse raggiungibili senza trovare i segreti
+    int sale = 0, celle = 0, oggetti = 0, tipi = 0, ruoli = 0, famiglie = 0, anelli = 0, serrature = 0, nemici = 0, percorso = 0, vuoto = 0, segreti = 0, tesori = 0, munizioni = 0, casse = 0, scelte = 0, capi = 0;
+    Incarico incarico = Incarico::nessuno;                  //         // scelte: casse raggiungibili senza trovare i segreti
     float densita = 0;                                      // celle per oggetto nella sala più spoglia
     bool buona() const { return difetti.empty(); }
 };

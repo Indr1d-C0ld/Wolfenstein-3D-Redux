@@ -1,6 +1,6 @@
-"""Le icone dei novantasei obiettivi: emblemi modellati in obiettivi052.hpp, medaglione disegnato qui, colori di oggetti044.py.
+"""Le icone dei centoquattro obiettivi: emblemi modellati in obiettivi052.hpp, medaglione disegnato qui, colori di oggetti044.py.
   obiettivi052.py                        rende tutto (se i modelli sono cambiati) e scrive data/serie/obiettivi.pak
-  obiettivi052.py foglio uscita.png [lato] [numeri ...]     foglio di prova, senza toccare il pacchetto; numeri da 0 a 96
+  obiettivi052.py foglio uscita.png [lato] [numeri ...]     foglio di prova, senza toccare il pacchetto; numeri da 0 a 104
 Il metallo e la forma dicono quanto costa arrivarci (ferro quadro, bronzo tondo, argento scudo, oro stella), il fondo dice il capitolo.
 Ogni icona c'e' due volte, resa apposta per ciascuna misura: ob.<sigla> a 48 punti per l'elenco e l'avviso, og.<sigla> a 96 per la scheda."""
 from pathlib import Path
@@ -12,11 +12,11 @@ from guardia043 import rampa as R
 qui=Path(__file__).resolve().parent;root=qui.parent
 MISURE=(48,96)
 SORGENTI=[qui/n for n in ('obiettivi052.hpp','obiettivi052.cpp','reperti051.hpp','oggetti044.cpp','solidi.hpp')]
-METALLI=('FERRO','BRONZO','ARGENTO','ORO')
+QUANTI=104;METALLI=('FERRO','BRONZO','ARGENTO','ORO')
 def tavola():
     """Sigla e metallo di ogni obiettivo, letti dal nucleo: l'elenco vero sta solo la'."""
     t=(root/'engine/nucleo/src/obiettivi.cpp').read_text();t=t[t.index('TAVOLA{{'):t.index('}};\nconstexpr')]
-    v=re.findall(r'^    \{"(\w+)", ".*?(FERRO|BRONZO|ARGENTO|ORO), (?:IN_VISTA|NASCOSTO)',t,re.M);assert len(v)==96,len(v);return [(s,METALLI.index(m)) for s,m in v]
+    v=re.findall(r'^    \{"(\w+)", ".*?(FERRO|BRONZO|ARGENTO|ORO), (?:IN_VISTA|NASCOSTO)',t,re.M);assert len(v)==QUANTI,len(v);return [(s,METALLI.index(m)) for s,m in v]
 # --- resa degli emblemi -----------------------------------------------------------------------------------------------
 def rendi(lato,numeri=(),fili=max(2,(os.cpu_count() or 4)//2)):
     with tempfile.TemporaryDirectory() as d:
@@ -34,7 +34,7 @@ METALLO=[R((10,12,16),(30,34,40),(56,62,70),(88,96,104),(128,136,142),(184,192,1
          R((26,30,42),(66,74,92),(112,122,142),(160,172,188),(206,216,224),(252,254,250)),R((56,28,4),(120,72,12),(182,122,26),(228,174,54),(250,220,114),(255,252,214))]
 FONDO=[R((4,6,20),(10,16,46),(18,30,78),(34,52,112)),R((18,2,6),(48,6,14),(84,14,24),(122,30,38)),R((4,10,16),(8,24,32),(14,42,50),(28,64,70)),R((28,8,2),(72,24,6),(122,48,10),(172,82,22)),
        R((10,12,16),(28,32,38),(50,56,64),(78,86,94)),R((22,10,8),(54,26,20),(88,46,34),(122,70,52)),R((14,10,4),(38,28,10),(66,50,20),(98,76,34)),R((2,14,10),(6,36,26),(12,62,44),(28,92,66)),
-       R((16,6,22),(40,16,52),(66,30,84),(96,52,116)),R((12,14,20),(34,40,52),(60,70,86),(92,104,122)),R((24,14,4),(62,38,14),(100,66,28),(138,96,48)),R((4,16,34),(10,38,72),(18,62,110),(40,92,148))]
+       R((16,6,22),(40,16,52),(66,30,84),(96,52,116)),R((12,14,20),(34,40,52),(60,70,86),(92,104,122)),R((24,14,4),(62,38,14),(100,66,28),(138,96,48)),R((14,12,4),(42,36,8),(82,70,14),(126,108,26)),R((4,16,34),(10,38,72),(18,62,110),(40,92,148))]
 def forma(m,n):
     """Distanza dal bordo in quarantottesimi, positiva dentro. Una forma per metallo."""
     y,x=(np.mgrid[:n,:n]+.5)*48/n-24;ax,ay=abs(x),abs(y)
@@ -70,6 +70,8 @@ def motivo(cap,n):
         fy=np.floor((y+24)/12);fx=(x+24+(fy%2)*10)/20;t=((np.floor(fx)*53+fy*29)%5)/5;v+=.12*(t-.5);u=((y+24)%12);w=(fx%1)*20;v=np.where((u<1)|(w<1),.16,v);v=np.where(((u>=1)&(u<2.1))|((w>=1)&(w<2.1)),v+.14,v)
     elif cap==10:                                                                                           # cuoio impresso
         n1=np.sin(x*.7+2*np.sin(y*.45))*np.sin(y*.62+1.7*np.sin(x*.38));v+=.09*(n1>.35)-.07*(n1<-.45)
+    elif cap==11:                                                                                           # strisce da cantiere
+        t=((x+y)/9.5)%1;v=np.where(t<.5,v+.17,v-.30);v=np.where(abs(t-.5)<.045,v-.12,v)
     else:                                                                                                   # carta da progetto
         for q in (-12,0,12):v=np.where((abs(x-q)<.5)|(abs(y-q)<.5),v+.16,v)
         v=np.where(abs(np.hypot(x-4,y+4)-13)<.5,v+.26,v)
@@ -116,7 +118,7 @@ def icona(m,cap,q):
 def tutte(lato,numeri=()):
     t=tavola();e=emblemi(lato,numeri)
     for k in sorted(e):
-        if k<96:yield k,t[k][0],icona(t[k][1],k//8,e[k])
+        if k<QUANTI:yield k,t[k][0],icona(t[k][1],k//8,e[k])
         else:yield k,'nascosto',icona(0,2,e[k])
 def foglio(uscita,lato,numeri=(),W=8,zoom=None):
     from PIL import Image,ImageDraw

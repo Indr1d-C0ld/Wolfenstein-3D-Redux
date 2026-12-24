@@ -1,5 +1,8 @@
 #include "notte.hpp"
 
+#include "nucleo/incarichi.hpp"
+#include "segni.hpp"
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -225,6 +228,11 @@ void Notte::mappa(Tela& t, const Spedizione& s, int colonna, double ora, const s
             imm(t, INSEGNA[static_cast<std::size_t>(p.carattere)], x + (NODO_W - 40) / 2 - (p.capo() ? 0 : 3), y - 5 - salto, 1, persa);
             t.togli_ritaglio();
             if (!p.capo()) for (int k = 0; k < p.grandezza; ++k) t.rettangolo_pieno(x + NODO_W - 7, y + NODO_H - 8 - k * 6 - salto, 3, 4, persa ? fumo_ : osso_);      // quanto è grande
+            if (p.incarico != Incarico::nessuno) {          // l'incarico, appuntato sull'angolo: verde se è stato fatto
+                const bool fatto = sua && s.compiuti[static_cast<std::size_t>(r)] != Incarico::nessuno;
+                const std::uint8_t c = fatto ? verde_ : apre ? ambra_ : persa || sua ? grigio_ : osso_;
+                t.rettangolo_pieno(x - 4, y - 4 - salto, 11, 11, inchiostro_), t.cornice(x - 4, y - 4 - salto, 11, 11, c), segno(t, p.incarico, x - 2, y - 2 - salto, 1, c);
+            }
             if (sua) for (int k = 0; k < 7; ++k) t.rettangolo_pieno(x + NODO_W - 12 + k, y + 4 + (k < 3 ? k : 5 - k + 1) + 2, 2, 2, verde_);
         }
     if (s.stato != Spedizione::Stato::mappa) return;
@@ -239,22 +247,34 @@ void Notte::mappa(Tela& t, const Spedizione& s, int colonna, double ora, const s
     t.togli_ritaglio();
     const int x = 134;
     const std::string dove = p.quartiere == Quartiere::castello ? "nel castello" : p.quartiere == Quartiere::bunker ? "nel bunker" : "nelle officine";
-    int fine = grande_.disegna(t, x, FONDO + 10, p.capo() ? capo.nome : titolo(p.carattere), bianco_, Allinea::sinistra, nero_);
-    medio_.disegna(t, fine + 12, FONDO + 15, p.capo() ? capo.titolo : dove, p.capo() ? ambra_ : osso_, Allinea::sinistra, nero_);
+    int fine = grande_.disegna(t, x, FONDO + 8, p.capo() ? capo.nome : titolo(p.carattere), bianco_, Allinea::sinistra, nero_);
+    fine = medio_.disegna(t, fine + 12, FONDO + 13, p.capo() ? capo.titolo : dove, p.capo() ? ambra_ : osso_, Allinea::sinistra, nero_);
+    // quanto dura sta accanto al titolo se ci sta; le righe sotto si stringono solo quando sono tante
     char r[160];
-    std::snprintf(r, sizeof r, "Piano %d di %d    %s    %d minuti: ne esci alle %s", riga + 1, Spedizione::RIGHE, MISURA[static_cast<std::size_t>(std::clamp(p.grandezza, 1, 3) - 1)], p.durata(), s.ora(p.durata()).c_str());
-    piccolo_.disegna(t, x, FONDO + 38, r, ambra_);
-    const int grado = s.grado(p);
-    piccolo_.disegna(t, x, FONDO + 52, "PRESIDIO", grigio_);
-    for (int k = 0; k < 7; ++k) t.rettangolo_pieno(x + 58 + k * 9, FONDO + 52, 7, 7, k <= grado ? (grado > 4 ? rosso_ : grado > 2 ? ambra_ : verde_) : fumo_);
-    piccolo_.disegna(t, x + 130, FONDO + 52, p.capo() ? capo.avviso : rischio(p.carattere), osso_);
-    piccolo_.disegna(t, x, FONDO + 64, "CI TROVI", grigio_);
-    piccolo_.disegna(t, x + 58, FONDO + 64, guadagno(p.carattere), osso_);
-    if (!avviso.empty()) piccolo_.disegna(t, x, FONDO + 77, avviso, verde_);
-    else if (p.capo() && s.ferite > 0) piccolo_.disegna(t, x, FONDO + 77, "L'hai già ferito: gli manca " + std::to_string(s.ferite) + "% della vita.", verde_);
-    else if (!s.nemesi.nome.empty()) piccolo_.disegna(t, x, FONDO + 77, s.nemesi.intero() + " ti ha visto in faccia e ti cerca.", rosso_);
-    if (const std::string v = dicono(s.fama); !v.empty()) piccolo_.disegna(t, x, FONDO + 89, "DI TE SI DICE", grigio_), piccolo_.disegna(t, x + 88, FONDO + 89, v, ambra_);
-    piccolo_.disegna(t, x, FONDO + 103, "FRECCE  scegli   INVIO  entra   E  bottega   F  fascicolo   R  riposa   ESC  titolo", grigio_);
+    std::snprintf(r, sizeof r, "Piano %d di %d, %s, %d minuti: ne esci alle %s", riga + 1, Spedizione::RIGHE, MISURA[static_cast<std::size_t>(std::clamp(p.grandezza, 1, 3) - 1)], p.durata(), s.ora(p.durata()).c_str());
+    struct Riga { const char* capo; std::string testo; std::uint8_t c; };
+    std::vector<Riga> righe;
+    if (const int l = piccolo_.misura(r); fine + 24 + l < 686) piccolo_.disegna(t, 684, FONDO + 18, r, ambra_, Allinea::destra);
+    else righe.push_back({"", r, ambra_});
+    righe.push_back({"PRESIDIO", p.capo() ? capo.avviso : rischio(p.carattere), osso_});
+    righe.push_back({"CI TROVI", guadagno(p.carattere), osso_});
+    if (p.incarico != Incarico::nessuno) righe.push_back({"INCARICO", mansione(p.incarico).titolo, ambra_}), righe.push_back({"E POI", std::string(mansione(p.incarico).dono) + ": " + mansione(p.incarico).dopo, osso_});
+    if (const Incarico d = s.dono(); d != Incarico::nessuno) righe.push_back({"DA SOTTO", std::string(mansione(d).dono) + ": " + mansione(d).dopo, verde_});
+    if (!avviso.empty()) righe.push_back({"", avviso, verde_});
+    else if (p.capo() && s.ferite > 0) righe.push_back({"", "L'hai già ferito: gli manca " + std::to_string(s.ferite) + "% della vita.", verde_});
+    else if (!s.nemesi.nome.empty()) righe.push_back({"", s.nemesi.intero() + " ti ha visto in faccia e ti cerca.", rosso_});
+    if (const std::string v = dicono(s.fama); !v.empty()) righe.push_back({"SI DICE", v, ambra_});
+    const int grado = s.grado(p), passo = std::clamp(70 / static_cast<int>(righe.size()), 9, 13);
+    for (int k = 0; const Riga& q : righe) {
+        const int y = FONDO + 36 + k++ * passo;
+        piccolo_.disegna(t, x, y, q.capo, grigio_);
+        const bool forza = std::string_view(q.capo) == "PRESIDIO";
+        if (forza) for (int g = 0; g < 7; ++g) t.rettangolo_pieno(x + 58 + g * 9, y, 7, 7, g <= grado ? (grado > 4 ? rosso_ : grado > 2 ? ambra_ : verde_) : fumo_);
+        const int dx = forza ? 130 : *q.capo ? 58 : 0;
+        if (std::string_view(q.capo) == "INCARICO") segno(t, p.incarico, x + 58, y, 1, ambra_), piccolo_.disegna(t, x + 70, y, q.testo, q.c);
+        else piccolo_.disegna(t, x + dx, y, q.testo, q.c);
+    }
+    piccolo_.disegna(t, x, FONDO + 106, "FRECCE  scegli   INVIO  entra   E  bottega   F  fascicolo   R  riposa   ESC  titolo", grigio_);
     // --- chi sei adesso
     const Corredo& c = s.corredo;
     const int q = 700;
@@ -322,16 +342,20 @@ void Notte::finale(Tela& t, const Spedizione& s, double ora, int voce, const std
     }
     t.linea_verticale(434, FONDO + 8, H - 9, fumo_);
     auto cento = [](int a, int b) { return b ? 100 * a / b : 100; };
-    char r[8][64];
+    char r[12][64];
+    int possibili = 0;
+    for (int k = 0; k < Spedizione::RIGHE; ++k) possibili += !s.piani[static_cast<std::size_t>(k)][0].capo();
     std::snprintf(r[0], 64, "%d:%02d:%02d", s.tempo / 3600, s.tempo / 60 % 60, s.tempo % 60), std::snprintf(r[1], 64, "%s", s.ora().c_str());
     std::snprintf(r[2], 64, "%d su %d", s.abbattuti, s.nemici), std::snprintf(r[3], 64, "%d", s.silenziose);
     std::snprintf(r[4], 64, "%d%%", cento(s.segreti, s.segreti_totali)), std::snprintf(r[5], 64, "%d%%", cento(s.tesori, s.tesori_totali));
-    std::snprintf(r[6], 64, "%d", s.cadute), std::snprintf(r[7], 64, "%s", migliaia(s.punti).c_str());
-    constexpr std::array<const char*, 8> CHE{"TEMPO GIOCATO", "USCITA ALLE", "NEMICI ABBATTUTI", "IN SILENZIO", "SEGRETI", "TESORI", "PIANI PERSI", "PUNTI"};
-    for (std::size_t k = 0; k < 8; ++k) {
-        const int x = 454 + static_cast<int>(k % 4) * 124, z = FONDO + 12 + static_cast<int>(k / 4) * 50;
+    std::snprintf(r[6], 64, "%d su %d", s.incarichi(), possibili), std::snprintf(r[7], 64, "%s", migliaia(s.corredo.monete).c_str());
+    std::snprintf(r[8], 64, "%d", s.cadute), std::snprintf(r[9], 64, "%d", s.soste), std::snprintf(r[10], 64, "%d", s.rigore), std::snprintf(r[11], 64, "%s", migliaia(s.punti).c_str());
+    constexpr std::array<const char*, 12> CHE{"TEMPO GIOCATO", "USCITA ALLE", "NEMICI ABBATTUTI", "IN SILENZIO", "SEGRETI", "TESORI", "INCARICHI", "MONETA", "PIANI PERSI", "SOSTE", "RIGORE", "PUNTI"};
+    for (std::size_t k = 0; k < CHE.size(); ++k) {
+        const int x = 454 + static_cast<int>(k % 4) * 124, z = FONDO + 9 + static_cast<int>(k / 4) * 35;
+        const bool pieno = (k == 8 && s.cadute == 0) || (k == 6 && s.incarichi() == possibili);
         piccolo_.disegna(t, x, z, CHE[k], grigio_);
-        medio_.disegna(t, x, z + 14, r[k], k == 6 && s.cadute == 0 ? verde_ : bianco_, Allinea::sinistra, nero_);
+        medio_.disegna(t, x, z + 11, r[k], pieno ? verde_ : bianco_, Allinea::sinistra, nero_);
     }
 }
 

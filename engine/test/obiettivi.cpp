@@ -149,6 +149,14 @@ const std::map<std::string, Strada>& strade() {
         {"fisionomista", conto(Conto::studiati, 500)}, {"cercavo", conto(Conto::ricercatori, 1)}, {"lode", conto(Conto::voto_s, 1)},
         {"leggenda", [](Banco& b, bool si) { b.vita.esperienza = Carriera::serve(Carriera::LIVELLI) - !si, b.chi.carriera(); }},
         {"fine_carriera", [](Banco& b, bool si) { b.s.nemesi = {"Weiss", 2 + si, Tempra::freddo}, b.m.guardie[2].chi = "Weiss", b.caduto(2), b.passo(); }},
+        // incarichi
+        {"gia_che_cero", conto(Conto::incarichi, 1)}, {"tuttofare", conto(Conto::incarichi, 50)},
+        {"linea_muta", [](Banco& b, bool si) { b.m.impegno.quale = Incarico::radio, b.m.impegno.stato = Impegno::fatto, b.m.impegno.di_nascosto = si, b.passo(); }},
+        {"scottatura", [](Banco& b, bool si) { b.m.impegno.quale = Incarico::dispaccio, b.m.impegno.stato = Impegno::fatto, b.m.impegno.fuoco = Impegno::ACCORTO - !si, b.passo(); }},
+        {"orecchio", [](Banco& b, bool si) { b.m.impegno.quale = Incarico::carte, b.m.impegno.stato = Impegno::fatto, b.m.impegno.d_un_fiato = si, b.passo(); }},
+        {"mestieri", [](Banco& b, bool si) { for (int k = 0; k < 6 + si; ++k) b.vita.conti[static_cast<std::size_t>(Conto::radio) + static_cast<std::size_t>(k)] = 1; b.chi.carriera(); }},
+        {"straordinari", [](Banco& b, bool si) { for (int k = 0; k < 6; ++k) b.s.compiuti[static_cast<std::size_t>(k)] = Incarico::radio; b.s.cadute = !si, b.finita(); }},
+        {"miccia", [](Banco& b, bool si) { b.m.impegno.quale = Incarico::deposito, b.m.impegno.stato = Impegno::aperto, b.m.impegno.innesco = si ? 40 : -1, b.esce(); }},
         // editor
         {"geometra", esame([](Rapporto& r, bool si) { if (!si) r.difetti = {"manca l'uscita"}; })}, {"fabbro", esame([](Rapporto& r, bool si) { r.serrature = 2 + si; })}, {"doppi_fondi", esame([](Rapporto& r, bool si) { r.segreti = 2 + si; })},
         {"affollata", esame([](Rapporto& r, bool si) { r.nemici = 29 + si; })}, {"arredatore", esame([](Rapporto& r, bool si) { r.tipi = 24 + si; })}, {"assemblea", esame([](Rapporto& r, bool si) { r.capi = 2 + si; })},
@@ -203,10 +211,10 @@ TEST_SUITE("obiettivi") {
             const Carriera vuota;
             CHECK_MESSAGE(avanzamento(k, Fatti{vuota}) < o.quanto, o.sigla);       // chi comincia non ne ha nessuno
         }
-        CHECK(sigle.size() == 96);
-        CHECK(nomi.size() == 96);
-        CHECK(testi.size() == 96);
-        CHECK(capitoli.size() == 12);
+        CHECK(sigle.size() == 104);
+        CHECK(nomi.size() == 104);
+        CHECK(testi.size() == 104);
+        CHECK(capitoli.size() == 13);
         CHECK(obiettivo_di("inventato") == -1);
         for (const int n : metalli) CHECK(n >= 8);
         CHECK(nascosti >= 10);
@@ -221,7 +229,7 @@ TEST_SUITE("obiettivi") {
         const auto r = Carriera::leggi(t);
         REQUIRE(r.has_value());
         CHECK(*r == c);
-        CHECK(r->raggiunti() == 32);
+        CHECK(r->raggiunti() == 35);
 
         const std::string vecchio = senza(t, {"obiettivo ", "fuori "});             // com'era il file della tappa 6
         CHECK(vecchio.size() < t.size());

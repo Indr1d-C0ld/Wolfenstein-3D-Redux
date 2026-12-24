@@ -37,6 +37,7 @@ struct Annunci {
 // La serie classica usa i fotogrammi WL6 dove esistono da ogni lato, e quelli frontali solo se lo si ha davvero di fronte.
 struct Aspetto_nemico { std::string nome; bool vecchia = false; };
 Aspetto_nemico figura_nemico(const Guardia& a, std::size_t quale, bool classica, int vista16);
+std::string figura_lavoro(const std::string& nome, int tempo);              // l'immagine di un oggetto d'incarico, in questo istante
 int vista_di(float ang, const Punto& p, const Punto& occhio, int viste);      // 0 di fronte, poi in senso orario
 
 class Scena {
@@ -93,6 +94,12 @@ private:
     void targhetta(Tela& t, const Mondo& m) const;          // ciò che si ha davanti e si può prendere con E
     void tasche(Tela& t, const Mondo& m) const;
     void indole(Tela& t, const Mondo& m) const;             // il carattere di chi si sta guardando
+    // lavori.cpp: l'incarico del piano
+    void incarico(Tela& t, const Mondo& m) const;           // che cosa c'è da fare, e com'è andata
+    int largo_incarico(const Mondo& m) const;               // quanto spazio prende in alto a sinistra quando è aperto per intero; 0 se è chiuso
+    void conto_alla_rovescia(Tela& t, const Mondo& m) const;
+    void gesto_lungo(Tela& t, const Mondo& m) const;        // davanti a ciò su cui si lavora
+    void pianta_incarico(Tela& t, const Mondo& m, int x0, int y0, int q) const;
     void gesti(Tela& t, const Mondo& m) const;              // ricarica attiva, parti colpite, granate vicine
     const Immagine& im(const std::string& n) const { return ris_.prendi(n); }
     std::string dati_;
@@ -100,6 +107,8 @@ private:
 
 public:
     float fov = 82.0f, dondolio = 1.0f;
+    Incarico dono = Incarico::nessuno;                      // ciò che il piano di sotto ha lasciato a questo
+    bool segue = true;                                      // dopo questo piano ce n'è un altro
     float gira = 0, alza = 0;                               // mouse già mosso ma non ancora entrato in un passo
 
 private:

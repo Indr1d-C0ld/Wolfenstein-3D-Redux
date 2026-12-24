@@ -187,6 +187,7 @@ void Scena::targhetta(Tela& t, const Mondo& m) const {
         piccolo.disegna(t, x + 12, y + h - 16, mio.c_e() ? "E  Indossa, lascia l'altro" : "E  Indossa", ui_[bianco]);
         return;
     }
+    if (c.tipo == Cosa::lavoro) return gesto_lungo(t, m);
     const char* s = c.quanto >= 3 ? "E  Apri la cassa sigillata" : c.quanto == 2 ? "E  Apri la cassa d'ordinanza" : "E  Apri la cassa";
     const int l = medio.misura(s) + 24;
     targa(t, W / 2 - l / 2, H / 2 + 60, l, 28);
@@ -318,10 +319,13 @@ void Scena::indole(Tela& t, const Mondo& m) const {
     const std::string chi = a.tipo == Tipo::mutante ? a.cognome : a.cognome + ", " + CHI[a.tipo == Tipo::guardia ? 0 : a.tipo == Tipo::ss ? 1 : a.tipo == Tipo::ufficiale ? 2 : 4];
     const bool intero = noto && !a.allertata;
     const std::string uno = noto ? chi + ", " + r.nome : chi;
-    const int w = std::max(piccolo.misura(uno), intero ? piccolo.misura(r.testo) : 0) + 16, x = W / 2 + 34, y = H / 2 - 58, h = intero ? 32 : 19;
+    const bool foglio = std::find(a.addosso.begin(), a.addosso.end(), "dispaccio") != a.addosso.end(), numeri = std::find(a.addosso.begin(), a.addosso.end(), "combinazione") != a.addosso.end();
+    const char* porta = foglio ? "Porta il dispaccio" : numeri ? "Porta la combinazione del forziere" : "";
+    const int in_piu = *porta ? 13 : 0, w = std::max({piccolo.misura(uno), intero ? piccolo.misura(r.testo) : 0, piccolo.misura(porta)}) + 16, x = W / 2 + 34, h = (intero ? 32 : 19) + in_piu, y = H / 2 - 26 - h;
     targa(t, x, y, w, h);
     piccolo.disegna(t, x + 8, y + 6, uno, ui_[noto ? a.ira > 0 ? rosso : ambra : osso]);
     if (intero) piccolo.disegna(t, x + 8, y + 19, r.testo, ui_[bianco]);
+    if (in_piu) piccolo.disegna(t, x + 8, y + h - 13, porta, ui_[verde]);
     if (!noto) t.rettangolo_pieno(x + 1, y + h - 2, (w - 2) * a.studiato / Guardia::CAPITO, 1, ui_[ambra]);
 }
 

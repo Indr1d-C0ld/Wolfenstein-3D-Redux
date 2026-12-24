@@ -303,7 +303,9 @@ void Mondo::comanda(Guardia& capo) {
         if (&b != &capo && b.viva() && b.allertata && b.squadra == capo.squadra && b.tipo != Tipo::mutante && b.tipo != Tipo::cane && b.braccio < 2) uomini.push_back(&b);
     const bool primo = capo.da_ordine >= 10000;
     capo.da_ordine = 0;
-    if (!primo && !capo.chiamato) {                         // la seconda volta chiede aiuto alla squadra più vicina
+    if (!primo && !capo.chiamato && muta) {
+        capo.chiamato = true, suona(Suono::fischietto, capo.p), notizia = "L'ufficiale chiama, ma la radio tace.";
+    } else if (!primo && !capo.chiamato) {                  // la seconda volta chiede aiuto alla squadra più vicina
         capo.chiamato = true;
         const auto d = distanze(nodo(capo.p), Passo::suono, 34);
         int meglio = 35, quale = -1;

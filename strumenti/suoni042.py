@@ -1,5 +1,5 @@
 """Suoni della stanza campione: spari CC0 gia' scelti per Ironward, il resto sintetizzato qui. Mono, 32 kHz, 16 bit.
-Uso: python3 strumenti/suoni042.py [nuovi | obiettivi | riposo]"""
+Uso: python3 strumenti/suoni042.py [nuovi | incarichi | obiettivi | riposo]"""
 from pathlib import Path
 import shutil,wave
 import numpy as np
@@ -143,6 +143,37 @@ def nuovi():
     salva('crollo',x,.7)
     d=.7;q=t(d);g=r(700);e=np.repeat(g.random(int(d*90)+1)>.5,int(F/90)+1)[:len(q)].astype(float);x=np.sign(np.sin(2*np.pi*100*q))*filtro(bianco(d,701),1500,7500)*np.convolve(e,np.ones(60)/60,'same')*np.exp(-q*3.);salva('sfrigola',x,.4)
     d=1.3;q=t(d);x=filtro(bianco(d,710),1700,7000)*np.minimum(1,q/.015)*np.exp(-q*1.9)+.35*filtro(bianco(d,711),420,900)*np.exp(-q*3.5);salva('sfiato',x,.42)
+def incarichi():
+    """Tappa 7: ciò che si sente prima di vederlo (radio, motore, vasche, chi bussa) e i gesti degli incarichi."""
+    # la radio trasmette: tasto in codice, con la nota che ondeggia e il fruscio sotto. Lettere a caso, non parole
+    d=1.75;x=.10*filtro(bianco(d,800),500,2600)*(1+.5*np.sin(2*np.pi*1.7*t(d)));p=.05
+    for c in '.-..  --.  -.-  ..-.':
+        if c==' ':p+=.075;continue
+        l=.055 if c=='.' else .155;q=t(l);metti(x,np.sin(2*np.pi*740*q+.5*np.sin(2*np.pi*31*q))*np.minimum(1,np.minimum(q,l-q)/.005),p,.62);p+=l+.045
+    salva('morse',filtro(x,300,3000)*np.minimum(1,t(d)/.05),.42)
+    # il gruppo elettrogeno: quattro scoppi sordi per volta, si raccorda con quello dopo (56 tic, cioe' 0,8 s)
+    d=.95;x=np.zeros(int(F*d))
+    for i in range(8):metti(x,filtro(bianco(.14,810+i%4),150)*cade(.14,34)*2.6+filtro(bianco(.14,814+i%4),300,1100)*cade(.14,46)*.55+metallo([210,480],.14,52,818)*.25,i*.1,1. if i%2==0 else .78)
+    x+=.16*filtro(bianco(d,820),900,2600)*(1+.6*np.sin(2*np.pi*10*t(d)))*np.minimum(1,t(d)/.05)*np.clip((d-t(d))/.15,0,1);salva('motore',x,.5)
+    # la vasca: bolle grosse che salgono e scoppiano, ognuna una nota che sale
+    d=1.5;x=.05*filtro(bianco(d,830),200,700);g=r(831)
+    for i in range(11):
+        l=g.uniform(.06,.15);q=t(l);f=g.uniform(150,420);metti(x,np.sin(2*np.pi*(f*q+f*g.uniform(2.,4.5)*q*q))*np.sin(np.pi*q/l)**.6,g.uniform(0,1.3),g.uniform(.3,.9))
+    salva('gorgoglio',filtro(x,1600),.5)
+    # chi bussa: tre colpi, una pausa, due; col tacco contro il legno, e la stanza intorno
+    d=1.75;x=np.zeros(int(F*d))
+    for k,v in ((0,1.),(.24,.85),(.48,.95),(.98,.8),(1.20,1.)):metti(x,filtro(bianco(.2,840),190)*cade(.2,24)*2.6+filtro(bianco(.2,841),400,1300)*cade(.2,60)*.8+tono(118,.2,26)*.9,k+.02,v)
+    x+=.28*np.concatenate([np.zeros(int(.055*F)),x])[:len(x)]+.16*np.concatenate([np.zeros(int(.11*F)),x])[:len(x)];salva('bussa',x,.62)
+    # l'orologio della carica: un battito secco e un bip
+    d=.2;x=metti(np.zeros(int(F*d)),scatto(3100,850,.05),0,.55);q=t(.09);metti(x,np.sign(np.sin(2*np.pi*1960*q))*np.minimum(1,np.minimum(q,.09-q)/.004),.035,.35);salva('innesco',filtro(x,700,7000),.5)
+    # il disco del forziere: una corsa di scatti fitti, poi il dente che cade
+    d=.26;x=np.zeros(int(F*d));g=r(860)
+    for i in range(6):metti(x,scatto(2500+g.uniform(-250,250),861+i,.03),.005+i*.024,.35)
+    metti(x,scatto(1150,870,.07),.17,.9);salva('scasso',x,.42)
+    # fatto: due note di corno, piene. Mancato: le stesse, che scendono e si spengono
+    def corno(f,d,a):q=t(d);return sum(np.sin(2*np.pi*f*n*q+.3*np.sin(2*np.pi*5*q)*(q>.2))*g for n,g in ((1,1.),(2,.62),(3,.40),(4,.22),(5,.12)))*np.minimum(1,q/a)*np.clip((d-q)/(d*.55),0,1)
+    x=np.zeros(int(F*1.45));metti(x,corno(294,.30,.03),0,.7);metti(x,corno(294,.16,.02),.26,.7);metti(x,corno(440,1.0,.04)+.6*corno(370,1.0,.05)+.5*corno(220,1.0,.05),.42,.62);metti(x,filtro(bianco(.3,880),140)*cade(.3,12)*2,.42,.6);salva('incarico',filtro(x,3400),.55)
+    x=np.zeros(int(F*1.3));metti(x,corno(294,.34,.03)+.5*corno(233,.34,.03),0,.7);metti(x,corno(208,.9,.05)+.7*corno(147,.9,.06)+.4*corno(156,.9,.06),.34,.7);salva('mancato',filtro(x,2200),.52)
 def obiettivi():
     """Tappa 7: il punzone che batte la medaglia, poi la campanella. L'oro ha una nota in piu' e una coda piu' lunga."""
     for nome,note,d in (('obiettivo',(659,988),1.0),('obiettivo_oro',(659,880,1319),1.5)):
@@ -163,6 +194,7 @@ if __name__=='__main__':
     import sys
     if sys.argv[1:2]==['obiettivi']:obiettivi()
     elif sys.argv[1:2]==['riposo']:riposo()
+    elif sys.argv[1:2]==['incarichi']:incarichi()
     else:
         if sys.argv[1:2]!=['nuovi']:main()
-        nuovi();obiettivi();riposo()
+        nuovi();incarichi();obiettivi();riposo()

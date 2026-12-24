@@ -23,6 +23,7 @@ enum class Conto : std::uint8_t {
     sparati, a_segno, testa, silenziose, sorprese, lontani, disarmati, subiti,
     segreti, casse, tesori, moneta, reperti, doppioni, rotti, studiati, perfette,
     voto_s, voto_a, voto_b, voto_c, voto_d, disegnate,
+    incarichi, radio, carte, deposito, prigioniero, dispaccio, centrale, colture,
     QUANTI
 };
 const char* nome(Conto c);                                  // come si legge

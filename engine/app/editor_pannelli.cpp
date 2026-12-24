@@ -33,7 +33,8 @@ const std::vector<Famiglia>& famiglie() {
         {"Arredi", {"tavola", "tavolo", "branda", "stufa", "lavabo", "armatura", "lance", "stendardo", "colonna", "botte", "barile", "fusto", "giara", "vaso", "alberello", "spighe", "pozzo", "pozzo_secco", "ciotola", "resti", "ossa", "scheletro", "macerie", "rampicanti"}},
         {"Luci e appesi", {"lume", "lampadario", "lampada", "piantana", "pentole", "gabbia", "gabbia_ossa", "appeso", "fiamma", "vapore"}},
         {"Da usare", {"caricatore", "cartucce", "granata", "cura", "pasto", "siero", "vita", "mappa", "modulo", "chiave_oro", "chiave_argento", "pistola", "mitra", "fucile", "rotante", "cassa1", "cassa2", "cassa3"}},
-        {"Valori", {"croce", "medaglia", "calice", "scrigno", "corona", "veste", "reperto"}}};
+        {"Valori", {"croce", "medaglia", "calice", "scrigno", "corona", "veste", "reperto"}},
+        {"Incarichi", {"radio", "forziere", "munizionamento", "prigioniero", "generatore", "coltura", "carica", "combinazione", "dispaccio"}}};
     return v;
 }
 const std::vector<std::string>& valori() {                  // i tesori, gli abiti e tutti i reperti
@@ -50,7 +51,9 @@ std::string leggibile(const std::string& t) {
         {"lume", "Lume da soffitto, con la sua luce"}, {"lampadario", "Lampadario di candele, con la sua luce"}, {"lampada", "Lampada industriale, con la sua luce"}, {"piantana", "Piantana, con la sua luce"}, {"gabbia_ossa", "Gabbia con ossa"}, {"vapore", "Sbuffo di vapore: scotta"}, {"fiamma", "Fiamma: brucia"},
         {"caricatore", "Colpi corti"}, {"cartucce", "Colpi lunghi"}, {"cura", "Cassetta di cura"}, {"siero", "Siero: qualche secondo più svelto"}, {"vita", "Il medico: salute piena"}, {"mappa", "Pianta del piano"}, {"modulo", "Un pezzo da montare, a sorte"}, {"chiave_oro", "Chiave d'oro"}, {"chiave_argento", "Chiave d'argento"},
         {"pistola", "Pistola, di rarità a sorte"}, {"mitra", "Mitra, di rarità a sorte"}, {"fucile", "Fucile, di rarità a sorte"}, {"rotante", "Rotante, di rarità a sorte"}, {"cassa1", "Cassa comune: due pezzi, se ne prende uno"}, {"cassa2", "Cassa buona: due pezzi, se ne prende uno"}, {"cassa3", "Cassa ricca: due pezzi, se ne prende uno"},
-        {"croce", "Croce, vale 100"}, {"medaglia", "Medaglia, vale 250"}, {"calice", "Calice, vale 500"}, {"scrigno", "Scrigno, vale 1000"}, {"corona", "Corona, vale 5000"}, {"veste", "Un capo d'abbigliamento a sorte"}, {"reperto", "Un reperto a sorte"}};
+        {"croce", "Croce, vale 100"}, {"medaglia", "Medaglia, vale 250"}, {"calice", "Calice, vale 500"}, {"scrigno", "Scrigno, vale 1000"}, {"corona", "Corona, vale 5000"}, {"veste", "Un capo d'abbigliamento a sorte"}, {"reperto", "Un reperto a sorte"},
+        {"radio", "Radio: farla tacere"}, {"forziere", "Forziere con le carte: si apre ascoltandolo"}, {"munizionamento", "Deposito: vuole una carica, o una granata"}, {"prigioniero", "Prigioniero: tagliargli le corde"}, {"generatore", "Generatore: vanno fermati tutti"},
+        {"coltura", "Coltura: vanno svuotate tutte"}, {"carica", "La carica per il deposito"}, {"combinazione", "La combinazione del forziere"}, {"dispaccio", "Il dispaccio: meglio addosso a un ufficiale"}};
     for (const auto& [a, b] : v) if (t == a) return b;
     if (t.starts_with("r_")) if (const int k = reperto_di(t.substr(2)); k >= 0) return std::string(reperto(k).nome) + ", reperto";
     std::string q = t;
@@ -58,7 +61,7 @@ std::string leggibile(const std::string& t) {
     std::replace(q.begin(), q.end(), '_', ' ');
     return q;
 }
-std::string figura(const std::string& t) { return t.starts_with("cassa") ? "cassa" : t == "chiave_argento" ? "chiave_arg" : t == "fiamma" ? "fiamma.3" : t == "vapore" ? "vapore.5" : t == "reperto" ? "r_clessidra" : t == "veste" ? "giubba_tela" : t; }
+std::string figura(const std::string& t) { return t.starts_with("cassa") ? "cassa" : t == "chiave_argento" ? "chiave_arg" : t == "fiamma" ? "fiamma.3" : t == "vapore" ? "vapore.5" : t == "reperto" ? "r_clessidra" : t == "veste" ? "giubba_tela" : figura_lavoro(t, 0); }
 }  // namespace
 
 // --- pezzi di interfaccia ---------------------------------------------------------------------------------------------
@@ -339,15 +342,16 @@ void Editor::pann_strumento(int y) {
             nota("In questo strumento la pianta mostra le quote, da vicino.");
             break;
         case oggetti: {
-            for (int k = 0; k < 4; ++k) if (bottone(x + k % 2 * 108, y + k / 2 * 20, 104, 17, famiglie()[static_cast<std::size_t>(k)].nome, gruppo_ == k)) gruppo_ = k;
-            y += 46;
+            for (int k = 0; k < 5; ++k) if (bottone(x + k % 2 * 108, y + k / 2 * 20, 104, 17, famiglie()[static_cast<std::size_t>(k)].nome, gruppo_ == k)) gruppo_ = k;
+            y += 66;
             std::vector<std::string> v;
             if (gruppo_ == 3) v = valori(); else for (const char* k : famiglie()[static_cast<std::size_t>(gruppo_)].che) v.emplace_back(k);
             const int l = gruppo_ == 3 ? 40 : 40;
             for (std::size_t k = 0; k < v.size(); ++k) if (con_icona(x + static_cast<int>(k) % 5 * 43, y + static_cast<int>(k) / 5 * (l + 3), l, l, figura(v[k]), oggetto_ == v[k], leggibile(v[k]))) oggetto_ = v[k];
             y += (static_cast<int>(v.size()) + 4) / 5 * (l + 3) + 4;
             s_->piccolo.disegna(*t_, x, y, leggibile(oggetto_), c(S::bianco)), y += 14;
-            if (y < CY + CH - 34) nota("Le cose piccole si appoggiano da sole sui tavoli.");
+            if (gruppo_ == 4) nota("Un incarico per mappa: gli oggetti di un tipo solo. Per il deposito serve anche la carica; per il dispaccio, un ufficiale che lo porti.");
+            else if (y < CY + CH - 34) nota("Le cose piccole si appoggiano da sole sui tavoli.");
             break;
         }
         case nemici: pann_posto(y, posto_); break;
@@ -375,10 +379,10 @@ bool Editor::pann_posto(int& y, Posto& p) {
     si |= gradini(x, y, w, "Grado", p.grado, 1, 0, 6, "Quanto è più forte del solito."), y += 18;
     si |= spunta(x, y, "Dorme", p.dorme, "Resta fermo finché qualcosa non lo sveglia."), si |= spunta(x + 80, y, "Rinforzo", p.rinforzo, "Arriva solo quando si tira la leva."), y += 18;
     s_->piccolo.disegna(*t_, x, y, "Addosso, oltre all'arma", c(S::osso)), y += 12;
-    constexpr const char* ROBA[] = {"chiave_oro", "chiave_argento", "caricatore", "cartucce", "granata", "cura", "siero", "calice"};
-    for (int k = 0; k < 8; ++k) {
+    constexpr const char* ROBA[] = {"chiave_oro", "chiave_argento", "caricatore", "cartucce", "granata", "cura", "siero", "calice", "dispaccio", "combinazione"};
+    for (int k = 0; k < 10; ++k) {
         const auto e = std::find(p.addosso.begin(), p.addosso.end(), ROBA[k]);
-        if (con_icona(x + k * 27, y, 25, 25, figura(ROBA[k]), e != p.addosso.end(), leggibile(ROBA[k]) + ": lo lascia cadere")) { if (e != p.addosso.end()) p.addosso.erase(e); else p.addosso.emplace_back(ROBA[k]); si = true; }
+        if (con_icona(x + k * 22, y, 20, 25, figura(ROBA[k]), e != p.addosso.end(), leggibile(ROBA[k]) + ": lo lascia cadere")) { if (e != p.addosso.end()) p.addosso.erase(e); else p.addosso.emplace_back(ROBA[k]); si = true; }
     }
     y += 32;
     s_->piccolo.disegna(*t_, x, y + 4, "Nome", c(S::osso)), si |= campo(x + 40, y, w - 40, 31, p.chi, "Chi ha un nome si annuncia, e lascia qualcosa di buono."), y += 24;
@@ -653,7 +657,7 @@ void Editor::pann_controllo(int y) {
 void Editor::pann_aiuto(int y) {
     const int x = PX + 10;
     constexpr std::pair<const char*, const char*> RIGHE[] = {
-        {"V S W", "scegli, sala, muro"}, {"P K T", "passaggi, comandi, superfici"}, {"H O N", "quote, oggetti, nemici"}, {"L B", "luci, partenza"}, {"", ""},
+        {"V S W", "scegli, sala, muro"}, {"P K T", "passaggi, comandi, superfici"}, {"H O N", "quote, oggetti, nemici"}, {"L B", "luci, partenza"}, {"1 2 3 4 5", "le famiglie degli oggetti"}, {"", ""},
         {"Rotella", "vicino, lontano"}, {"Tasto destro", "trascina la pianta"}, {"Frecce", "scorri la pianta"}, {"F", "mappa al centro"}, {"G", "nomi delle sale"}, {"", ""},
         {"C", "prendi sotto il mouse"}, {"R", "gira. Con MAIUSC all'indietro"}, {"M", "specchia la copia"}, {"CTRL", "al centro della cella"}, {"CANC", "togli"}, {"ESC", "lascia"}, {"", ""},
         {"CTRL Z, Y", "annulla, rifai"}, {"CTRL C, X, V", "copia, taglia, incolla"}, {"CTRL D", "raddoppia"}, {"CTRL A", "tutta la mappa"}, {"CTRL S", "salva"}, {"", ""},

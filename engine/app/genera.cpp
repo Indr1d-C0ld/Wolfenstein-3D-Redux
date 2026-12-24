@@ -50,8 +50,9 @@ int main(int n, char** a) {
     const int grandezza = n > 4 ? std::atoi(a[4]) : 2, quartiere = n > 5 ? std::atoi(a[5]) : -1;
     const int coda = che == "gioca" ? 7 : 6;                // in fondo, se si vuole: carattere del piano (0-5) e grado (0-6)
     const auto carattere = static_cast<Indole>(n > coda ? std::clamp(std::atoi(a[coda]), 0, 5) : 0);
+    const int incarico = n > coda + 2 ? std::clamp(std::atoi(a[coda + 2]), -1, static_cast<int>(Incarico::QUANTI) - 1) : 0;      // -1: uno per seme
     const int grado = n > coda + 1 ? std::atoi(a[coda + 1]) : 0;
-    auto richiesta = [&](std::uint32_t seme) { Richiesta r{seme, grandezza, quartiere}; r.carattere = carattere, r.grado = grado, r.capo = "Comandante"; return r; };
+    auto richiesta = [&](std::uint32_t seme) { Richiesta r{seme, grandezza, quartiere}; r.carattere = carattere, r.grado = grado, r.capo = "Comandante", r.incarico = static_cast<Incarico>(incarico < 0 ? 1 + seme % 7 : static_cast<std::uint32_t>(incarico)); return r; };
     if (che == "scrivi") {
         std::vector<std::string> scarti;
         int prove = 0;
@@ -115,6 +116,7 @@ int main(int n, char** a) {
             Mondo m(genera(q), q.seme, 7, cor);
             if (std::getenv("NEUTRI")) for (Guardia& chi : m.guardie) chi.animo = {}, chi.tempra = Tempra::ligio;       // per confronto: tutti uguali
             Pilota p(q.seme, 0.045f, 20, stile);
+            p.svolge(!std::getenv("PIGRO"));                 // per confronto: tira dritto verso l'uscita
             const int limite = 20 * 60 * TIC;
             // con la luce di ogni punto: chi gioca di nascosto ha bisogno del buio, e i caduti si vedono secondo dove stanno
             Penombra luce(m.mappa());
@@ -133,6 +135,12 @@ int main(int n, char** a) {
             misure["colpi sparati a testa"].v.push_back(static_cast<float>(m.g.sparati) / static_cast<float>(std::max(1, m.g.abbattuti)));
             for (const auto& [k, v] : std::map<std::string, int>{{"eliminazioni silenziose", m.g.silenziose}, {"allarmi", m.allarmi}, {"disarmati", m.g.disarmati}, {"colpi sparati", m.g.sparati}})
                 misure[(m.esito == Esito::vinta ? "vinte: " : "perse: ") + k].v.push_back(static_cast<float>(v));
+            if (m.impegno.quale != Incarico::nessuno) {
+                const std::string che_ = std::string("incarico ") + nome(m.impegno.quale);
+                if (m.esito == Esito::vinta) misure[che_ + ", vinte: fatto %"].v.push_back(m.compiuto() ? 100.0f : 0.0f), misure[che_ + ", vinte: mancato %"].v.push_back(m.impegno.stato == Impegno::mancato ? 100.0f : 0.0f);
+                misure[che_ + ": vinte %"].v.push_back(m.esito == Esito::vinta ? 100.0f : 0.0f);
+                if (m.impegno.stato == Impegno::fatto) misure[che_ + ": secondi"].v.push_back(static_cast<float>(m.impegno.quando) / TIC), misure[che_ + ": di nascosto %"].v.push_back(m.impegno.di_nascosto ? 100.0f : 0.0f), misure[che_ + ": rotti"].v.push_back(static_cast<float>(m.impegno.spaccati));
+            }
             if (m.esito == Esito::persa) misure["perse: secondi"].v.push_back(static_cast<float>(m.tempo) / TIC);
             constexpr const char* GESTI[] = {"assalti", "giri di lato", "attese al varco", "fughe", "nascondigli frugati", "ire"};
             for (std::size_t k = 0; k < m.gesti.size(); ++k) misure[std::string("carattere: ") + GESTI[k]].v.push_back(static_cast<float>(m.gesti[k]));
@@ -183,6 +191,7 @@ int main(int n, char** a) {
                 Mondo m(genera(q), q.seme + static_cast<std::uint32_t>(tentativi) * 7919u, 7, s.corredo);
                 s.prepara(m), cronista.comincia(Origine::notte);
                 Pilota pilota(q.seme + static_cast<std::uint32_t>(tentativi), 0.045f, 20, stile);
+                pilota.svolge(!std::getenv("PIGRO"));
                 Penombra luce(m.mappa());
                 std::size_t buie = 0;
                 while (m.tempo < 20 * 60 * TIC && m.esito == Esito::in_corso) {
@@ -227,7 +236,7 @@ int main(int n, char** a) {
                 std::printf("\n");
             }
             if (!fila) std::printf("notte %u: fuori alle %s, %d cadute,%s | %s\n", s.seme, s.ora().c_str(), s.cadute, diario.c_str(), finale(s).titolo.c_str());
-            for (const auto& [k, v] : std::map<std::string, int>{{"cadute", s.cadute}, {"soste", s.soste}, {"minuti sull'orologio", s.minuti}, {"minuti di gioco", s.tempo / 60}, {"abbattuti", s.abbattuti}, {"segreti", s.segreti}, {"moneta alla fine", s.corredo.monete}, {"ufficiali che tornavano, caduti", s.traditi},
+            for (const auto& [k, v] : std::map<std::string, int>{{"cadute", s.cadute}, {"incarichi compiuti", s.incarichi()}, {"soste", s.soste}, {"minuti sull'orologio", s.minuti}, {"minuti di gioco", s.tempo / 60}, {"abbattuti", s.abbattuti}, {"segreti", s.segreti}, {"moneta alla fine", s.corredo.monete}, {"ufficiali che tornavano, caduti", s.traditi},
                                                                  {"prove, primo comandante", prove_capo[0]}, {"prove, secondo comandante", prove_capo[1]}, {"prove, terzo comandante", prove_capo[2]}, {"arma alla fine, pregio", std::max({pregio(s.corredo.armi[0]), pregio(s.corredo.armi[1]), pregio(s.corredo.armi[2])})}})
                 misure[k].v.push_back(static_cast<float>(v));
             }

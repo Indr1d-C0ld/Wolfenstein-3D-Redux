@@ -7,6 +7,9 @@
 #ifdef OBIETTIVI
 #include "obiettivi052.hpp"                                                         // obiettivi052.cpp: gli emblemi, che riusano anche questi oggetti
 #endif
+#ifdef INCARICHI
+#include "incarichi053.hpp"                                                         // incarichi053.cpp: gli oggetti su cui si lavora
+#endif
 static void sedia(S& s, float x, float verso) {
     for (float z : {-6.0f, 6.0f}) { s.u(s.cassa({x + verso * 6.6f, 15.5f, z}, {0.9f, 15.5f, 0.9f}), LEGNOY); s.u(s.cassa({x - verso * 6.0f, 6.0f, z}, {0.85f, 6.0f, 0.85f}), LEGNOY); }
     s.u(s.cassa({x, 12.6f, 0}, {7.4f, 0.9f, 7.2f}, 0.5f), LEGNOX);
@@ -487,13 +490,18 @@ static void modello(int k, S& s) {
 #ifdef REPERTI
         if (k >= 100) { reperto(k, s); break; }
 #endif
+#ifdef INCARICHI
+        if (k >= 300) { incarico(k, s); break; }
+#endif
         if (k >= 60 && k <= 73) cane(s, posa(k));
         break;
     }
 }
 struct Voce { int n, viste; };
 #ifdef OBIETTIVI
-static const std::vector<Voce> VOCI = [] { std::vector<Voce> v; for (int k = 200; k < 297; ++k) v.push_back({k, 1}); return v; }();
+static const std::vector<Voce> VOCI = [] { std::vector<Voce> v; for (int k = 200; k < 305; ++k) v.push_back({k, 1}); return v; }();
+#elif defined INCARICHI
+static const std::vector<Voce> VOCI = [] { std::vector<Voce> v; for (int k = 300; k < 321; ++k) v.push_back({k, 16}); return v; }();
 #elif defined REPERTI
 static const std::vector<Voce> VOCI = [] { std::vector<Voce> v; for (int k = 100; k < 146; ++k) v.push_back({k, 16}); return v; }();
 #else
@@ -574,8 +582,34 @@ static void striscia(int k, int vista, int by, std::vector<std::uint8_t>& out, s
                     case COTTO: v = opaco + 0.10f * (rumore(o * 0.8f) - 0.5f) + 0.08f * spigolo; break;
                     case PANNO: case CALZONI: case TELA: v = opaco * 1.05f + 0.07f * (rumore(o * 0.8f) - 0.5f) + 0.05f * (rumore({o.x * 3.0f, o.y * 0.7f, o.z * 3.0f}) - 0.5f) + 0.05f * spigolo; break;   // i tessuti di reperti051.hpp
                     case STIVALE: v = 0.10f + 0.30f * ld * ombra + 0.12f * cielo + 0.14f * lc + 0.7f * specchio + 0.40f * std::pow(lucido, 22.0f) * ombra + 0.16f * spigolo; break;                       // cuoio nero, bachelite, lacca
+#ifdef INCARICHI
+                    case ELMO: v = 0.13f + 0.42f * ld * ombra + 0.13f * cielo + 0.11f * lc + 0.45f * specchio + 0.25f * std::pow(lucido, 34.0f) * ombra + 0.14f * spigolo + 0.06f * (rumore(o * 0.8f) - 0.5f); if (spigolo > 0.6f && rumore(o * 1.6f) > 0.64f) m = ACCIAIO, v += 0.08f; break;      // smalto scrostato agli spigoli
+                    case RUGGINE: v = opaco + 0.10f * specchio + 0.22f * (rumore(o * 0.9f) - 0.5f) + 0.12f * (rumore(o * 2.3f) - 0.5f) + 0.08f * spigolo; break;
+                    case VAMPA: v = 0.62f + 0.38f * std::max(0.0f, -dot(n, avanti)); break;
+                    case COPRICAPO: v = opaco + 0.12f * std::pow(lucido, 14.0f); break;
+#endif
                     default: v = 0.05f; break;
                 }
+#ifdef INCARICHI
+                if (m == VERDE) {                                                   // smalto vecchio: opaco, sbiadito a chiazze, scrostato dove si tocca
+                    v = 0.10f + 0.36f * ld * ombra + 0.12f * cielo + 0.09f * lc + 0.30f * specchio + 0.16f * std::pow(lucido, 30.0f) * ombra + 0.10f * spigolo + 0.13f * (rumore({o.x * 0.16f, o.y * 0.10f, o.z * 0.16f}) - 0.5f) + 0.05f * (rumore({o.x * 1.4f, o.y * 0.22f, o.z * 1.4f}) - 0.5f);
+                    const float sc = rumore(o * 1.3f) + 0.4f * rumore(o * 0.35f); if (spigolo > 0.55f && sc > 0.98f) m = sc > 1.12f ? RUGGINE : ACCIAIO, v += 0.05f;
+                    v *= 1.0f - cl(buio, 0, 0.75f), buio = 0;
+                }
+                if (m == ACQUA && vetro(k)) {                                       // oltre il vetro: il liquido, più chiaro in basso dove c'è la lampada, e ciò che ci sta dentro
+                    auto dentro = [&](V w) { S e; e.p = {w.x * ca + w.z * sa, w.y, -w.x * sa + w.z * ca}; coltura_dentro(k, e); return e; };
+                    float q = 0.2f; S e; bool preso = false;
+                    for (int i = 0; i < 70 && q < 18.0f; ++i) { e = dentro(p + avanti * q); if (e.d < 0.05f) { preso = true; break; } q += std::max(0.06f, e.d * 0.8f); }
+                    const float su_ = cl((o.y - VETRO0) / (VETRO1 - VETRO0), 0, 1), lume = 0.50f - 0.30f * su_ + 0.10f * std::max(0.0f, su_ - 0.85f) * 6.0f, orlo = piano * std::pow(1.0f - std::max(0.0f, -dot(n, avanti)), 1.6f);
+                    m = GEMMAV, v = lume - 0.20f * orlo;
+                    if (preso) {
+                        const V r = p + avanti * q; const V w = norm({dentro(r + V{h, 0, 0}).d - dentro(r - V{h, 0, 0}).d, dentro(r + V{0, h, 0}).d - dentro(r - V{0, h, 0}).d, dentro(r + V{0, 0, h}).d - dentro(r - V{0, 0, h}).d});
+                        m = e.m == CERAMICA ? GEMMAV : e.m, v = e.m == NERO ? 0.1f : e.m == CERAMICA ? lume + 0.30f : 0.20f + 0.34f * std::max(0.0f, dot(w, luce)) + 0.26f * std::max(0.0f, -w.y) * (1.0f - 0.6f * su_) + 0.10f * (0.5f + 0.5f * w.y);
+                    }
+                    const float riga = banda(-0.62f, 0.13f) * 0.42f + banda(-0.30f, 0.05f) * 0.20f + banda(0.80f, 0.07f) * 0.22f;
+                    if (riga > 0.16f) m = GEMMAV; v += riga; buio = 0;
+                }
+#endif
                 if (m != LUCE && m != BRACE) v *= 1.0f - cl(buio, 0, 0.75f);
                 peso[m] += 1, tono[m] += cl(v, 0, 1); if (!g) primo = m;
             }

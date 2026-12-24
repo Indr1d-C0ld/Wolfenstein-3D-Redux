@@ -95,6 +95,7 @@ private:
     void preziosi();                                        // reperti e capi di vestiario
     void dosa();                                            // aggiunge o toglie ciò che chi genera ha chiesto
     void colma();
+    bool incarico();                                        // posa_incarico.cpp: ciò su cui si lavora, o chi porta il dispaccio
     void viste();
     Mappa::Vista inquadra(int i, float porta);
 

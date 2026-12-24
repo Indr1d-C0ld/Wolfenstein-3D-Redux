@@ -17,7 +17,8 @@ constexpr std::array<Nome, static_cast<std::size_t>(Conto::QUANTI)> CONTI{{
     {"pistola", "Con la pistola"}, {"mitra", "Con il mitra"}, {"fucile", "Con il fucile"}, {"rotante", "Con la rotante"}, {"lama", "Con il coltello"}, {"scoppi", "Con uno scoppio"}, {"altrui", "Per mano loro"},
     {"sparati", "Colpi sparati"}, {"a_segno", "Colpi a segno"}, {"testa", "Alla testa"}, {"silenziose", "In silenzio"}, {"sorprese", "Colti di sorpresa"}, {"lontani", "Tiri lunghi"}, {"disarmati", "Disarmati"}, {"subiti", "Danni subìti"},
     {"segreti", "Segreti trovati"}, {"casse", "Casse aperte"}, {"tesori", "Tesori raccolti"}, {"moneta", "Valore dei tesori"}, {"reperti", "Reperti trovati"}, {"doppioni", "Doppioni venduti"}, {"rotti", "Arredi fatti a pezzi"}, {"studiati", "Caratteri capiti"}, {"perfette", "Ricariche perfette"},
-    {"voto_s", "Piani da S"}, {"voto_a", "Piani da A"}, {"voto_b", "Piani da B"}, {"voto_c", "Piani da C"}, {"voto_d", "Piani da D"}, {"disegnate", "Mappe tue e ritoccate"}}};
+    {"voto_s", "Piani da S"}, {"voto_a", "Piani da A"}, {"voto_b", "Piani da B"}, {"voto_c", "Piani da C"}, {"voto_d", "Piani da D"}, {"disegnate", "Mappe tue e ritoccate"},
+    {"incarichi", "Incarichi compiuti"}, {"radio", "Radio messe a tacere"}, {"carte", "Forzieri aperti"}, {"deposito", "Depositi saltati"}, {"prigioniero", "Prigionieri liberati"}, {"dispaccio", "Dispacci presi"}, {"centrale", "Centrali fermate"}, {"colture", "Colture distrutte"}}};
 constexpr const char* GRADO[] = {"Fuggiasco", "Staffetta", "Esploratore", "Incursore", "Sabotatore", "Cacciatore", "Ombra", "Fantasma", "Flagello", "Leggenda"};
 constexpr std::array<Rigore, Carriera::RIGORI> RIGORE{{
     {"Notte serena", "Le regole di sempre."},
@@ -82,6 +83,7 @@ Carriera::Conti Carriera::del_piano(const Mondo& m, int tic) {
     piu(Conto::ricercatori, g.meriti[Merito::nemesi]), piu(Conto::sparati, g.sparati), piu(Conto::a_segno, g.a_segno), piu(Conto::testa, g.alla_testa), piu(Conto::silenziose, g.silenziose), piu(Conto::sorprese, g.meriti[Merito::sorpresa]), piu(Conto::lontani, g.meriti[Merito::lontano]);
     piu(Conto::disarmati, g.disarmati), piu(Conto::subiti, g.subiti), piu(Conto::segreti, m.segreti_trovati), piu(Conto::casse, m.casse_aperte), piu(Conto::tesori, g.tesori), piu(Conto::moneta, g.punti);
     piu(Conto::rotti, m.rotti), piu(Conto::studiati, g.meriti[Merito::studio]), piu(Conto::perfette, g.perfette), piu(Conto::doppioni, g.doppioni);
+    if (m.compiuto()) piu(Conto::incarichi, 1), piu(static_cast<Conto>(static_cast<int>(Conto::incarichi) + static_cast<int>(m.impegno.quale)), 1);
     return v;
 }
 
@@ -114,11 +116,14 @@ Pagella Carriera::chiudi(const Mondo& m, int tic, int grandezza, int grado_, int
     conta("Nemici a terra", {Merito::caduto, Merito::comandante}), conta("Colpi alla testa", {Merito::testa}), conta("In silenzio o di sorpresa", {Merito::silenzio, Merito::sorpresa});
     conta("Tiri lunghi, scoppi, colpi di fila", {Merito::lontano, Merito::scoppio, Merito::altrui, Merito::fila}), conta("Disarmati e capiti", {Merito::disarmato, Merito::studio});
     conta("Segreti, casse e tesori", {Merito::segreto, Merito::cassa, Merito::tesoro}), conta("Reperti", {Merito::reperto});
+    if (m.compiuto() && !p.superato) p.voci.push_back({"Incarico compiuto", 1, 0});
     p.voci.insert(p.voci.begin(), {"Azioni", 0, fatti});
     p.grezza = fatti;
     auto premia = [&](bool si, const char* testo, int punti) { if (si) p.voci.push_back({testo, 0, punti}), p.grezza += punti; };
     if (p.superato) {
         premia(true, "Piano superato", 60 * grandezza + 15 * grado_);
+        premia(m.compiuto(), "Incarico compiuto", 45 * grandezza + 15 * grado_);
+        premia(m.compiuto() && m.impegno.di_nascosto && nemici > 3, "Prima che se ne accorgessero", 40);
         premia(!m.notato && nemici > 3, "Nessuno ti ha visto", 150);
         premia(g.sparati == 0 && nemici > 3, "Senza sparare un colpo", 120);
         premia(g.subiti == 0 && nemici > 3, "Illeso", 100);

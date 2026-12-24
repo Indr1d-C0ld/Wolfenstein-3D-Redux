@@ -142,6 +142,7 @@ void Editor::scorciatoie(const Ingresso& in) {
             case 'n': strumento(nemici); break;
             case 'l': strumento(luci); break;
             case 'b': strumento(partenza); break;
+            case '1': case '2': case '3': case '4': case '5': if (strumento_ == oggetti) gruppo_ = k - '1'; break;      // le famiglie degli oggetti
             case 'g': nomi_ = !nomi_; break;
             case 'r':
                 if (incolla_) appunti_ = Bozza::ruota(appunti_);
@@ -437,7 +438,8 @@ void Editor::soldato(const Posto& p, bool scelto) {
     if (p.rinforzo) t_->cornice(cx - r - 1, cy - r - 1, 2 * r + 3, 2 * r + 3, c(Scena::rosso));
     if (p.dorme && q_ >= 16) s_->piccolo.disegna(*t_, cx + r - 2, cy - r - 2, "z", c(Scena::ciano), Allinea::sinistra, c(Scena::nero));
     int n = 0;
-    for (const std::string& a : p.addosso) if (a.starts_with("chiave")) t_->rettangolo_pieno(cx - r + 4 * n, cy + r - 3, 3, 3, c(a == "chiave_oro" ? Scena::ambra : Scena::ciano)), ++n;
+    for (const std::string& a : p.addosso)
+        if (a.starts_with("chiave") || a == "dispaccio" || a == "combinazione") t_->rettangolo_pieno(cx - r + 4 * n, cy + r - 3, 3, 3, c(a == "chiave_oro" ? Scena::ambra : a == "chiave_argento" ? Scena::ciano : a == "dispaccio" ? Scena::bianco : Scena::verde)), ++n;
 }
 
 void Editor::cose() {
@@ -450,7 +452,7 @@ void Editor::cose() {
             const int x = px(o.p.x), y = py(o.p.y);
             if (q_ < 16) { t_->rettangolo_pieno(x - 1, y - 1, 3, 3, c(alto ? Scena::ambra : ingombro(o.tipo) > 0 ? Scena::osso : Scena::verde)); continue; }
             const int l = ingombro(o.tipo) > 0.2f || alto ? q_ - 2 : std::max(12, q_ * 2 / 3);
-            s_->icona(*t_, o.tipo.starts_with("cassa") ? "cassa" : o.tipo == "chiave_argento" ? "chiave_arg" : o.tipo == "munizioni" ? "caricatore" : o.tipo == "medicina" ? "cura" : o.tipo == "fiamma" ? "fiamma.3" : o.tipo == "vapore" ? "vapore.5" : o.tipo == "reperto" ? "r_clessidra" : o.tipo == "veste" || o.tipo == "giubba" ? "giubba_tela" : o.tipo, x, y, l, l);
+            s_->icona(*t_, o.tipo.starts_with("cassa") ? "cassa" : o.tipo == "chiave_argento" ? "chiave_arg" : o.tipo == "munizioni" ? "caricatore" : o.tipo == "medicina" ? "cura" : o.tipo == "fiamma" ? "fiamma.3" : o.tipo == "vapore" ? "vapore.5" : o.tipo == "reperto" ? "r_clessidra" : o.tipo == "veste" || o.tipo == "giubba" ? "giubba_tela" : figura_lavoro(o.tipo, 0), x, y, l, l);
         }
     for (std::size_t k = 0; k < m.posti.size(); ++k) if (vede(m.posti[k].p) || preso_ == Preso{Preso::nemico, static_cast<int>(k)}) soldato(m.posti[k], preso_ == Preso{Preso::nemico, static_cast<int>(k)});
     if (vedi_luci_ && q_ >= 16)

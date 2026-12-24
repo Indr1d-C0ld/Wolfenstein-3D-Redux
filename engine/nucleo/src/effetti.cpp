@@ -137,6 +137,16 @@ void Mondo::rompi(std::size_t i, const Punto& d) {
     const Fibra& f = *c.fatta;
     const Punto p = c.p;
     const std::string che = c.nome;
+    if (c.tipo == Cosa::lavoro) {                           // resta lì, rotto: e rotto va bene lo stesso
+        for (int k = 0; k < 3; ++k) schegge({p.x + vista_.fra(-0.5f, 0.5f) * f.largo, p.y + vista_.fra(-0.5f, 0.5f) * f.largo, p.z + f.basso + (f.alto - f.basso) * (0.2f + 0.3f * static_cast<float>(k))}, {d.x * 0.7f, d.y * 0.7f, 0.7f}, f.che, 1.2f);
+        urti.push_back({{p.x, p.y, p.z + 0.5f * (f.basso + f.alto)}, {0, 0, 1}, f.che, 2.0f, vista_.intero()});
+        segni.push_back({static_cast<int>(p.x), static_cast<int>(p.y), 4, p.x, p.y, Segno::cocci, vista_.intero(), f.che, 0, 1.3f});
+        if (f.che == Materia::ferro && getti.size() < 24) getti.push_back({{p.x, p.y, p.z + 0.6f * f.alto}, {0, 0, 1.0f}, Materia::ferro, 160});
+        c.fatta = nullptr, c.trema = 24, ++rotti;
+        rumore(p, 9.0f), compie(i, true);
+        if (!c.aperta) c.aperta = true, c.nome = mansione(incarico_di(che)).finito;           // un pezzo di un altro lavoro, o di uno già andato
+        return;
+    }
     const bool appeso = f.basso > 0.6f || f.alto < 0;
     c.presente = appeso, c.rotta = appeso, c.fatta = nullptr, c.trema = 24, ++rotti;
     const float su = f.basso + (f.alto - f.basso) * 0.5f;
@@ -225,6 +235,10 @@ void Mondo::scoppia(const Punto& p, int danno, float raggio, int suo, bool nemic
     for (std::size_t k = 0, n = cose.size(); k < n; ++k) {
         const Punto q = cose[k].p;
         if (!cose[k].presente) continue;
+        if (cose[k].tipo == Cosa::lavoro && !cose[k].aperta && impegno.in_corso() && incarico_di(cose[k].nome) == impegno.quale && forza({q.x, q.y, q.z + 0.4f}) > 0.3f) {
+            if (impegno.quale == Incarico::deposito) innesca(k, 2 * TIC), notizia = "Le munizioni hanno preso fuoco. Corri!";
+            else if (impegno.quale == Incarico::carte) cose[k].aperta = true, cose[k].nome = mansione(Incarico::carte).finito, suona(Suono::crollo, q), conclude(false, "Il forziere è aperto, ma le carte sono cenere.");
+        }
         if (cose[k].tipo == Cosa::barile) { if (forza({q.x, q.y, q.z + 0.3f}) > 0.15f) danneggia_barile(k, 2); continue; }
         if (!cose[k].fatta) continue;
         const Fibra& f = *cose[k].fatta;

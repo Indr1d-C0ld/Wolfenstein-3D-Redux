@@ -43,11 +43,12 @@ bool Livello::costruisci() {
     colma();
     preziosi();
     if (rich_.dosi != Dosi{}) dosa();
+    if (!incarico()) return false;
     viste();
     mappa.palette = nome(q_);
     constexpr const char* T[] = {"Castello", "Bunker", "Officine"};
     mappa.titolo = std::string(T[static_cast<std::size_t>(q_)]) + ", seme " + std::to_string(rich_.seme);
-    if (rich_.carattere == Indole::buio)                 // la corrente c'è, ma quasi tutte le lampade sono spente
+    if (rich_.carattere == Indole::buio || rich_.al_buio)                 // la corrente c'è, ma quasi tutte le lampade sono spente
         for (Luce& l : mappa.luci) if (l.gruppo == Gruppo::elettrica) l.r *= 0.30f, l.g *= 0.32f, l.b *= 0.42f, l.raggio *= 0.8f;
     mappa.completa();
     return true;

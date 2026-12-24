@@ -115,6 +115,7 @@ void Scena::aspetto(int i) {
     ris_.leggi(dati_ + "/serie/effetti.pak");
     ris_.leggi(dati_ + "/serie/reperti.pak");
     ris_.leggi(dati_ + "/serie/obiettivi.pak");
+    ris_.leggi(dati_ + "/serie/incarichi.pak");
     if (a.serie == "classica") ris_.leggi(dati_ + "/locale/guardia.pak"), ris_.leggi(dati_ + "/locale/cast.pak");
     if (a.serie == "classica" && std::filesystem::exists(dati_ + "/locale/pareti.pak")) ris_.leggi(dati_ + "/locale/pareti.pak");
     constexpr const char* muri[][2] = {{"pietra", "cemento"}, {"pietra_alta", "cemento"}, {"muschio", "cemento"}, {"marmo", "cemento"}, {"marmo_crepa", "cemento"}, {"marmo_scarico", "cemento"}, {"carta", "cemento"}, {"blu", "cemento"}, {"blu_alta", "cemento"}, {"cella_blu", "saracinesca"}, {"cella_ossa", "saracinesca"}, {"legno", "cassa"}, {"acciaio", "lamiera"}, {"divieto", "lamiera"}, {"porta_acciaio", "rivetti"}, {"mattone_rosso", "mattone"}, {"mattone_misto", "mattone"}, {"roccia", "cemento"}, {"tessera", "mattone"}, {"intonaco", "cemento"}, {"grigio", "pavimento"}, {"binario", "lamiera"}};
@@ -189,7 +190,7 @@ void Scena::rivela(const Mondo& m) {
                 const int q = a.indice(x + dx, y + dy);
                 viste_[static_cast<std::size_t>(q)] = 1;
                 const Cella& c = a.at(x + dx, y + dy);
-                if (!dx == !dy || fatto[static_cast<std::size_t>(q)] || c.muro || (c.uso == Uso::segreto && c.f > 0.5f)) continue;
+                if (!dx == !dy || fatto[static_cast<std::size_t>(q)] || c.muro || (c.uso == Uso::segreto && c.f > 0.5f && !m.segreti_noti)) continue;
                 fatto[static_cast<std::size_t>(q)] = 1, coda.push_back(q);
             }
     }
@@ -261,14 +262,15 @@ void Scena::pianta(Tela& t, const Mondo& m) const {
             const std::uint8_t k = cassa ? ui_[verde] : colore(c.tipo == Cosa::veste ? c.capo.rarita : reperto(c.quanto).rarita);
             for (int r = 0; r < 4; ++r) t.pixel(cx - r, cy - 3 + r, k), t.pixel(cx + r, cy - 3 + r, k), t.pixel(cx - r, cy + 3 - r, k), t.pixel(cx + r, cy + 3 - r, k);
         }
+    pianta_incarico(t, m, x0, y0, q);
     // il giocatore: una freccia piena
     const float px = static_cast<float>(x0) + m.g.p.x * static_cast<float>(q), py = static_cast<float>(y0) + m.g.p.y * static_cast<float>(q), cs = std::cos(m.g.ang), sn = std::sin(m.g.ang);
     for (float l = -5; l <= 7; l += 0.5f)
         for (float s = -(7 - l) * 0.42f; s <= (7 - l) * 0.42f; s += 0.5f) t.pixel(static_cast<int>(px + cs * l - sn * s), static_cast<int>(py + sn * l + cs * s), ui_[verde]);
-    medio.disegna(t, 48, H - 112, a.titolo, ui_[ambra], Allinea::sinistra, ui_[nero]);
+    medio.disegna(t, 48, H - 122, a.titolo, ui_[ambra], Allinea::sinistra, ui_[nero]);
     char r[120];
     std::snprintf(r, sizeof r, "NEMICI %d SU %zu    SEGRETI %d SU %d    TESORI %d SU %d    CASSE %d SU %d", m.g.abbattuti, m.guardie.size(), m.segreti_trovati, m.segreti, m.g.tesori, m.tesori, m.casse_aperte, m.casse);
-    piccolo.disegna(t, W - 48, H - 106, r, ui_[osso], Allinea::destra);
+    piccolo.disegna(t, W - 48, H - 118, r, ui_[osso], Allinea::destra);
 }
 
 const Immagine& Scena::superficie(Sup s) const {
@@ -349,6 +351,28 @@ void Scena::disegna(Tela& t, const Mondo& m, float fra, bool in_mano) {
                 if (!c.aperta) alone({c.p.x, c.p.y, c.p.z + 0.20f}, 4 + c.quanto, 1.25f, -0.30f);
                 break;
             case Cosa::chiave: figure_.push_back({&arredo(c.nome, c.p, c.ang + static_cast<float>(m.tempo) * 0.02f), c.p, FIGURA, Figura::piena, 0, 0, 0, 14}); break;
+            case Cosa::ordigno: case Cosa::foglio:          // servono all'incarico: girano piano e si vedono da lontano
+                figure_.push_back({&arredo(c.nome, posto, c.ang + static_cast<float>(m.tempo) * 0.02f), posto, FIGURA, Figura::piena, 0, 0, 0, 14});
+                bagliore(posto, Rarita::scelto, c.p.x + c.p.y);
+                break;
+            case Cosa::lavoro: {
+                const bool mia = m.vicina() >= 0 && &m.cose[static_cast<std::size_t>(m.vicina())] == &c, motore = c.nome == "generatore", vetro = c.nome == "coltura";
+                const Punto q{posto.x, posto.y, posto.z + (motore ? 0.0022f * std::sin(static_cast<float>(m.tempo) * 2.3f) : 0.0f)};       // il motore fa tremare anche il basamento
+                figure_.push_back({&arredo(figura_lavoro(c.nome, m.tempo), c.p, c.ang), q, FIGURA, Figura::piena, 0, 0, 0, mia ? 12 : vetro ? 8 : 4});
+                if (vetro) alone({c.p.x, c.p.y, c.p.z + 0.55f}, 5, 1.25f + 0.10f * std::sin(static_cast<float>(m.tempo) * 0.05f + c.p.x), -0.05f);
+                if (c.nome == "radio") alone({c.p.x, c.p.y, c.p.z + 0.74f}, 0, 0.50f + 0.05f * std::sin(static_cast<float>(m.tempo) * 0.31f), -0.10f);      // le valvole
+                if (motore)                                 // lo scarico sta dalla parte destra di chi lo guarda in faccia
+                    for (int j = 0; j < 3; ++j) {
+                        const float u = std::fmod(static_cast<float>(m.tempo) * 0.013f + static_cast<float>(j) * 0.333f, 1.0f);
+                        const Punto s{c.p.x + std::sin(c.ang) * 0.24f, c.p.y - std::cos(c.ang) * 0.24f, c.p.z + 0.86f + 0.55f * u};
+                        figure_.push_back({&im("nube." + std::to_string(j % 2) + "." + std::to_string(std::min(7, 1 + static_cast<int>(u * 7)))), s, 0.0022f + 0.0032f * u, Figura::meta});
+                    }
+                if (c.nome == "munizionamento_innescato" && m.impegno.innesco >= 0) {      // la spia corre insieme alla miccia
+                    const int ritmo = m.impegno.innesco > 15 * TIC ? 36 : m.impegno.innesco > 6 * TIC ? 18 : 8;
+                    if (m.impegno.innesco / (ritmo / 2) % 2) alone({c.p.x, c.p.y, c.p.z + 0.62f}, 8, 0.9f, 0.10f), lampi_.push_back({{c.p.x, c.p.y, c.p.z + 0.9f}, 2.6f, 10});
+                }
+                break;
+            }
             case Cosa::barile: figure_.push_back({&im(c.danno > 0 ? "barile_rotto" : "barile"), posto, 0.0088f}); break;
             case Cosa::lampada: {
                 const bool su = m.corrente && !c.rotta;
@@ -399,11 +423,11 @@ void Scena::disegna(Tela& t, const Mondo& m, float fra, bool in_mano) {
             int lato = 0;
             for (const std::string& che : a.addosso) {
                 const bool chiave = che.starts_with("chiave");
-                if (!chiave && che != "mappa" && che != "modulo" && che != "siero" && che != "granata") continue;
+                if (!chiave && che != "mappa" && che != "modulo" && che != "siero" && che != "granata" && che != "dispaccio" && che != "combinazione") continue;
                 const float l = lato++ % 2 ? -0.15f : 0.15f;
                 const Punto h{q.x + dx / d * 0.14f - dy / d * l, q.y + dy / d * 0.14f + dx / d * l, q.z + (chiave ? 0.38f : 0.40f)};
                 figure_.push_back({&arredo(che == "chiave_argento" ? "chiave_arg" : che, h, std::atan2(dy, dx)), h, FIGURA * (chiave ? 0.72f : 0.55f), Figura::piena, 0, 0, 0, 14});
-                if (che != "granata") alone({h.x, h.y, h.z + 0.05f}, chiave ? (che == "chiave_oro" ? 7 : 6) : 5, chiave ? 0.42f : 0.30f, -0.03f);
+                if (che != "granata") alone({h.x, h.y, h.z + 0.05f}, chiave ? (che == "chiave_oro" ? 7 : 6) : che == "dispaccio" || che == "combinazione" ? 7 : 5, chiave ? 0.42f : 0.30f, -0.03f);
             }
         }
         if (a.da_sparo < 4) {
@@ -676,7 +700,7 @@ void Scena::interfaccia(Tela& t, const Mondo& m, bool mirino) {
         }
         t.pixel(cx, cy, c);
     }
-    if (m.esito == Esito::in_corso) gesti(t, m), indole(t, m);
+    if (m.esito == Esito::in_corso) gesti(t, m), indole(t, m), incarico(t, m), conto_alla_rovescia(t, m);
     // da dove arriva il colpo
     if (g.da_ferita < 60 && m.esito == Esito::in_corso) {
         const float a = g.ferita_da - g.ang;
@@ -718,17 +742,20 @@ void Scena::interfaccia(Tela& t, const Mondo& m, bool mirino) {
         targa(t, W / 2 - w / 2, H / 2 + 60, w, 28);
         medio.disegna(t, W / 2, H / 2 + 67, invito, ui_[bianco], Allinea::centro, ui_[nero]);
     }
+    int fine = 0;                                           // fin dove arriva il messaggio
     if (da_messaggio_ < 320 && !messaggio_.empty()) {
         // un messaggio lungo va su due righe: il fatto in grande, il resto sotto in piccolo
         const auto taglio = medio.misura(messaggio_) > 520 ? messaggio_.find(". ") : std::string::npos;
         const std::string primo = messaggio_.substr(0, taglio), resto = taglio == std::string::npos ? "" : messaggio_.substr(taglio + 2);
         const bool stretto = medio.misura(primo) > W - 60;
         const int w = std::max((stretto ? piccolo : medio).misura(primo), resto.empty() ? 0 : piccolo.misura(resto)) + 28;
-        targa(t, W / 2 - w / 2, 34, w, resto.empty() ? 28 : 42);
-        (stretto ? piccolo : medio).disegna(t, W / 2, stretto ? 44 : 41, primo, ui_[osso], Allinea::centro, ui_[nero]);
-        if (!resto.empty()) piccolo.disegna(t, W / 2, 61, resto, ui_[grigio], Allinea::centro, ui_[nero]);
+        const int libero = largo_incarico(m) + 24, cx = std::max(W / 2, std::min(libero + w / 2, W - 16 - w / 2));       // il riquadro dell'incarico, quando è aperto, sta a sinistra
+        fine = cx + w / 2;
+        targa(t, cx - w / 2, 34, w, resto.empty() ? 28 : 42);
+        (stretto ? piccolo : medio).disegna(t, cx, stretto ? 44 : 41, primo, ui_[osso], Allinea::centro, ui_[nero]);
+        if (!resto.empty()) piccolo.disegna(t, cx, 61, resto, ui_[grigio], Allinea::centro, ui_[nero]);
     }
-    if (m.allarme > 0 && m.tempo / 18 % 2 == 0) grande.disegna(t, W - 24, 24, "ALLARME", ui_[rosso], Allinea::destra, ui_[nero]);
+    if (m.allarme > 0 && m.tempo / 18 % 2 == 0) grande.disegna(t, W - 24, fine > W - 160 ? 82 : 24, "ALLARME", ui_[rosso], Allinea::destra, ui_[nero]);
 }
 
 }  // namespace officina

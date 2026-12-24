@@ -110,6 +110,23 @@ Spedizione::Spedizione(std::uint32_t s, int r_) : seme(s), rigore(tra(r_, 0, 6))
         }
         if (!comando && std::all_of(fila.begin(), fila.end(), [&](const Piano& p) { return p.grandezza == fila[0].grandezza; })) fila.back().grandezza = fila[0].grandezza == 1 ? 2 : 1;       // c'è sempre un piano più breve
     }
+    // un incarico per piano, tutti diversi nella stessa riga e, se si può, da quelli della riga prima. Un caso a parte: la mappa non cambia
+    Caso e(mescola(seme, 0x1f83d9abu));
+    std::vector<Incarico> prima;
+    for (int r = 0; r < RIGHE; ++r) {
+        auto& fila = piani[static_cast<std::size_t>(r)];
+        if (fila[0].capo()) continue;
+        std::vector<Incarico> v;
+        for (int k = 1; k < static_cast<int>(Incarico::QUANTI); ++k) {
+            const auto i = static_cast<Incarico>(k);
+            if (i == Incarico::prigioniero && r % PER_DISTRETTO != 0) continue;      // sotto un comando la strada è una sola: un amico che ne apre altre non servirebbe
+            v.push_back(i);
+        }
+        for (std::size_t i = v.size(); i > 1; --i) std::swap(v[i - 1], v[static_cast<std::size_t>(e.fino(static_cast<int>(i)))]);
+        std::stable_partition(v.begin(), v.end(), [&](Incarico i) { return std::find(prima.begin(), prima.end(), i) == prima.end(); });
+        prima.clear();
+        for (std::size_t k = 0; k < fila.size(); ++k) fila[k].incarico = v[k], prima.push_back(v[k]);
+    }
     // ogni piano porta a uno o due di quelli dopo, senza incroci; nessuno resta senza entrata
     for (int r = 0; r + 1 < RIGHE; ++r) {
         auto &a = piani[static_cast<std::size_t>(r)], &b = piani[static_cast<std::size_t>(r + 1)];
@@ -129,10 +146,11 @@ Spedizione::Spedizione(std::uint32_t s, int r_) : seme(s), rigore(tra(r_, 0, 6))
 
 bool Spedizione::aperto(int colonna) const {
     if (stato != Stato::mappa || riga >= RIGHE || colonna < 0 || colonna >= static_cast<int>(piani[static_cast<std::size_t>(riga)].size())) return false;
-    if (riga == 0) return true;
+    if (riga == 0 || dono() == Incarico::prigioniero) return true;
     const auto& s = piano(riga - 1, strada[static_cast<std::size_t>(riga - 1)]).seguenti;
     return std::find(s.begin(), s.end(), colonna) != s.end();
 }
+int Spedizione::incarichi() const { return static_cast<int>(std::count_if(compiuti.begin(), compiuti.end(), [](Incarico i) { return i != Incarico::nessuno; })); }
 int Spedizione::grado(const Piano& p) const {
     constexpr int DI_RIGA[] = {0, 0, 1, 1, 2, 2, 3, 3, 4};
     return tra(DI_RIGA[static_cast<std::size_t>(p.riga)] + (p.carattere == Indole::arsenale) + (alba() ? 1 : 0) + (rigore >= 1) + (rigore >= 5), 0, 6);
@@ -148,6 +166,7 @@ Richiesta Spedizione::richiesta(const Piano& p) const {
     r.carattere = p.carattere, r.grado = grado(p);
     if (!nemesi.nome.empty()) r.nemesi = nemesi.intero(), r.nemesi_grado = nemesi.grado;
     if (p.capo()) r.capo = comandante(p.quartiere).nome;
+    r.incarico = p.incarico, r.al_buio = p.riga == riga && dono() == Incarico::centrale;
     return r;
 }
 
@@ -159,24 +178,30 @@ void Spedizione::entra(int colonna) {
 void Spedizione::prepara(Mondo& m) const {
     if (ferite > 0) m.gia_ferito(ferite);
     if (!nemesi.nome.empty()) m.riconosci(nemesi.nome, nemesi.tempra);
-    m.impara(fama);
+    m.impara(fama), m.frutta(dono());
 }
 void Spedizione::superato(const Mondo& m, int tic) {
     if (stato != Stato::dentro) return;
     minuti += attuale().durata();
     tempo += tic / TIC, abbattuti += m.g.abbattuti, nemici += static_cast<int>(m.guardie.size()), segreti += m.segreti_trovati, segreti_totali += m.segreti, tesori += m.g.tesori, tesori_totali += m.tesori, punti += m.g.punti, silenziose += m.g.silenziose;
+    const bool muta = m.compiuto() && m.impegno.quale == Incarico::radio;           // senza radio chi ti ha visto non fa rapporto a nessuno
     // l'ufficiale che ti cercava: se è vivo sale di grado, se no se ne fa avanti un altro
     if (!nemesi.nome.empty())
         for (const Guardia& a : m.guardie)
             if (!capo(a.tipo) && !a.chi.empty()) {
-                if (a.viva()) { if (a.conosce) nemesi.grado = std::min(3, nemesi.grado + 1); }
+                if (a.viva()) { if (a.conosce && !muta) nemesi.grado = std::min(3, nemesi.grado + 1); }
                 else ++traditi, nemesi = {};
                 break;
             }
-    if (nemesi.nome.empty() && riga + 1 < RIGHE)
+    if (nemesi.nome.empty() && riga + 1 < RIGHE && !muta)
         for (const Guardia& a : m.guardie)
             if (a.tipo == Tipo::ufficiale && a.viva() && a.conosce && a.chi.empty()) { nemesi = {a.cognome, 1, a.tempra}; break; }
     corredo = m.g, fama = m.eredita();
+    if (muta) for (int k = 0; k < Condotta::ABITUDINI; ++k) fama.voce(k) *= 0.5f;
+    if (m.compiuto()) {
+        compiuti[static_cast<std::size_t>(riga)] = m.impegno.quale;
+        if (m.impegno.quale == Incarico::prigioniero) corredo.cura(CURA_AMICO);
+    }
     corredo.livello = riga + 2, arrivo = corredo;
     vendute = 0, ferite = 0;
     stato = ++riga >= RIGHE ? Stato::finita : Stato::mappa;
@@ -221,6 +246,8 @@ std::string Spedizione::scrivi() const {
     std::ostringstream s;
     s << "officina-spedizione " << VERSIONE << "\nseme " << seme << ' ' << rigore << "\nstato " << static_cast<int>(stato) << "\nriga " << riga << "\nstrada";
     for (int c : strada) s << ' ' << c;
+    s << "\nincarichi";
+    for (Incarico i : compiuti) s << ' ' << static_cast<int>(i);
     s << "\nminuti " << minuti << "\nconti " << ferite << ' ' << cadute << ' ' << soste << ' ' << tempo << ' ' << abbattuti << ' ' << nemici << ' ' << segreti << ' ' << segreti_totali << ' ' << tesori << ' ' << tesori_totali << ' ' << punti << ' ' << silenziose << ' ' << traditi;
     s << "\nvendute " << vendute << "\n";
     if (!nemesi.nome.empty()) s << "nemesi " << nemesi.grado << ' ' << static_cast<int>(nemesi.tempra) << ' ' << nemesi.nome << "\n";
@@ -248,6 +275,7 @@ std::optional<Spedizione> Spedizione::leggi(const std::string& testo) {
         if (parola == "stato") { int v = 0; q >> v; r.stato = static_cast<Stato>(tra(v, 0, 2)); }
         else if (parola == "riga") q >> r.riga;
         else if (parola == "strada") { for (int& c : r.strada) q >> c; }
+        else if (parola == "incarichi") { for (Incarico& i : r.compiuti) { int v = 0; q >> v; i = static_cast<Incarico>(tra(v, 0, static_cast<int>(Incarico::QUANTI) - 1)); } }      // le notti di prima non ne hanno
         else if (parola == "minuti") q >> r.minuti;
         else if (parola == "conti") q >> r.ferite >> r.cadute >> r.soste >> r.tempo >> r.abbattuti >> r.nemici >> r.segreti >> r.segreti_totali >> r.tesori >> r.tesori_totali >> r.punti >> r.silenziose >> r.traditi;
         else if (parola == "vendute") q >> r.vendute;
@@ -269,7 +297,8 @@ std::optional<Spedizione> Spedizione::leggi(const std::string& testo) {
         const int c = r.strada[static_cast<std::size_t>(k)];
         if (k >= fatte) { if (c != -1) return {}; continue; }
         if (c < 0 || c >= static_cast<int>(r.piani[static_cast<std::size_t>(k)].size())) return {};
-        if (k > 0) if (const auto& s0 = r.piano(k - 1, r.strada[static_cast<std::size_t>(k - 1)]).seguenti; std::find(s0.begin(), s0.end(), c) == s0.end()) return {};
+        if (const Incarico i = r.compiuti[static_cast<std::size_t>(k)]; k < r.riga ? i != Incarico::nessuno && i != r.piano(k, c).incarico : i != Incarico::nessuno) return {};
+        if (k > 0 && r.compiuti[static_cast<std::size_t>(k - 1)] != Incarico::prigioniero) if (const auto& s0 = r.piano(k - 1, r.strada[static_cast<std::size_t>(k - 1)]).seguenti; std::find(s0.begin(), s0.end(), c) == s0.end()) return {};
     }
     return r;
 }
