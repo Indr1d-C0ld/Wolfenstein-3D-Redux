@@ -185,6 +185,24 @@ TEST_SUITE("spedizione") {
         CHECK(fatte.size() > 500);
         CHECK(std::filesystem::exists(std::string(DATI) + "/palette/notte.pal"));
     }
+    TEST_CASE("ogni suono chiesto dai menu ha il suo file") {          // un nome sbagliato non dà errori: semplicemente non si sente niente
+        int chiesti = 0;
+        for (const auto& e : std::filesystem::directory_iterator(std::string(DATI) + "/../engine/app")) {
+            if (e.path().extension() != ".cpp") continue;
+            std::ifstream f(e.path());
+            for (std::string riga; std::getline(f, riga);)
+                for (const std::string che : {"suona(", "continuo("})
+                    for (std::size_t k = riga.find(che); k != std::string::npos; k = riga.find(che, k + 1)) {
+                        const std::string q = riga.substr(k, riga.find(", 0.", k) - k);        // fino al volume: può esserci una scelta fra due nomi
+                        for (std::size_t a = q.find('"'), b = 0; a != std::string::npos && (b = q.find('"', a + 1)) != std::string::npos; a = q.find('"', b + 1)) {
+                            const std::string n = q.substr(a + 1, b - a - 1), p = std::string(DATI) + "/suoni/" + n;
+                            CHECK_MESSAGE((std::filesystem::exists(p + ".wav") || std::filesystem::exists(p + "0.wav")), n);
+                            ++chiesti;
+                        }
+                    }
+        }
+        CHECK(chiesti > 20);
+    }
     TEST_CASE("la musica non gracchia: nessun brano satura, la tensione la riempie, e dagli stessi comandi esce uguale") {
         std::vector<std::future<void>> v;
         for (int b = 1; b < static_cast<int>(Brano::QUANTI); ++b) {

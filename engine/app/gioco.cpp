@@ -783,7 +783,7 @@ int main(int n, char** a) try {
                 else if (t == SDL_SCANCODE_E) banco = notte->banco(), passa(Quadro::bottega);
                 else if (t == SDL_SCANCODE_F || t == SDL_SCANCODE_PAGEDOWN) al_fascicolo();
                 else if (t == SDL_SCANCODE_R || t == SDL_SCANCODE_DELETE) {
-                    if (notte->riposa()) audio.suona("medicina", 0.6f), avviso = "Dormi tre quarti d'ora con la schiena al muro.", salva();
+                    if (notte->riposa()) audio.suona("riposo", 0.8f), avviso = "Dormi tre quarti d'ora con la schiena al muro.", salva();
                     else audio.suona("chiusa", 0.5f), avviso = "Sei già in piedi: non ti serve riposo.";
                 } else if (t == SDL_SCANCODE_ESCAPE) lascia_notte(), viaggio = Corredo{}, passa(Quadro::titolo);
                 if (!vivo) break;

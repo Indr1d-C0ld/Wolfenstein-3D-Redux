@@ -1,5 +1,5 @@
 """Suoni della stanza campione: spari CC0 gia' scelti per Ironward, il resto sintetizzato qui. Mono, 32 kHz, 16 bit.
-Uso: python3 strumenti/suoni042.py [nuovi | obiettivi]"""
+Uso: python3 strumenti/suoni042.py [nuovi | obiettivi | riposo]"""
 from pathlib import Path
 import shutil,wave
 import numpy as np
@@ -149,9 +149,20 @@ def obiettivi():
         x=np.zeros(int(F*d));metti(x,filtro(bianco(.16,720),320)*cade(.16,38)*1.5+scatto(1250,721,.16),0,.75);metti(x,scatto(2600,722,.05),.055,.35)
         for i,f in enumerate(note):k=.11+i*.10;e=d-k;metti(x,tono(f,e,4.6 if i==len(note)-1 else 7.5)+.42*tono(f*2.76,e,11)+.16*tono(f*5.40,e,19)+.10*tono(f*1.004,e,5),k,.55)
         salva(nome,x,.42)
+def riposo():
+    """La sosta sulla mappa della notte: la schiena che trova il muro, un respiro lungo, e l'orologio in tasca che cammina."""
+    d=2.65;x=np.zeros(int(F*d))
+    q=t(.55);stoffa=filtro(bianco(.55,740),380,2100)*(.55+.45*np.sin(2*np.pi*5.5*q-1.1))**2;metti(x,stoffa*np.minimum(1,q/.05)*np.clip((.55-q)/.25,0,1),0,.34)
+    metti(x,filtro(bianco(.22,741),190)*cade(.22,24,.004)*1.7+filtro(bianco(.22,742),500,1500)*cade(.22,48)*.3,.40,.9)
+    # l'aria passa prima dal naso, poi esce dalla bocca: piu' lunga, piu' bassa, e si spegne da sola
+    def fiato(d,s,form,sale):q=t(d);return sum(filtro(bianco(d,s+i),c*.78,c*1.28)*g for i,(c,g) in enumerate(form))*np.sin(np.pi*np.clip(q/d,0,1)**sale)**1.5
+    metti(x,fiato(.62,743,((1500,1.),(2700,.6)),1.25),.62,.26);metti(x,fiato(1.25,746,((520,1.),(1150,.75),(2300,.3)),.55),1.30,.62)
+    for i in range(9):metti(x,scatto(3400 if i%2 else 2900,750+i,.035),.72+i*.225,.19*(1-.07*i))
+    salva('riposo',x,.60)
 if __name__=='__main__':
     import sys
     if sys.argv[1:2]==['obiettivi']:obiettivi()
+    elif sys.argv[1:2]==['riposo']:riposo()
     else:
         if sys.argv[1:2]!=['nuovi']:main()
-        nuovi();obiettivi()
+        nuovi();obiettivi();riposo()

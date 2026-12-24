@@ -52,7 +52,7 @@ Officina sta passando da ECWolf a un motore proprio in **C++20 e SDL3**, a **960
 ~~~sh
 bash engine/costruisci.sh          # CMake, Ninja, un compilatore C++20 e SDL3 3.2 o successiva
 engine/build/officina data
-engine/build/prove                 # 88 prove: regole, generatore, partite simulate, editor, obiettivi, 256 colori
+engine/build/prove                 # 89 prove: regole, generatore, partite simulate, editor, obiettivi, 256 colori
 engine/build/officina-banco data tempi 8
 ~~~
 
@@ -271,7 +271,7 @@ Lo stesso giocatore affronta gli stessi livelli in due modi. Medie delle partite
 
 **Comandanti, effetti, reperti e panorama notturno** sono originali anche loro: `capi050.py`, `effetti050.py`, `reperti051.py` e `notte050.py`, in `strumenti/`, riscrivono ciascuno il proprio pacchetto in `data/serie/`.
 
-**Icone degli obiettivi.** Novantasei emblemi e un lucchetto, modellati in `strumenti/obiettivi052.hpp` e resi due volte: a 48 punti per l’avviso, a 96 per il foglio. `python3 strumenti/obiettivi052.py` riscrive `data/serie/obiettivi.pak`; `python3 strumenti/obiettivi052.py foglio prova.png 96 0 1 2` disegna solo le icone indicate. `python3 strumenti/suoni042.py obiettivi` rifà i due suoni dell’avviso.
+**Icone degli obiettivi.** Novantasei emblemi e un lucchetto, modellati in `strumenti/obiettivi052.hpp` e resi due volte: a 48 punti per l’avviso, a 96 per il foglio. `python3 strumenti/obiettivi052.py` riscrive `data/serie/obiettivi.pak`; `python3 strumenti/obiettivi052.py foglio prova.png 96 0 1 2` disegna solo le icone indicate. `python3 strumenti/suoni042.py obiettivi` rifà i due suoni dell’avviso; con `riposo` si rifà quello della sosta sulla mappa della notte.
 
 `python3 strumenti/serie042.py soldati` rende di nuovo i soldati: circa 23 minuti di processore, divisi fra i core. `python3 strumenti/soldati049.py foglio prova.png guardia mira fuoco0` disegna solo le pose indicate.
 

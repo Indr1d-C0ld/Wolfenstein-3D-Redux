@@ -73,7 +73,7 @@ Officina is moving from ECWolf to its own **C++20 and SDL3** engine at **960 × 
 ~~~sh
 bash engine/costruisci.sh          # CMake, Ninja, a C++20 compiler and SDL3 3.2 or later
 engine/build/officina data
-engine/build/prove                 # 88 tests: rules, generator, simulated games, editor, achievements, 256 colours
+engine/build/prove                 # 89 tests: rules, generator, simulated games, editor, achievements, 256 colours
 engine/build/officina-banco data tempi 8
 ~~~
 
@@ -296,6 +296,6 @@ If you own Wolfenstein 3D, `cast` and `pareti` do for the other enemies and for 
 
 **Commanders, effects, relics and the night view** are original too: `capi050.py`, `effetti050.py`, `reperti051.py` and `notte050.py` in `strumenti/` each rewrite their own pack in `data/serie/`.
 
-**Achievement icons.** Ninety-six emblems and a padlock, modelled in `strumenti/obiettivi052.hpp` and rendered twice: at 48 pixels for the notice and at 96 for the page. `python3 strumenti/obiettivi052.py` rewrites `data/serie/obiettivi.pak`; `python3 strumenti/obiettivi052.py foglio test.png 96 0 1 2` draws only the listed icons. `python3 strumenti/suoni042.py obiettivi` rebuilds the two notice sounds.
+**Achievement icons.** Ninety-six emblems and a padlock, modelled in `strumenti/obiettivi052.hpp` and rendered twice: at 48 pixels for the notice and at 96 for the page. `python3 strumenti/obiettivi052.py` rewrites `data/serie/obiettivi.pak`; `python3 strumenti/obiettivi052.py foglio test.png 96 0 1 2` draws only the listed icons. `python3 strumenti/suoni042.py obiettivi` rebuilds the two notice sounds; `riposo` rebuilds the one for resting on the night map.
 
 The first-person weapons, knife and grenade are original models rendered by `strumenti/arma043.cpp`; a full rebuild takes several minutes. If you own Wolfenstein 3D, `python3 strumenti/serie042.py classica` redraws the 1992 guard at four times the resolution from your own `VSWAP.WL6` (in `pre_assets/Wolf3D/WOLF3D/WOLF3D/`) and writes it to `data/locale/`, which is never committed. It needs Python with NumPy, SciPy and Pillow, plus the game palette in `.re/run/lab/gamepal.dac`.
