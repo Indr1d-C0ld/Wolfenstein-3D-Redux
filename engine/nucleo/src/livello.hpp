@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "nucleo/caso.hpp"
+#include "nucleo/conti.hpp"
 #include "nucleo/generatore.hpp"
 
 namespace officina {

@@ -1,5 +1,11 @@
 // Officina: finestra, comandi, menu, suoni, scelta e preparazione del livello.
 #include <SDL3/SDL.h>
+#include <SDL3/SDL_main.h>
+#ifdef _WIN32
+#define NOMINMAX
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#endif
 
 #include <algorithm>
 #include <array>
@@ -8,11 +14,13 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <ctime>
 #include <filesystem>
 #include <fstream>
 #include <memory>
 #include <optional>
 #include <sstream>
+#include <stdexcept>
 #include <string>
 #include <thread>
 
@@ -108,12 +116,21 @@ std::string scrivi_sicuro(const std::string& file, const std::string& testo) {
     return e ? e.message() : "";
 }
 
-// Dove stanno i dati: accanto all'eseguibile, sopra di lui, o nella cartella corrente
+// Le istantanee: in Immagini, cartella Officina; se il sistema non dice dov'è, nella cartella corrente
+std::string cartella_foto() {
+    const char* p = SDL_GetUserFolder(SDL_FOLDER_PICTURES);
+    if (!p) return "";
+    std::error_code e;
+    std::filesystem::create_directories(std::string(p) + "Officina", e);
+    return e ? "" : std::string(p) + "Officina/";
+}
+
+// Dove stanno i dati: accanto all'eseguibile, sopra di lui, dove li mette il pacchetto Debian, o nella cartella corrente
 std::string trova_dati(int n, char** a) {
     if (n > 1 && a[1][0] != '-') return a[1];
     const char* base = SDL_GetBasePath();
     const std::string b = base ? base : "";
-    for (const std::string& p : {b + "data", b + "../data", b + "../../data", std::string("data")})
+    for (const std::string& p : {b + "data", b + "../data", b + "../../data", b + "../share/officina/data", std::string("data")})
         if (std::filesystem::exists(p + "/mappe/fonderia.map")) return p;
     return "data";
 }
@@ -260,9 +277,16 @@ private:
 
 int main(int n, char** a) try {
     constexpr std::array NOTE{"--mappa", "--genera", "--grandezza", "--quartiere", "--incarico", "--notte", "--mostra", "--prova", "--prova-salva", "--avanti", "--pilota", "--istantanea", "--tasti"};
+#ifdef _WIN32                                                // senza console sua: se lo si chiama da un terminale, scrive lì
+    if (!GetStdHandle(STD_OUTPUT_HANDLE) && AttachConsole(ATTACH_PARENT_PROCESS)) {
+        SetConsoleOutputCP(CP_UTF8);
+        for (std::FILE* f : {stdout, stderr}) if (std::freopen("CONOUT$", "w", f)) std::setvbuf(f, nullptr, _IONBF, 0);
+    }
+#endif
     for (int i = 1; i < n; ++i) {                           // un'opzione sbagliata si dice, prima di aprire la finestra
         const std::string v = a[i];
         if (!v.starts_with("--") || std::find(NOTE.begin(), NOTE.end(), v) != NOTE.end()) continue;
+        if (v == "--versione" || v == "--version") return std::puts("Officina " VERSIONE), 0;
         const bool aiuto = v == "--aiuto" || v == "--help";
         if (!aiuto) std::printf("opzione sconosciuta: %s\n", v.c_str());
         std::puts("uso: officina [cartella dei dati] [opzioni]\n"
@@ -273,15 +297,18 @@ int main(int n, char** a) try {
                   "  --incarico nessuno|radio|carte|deposito|prigioniero|dispaccio|centrale|colture\n"
                   "  --mappa fonderia|quartieri|FILE.map   una mappa scritta a mano\n"
                   "  --mostra editor|fascicolo             apre subito quella pagina\n"
+                  "  --versione                            quale versione è questa\n"
                   "Per le prove: --prova IMMAGINI, --prova-salva, --avanti SECONDI, --pilota SEME, --istantanea FILE.bmp, --tasti LETTERE");
         return aiuto ? 0 : 2;
     }
+    SDL_SetAppMetadata("Officina", VERSIONE, "officina");   // con questo nome il desktop trova l'icona
     Finestra finestra("Officina");
     Opzioni opz;
     if (char* p = SDL_GetPrefPath("Officina", "stanza042")) opz.file = std::string(p) + "opzioni.txt", SDL_free(p);
     opz.leggi();
     const int fili = std::clamp(SDL_GetNumLogicalCPUCores() / 2, 2, 12);
     const std::string dati = trova_dati(n, a);
+    if (!std::filesystem::exists(dati + "/mappe/fonderia.map")) throw std::runtime_error("Non trovo la cartella «data», che deve stare accanto al programma. Se il gioco viene da uno zip, va estratto tutto.");
     for (int i = 1; i + 1 < n; ++i) {                       // --mappa quartieri, oppure --genera 1234 [--grandezza 1..3] [--quartiere castello|bunker|officine]
         const std::string v = a[i], q = a[i + 1];
         if (v == "--mappa") opz.scelta.mappa = q;
@@ -297,7 +324,7 @@ int main(int n, char** a) try {
     int seme_notte = 0;                                     // --notte N: la notte di quel seme al posto di quella salvata
     int da_solo = 0;                                        // --pilota N: con --prova, una notte intera giocata dal programma vero, menu compresi; N è la mano del pilota
     int avanti = 0;                                         // --avanti S: prima fa giocare il pilota per S secondi
-    std::string mostra, istantanea = "/tmp/officina-prova.bmp", premi;      // --mostra titolo|attesa|pianta|fine|lavoro|conto|compiuto, --istantanea file.bmp, --tasti (vedi sotto)
+    std::string mostra, istantanea = (std::filesystem::temp_directory_path() / "officina-prova.bmp").string(), premi;      // --mostra titolo|attesa|pianta|fine|lavoro|conto|compiuto, --istantanea file.bmp, --tasti (vedi sotto)
     for (int i = 1; i + 1 < n; ++i) {
         const std::string v = a[i];
         if (v == "--prova") prova = std::atoi(a[i + 1]);
@@ -352,6 +379,7 @@ int main(int n, char** a) try {
                 avviso = "Il fascicolo non si legge: ne comincio uno nuovo e tengo da parte il vecchio.";
             }
         }
+    if (seme_notte) ++carriera.conti[static_cast<std::size_t>(Conto::notti)];       // anche questa è una notte cominciata
     // Gli obiettivi: chi li controlla, e chi li annuncia uno alla volta
     Cronista cronista(carriera);
     Annunci annunci;
@@ -748,8 +776,10 @@ int main(int n, char** a) try {
             }
             if (t == SDL_SCANCODE_F3) statistiche = !statistiche;
             if (t == SDL_SCANCODE_F12) {
-                const std::string f = "officina-" + std::to_string(SDL_GetTicks()) + ".bmp";
-                tela.salva_bmp(f, quadro == Quadro::mappa || quadro == Quadro::finale || (quadro == Quadro::titolo && foglio == 0) ? cartina.palette() : partita->scena.palette()), partita->scena.messaggio("Salvata " + f);
+                const std::string f = "officina-" + std::to_string(std::time(nullptr)) + ".bmp";
+                const Palette& tinte = quadro == Quadro::mappa || quadro == Quadro::finale || (quadro == Quadro::titolo && foglio == 0) ? cartina.palette() : partita->scena.palette();
+                try { tela.salva_bmp(cartella_foto() + f, tinte), partita->scena.messaggio("Salvata fra le immagini: " + f); }
+                catch (const std::exception&) { partita->scena.messaggio("Non riesco a salvare l'istantanea"); }
             }
             if (quadro == Quadro::gioco) {
                 if (a_zonzo && (t == SDL_SCANCODE_ESCAPE || t == SDL_SCANCODE_F6)) { torna_all_editor(); continue; }

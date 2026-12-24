@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "nucleo/conti.hpp"
 #include "nucleo/mondo.hpp"
 
 namespace officina {
@@ -27,7 +28,7 @@ constexpr std::array<Mansione, static_cast<std::size_t>(Incarico::QUANTI)> TAVOL
     {"Distruggere le colture", "Svuota i cilindri, o rompili da lontano: ciò che c'è dentro non va respirato.", "Sonno senza sogni", "I mutanti dormono in piedi, e gli altri sentono la metà.",
      "coltura", "coltura_rotta", "Apri lo scarico", 3, 115},
 }};
-float lontano(const Punto& a, const Punto& b) { return std::hypot(a.x - b.x, a.y - b.y); }
+float lontano(const Punto& a, const Punto& b) { return conti::ipotenusa(a.x - b.x, a.y - b.y); }
 bool porta(const std::vector<std::string>& v, const char* che) { return std::find(v.begin(), v.end(), che) != v.end(); }
 }  // namespace
 

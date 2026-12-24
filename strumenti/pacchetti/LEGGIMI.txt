@@ -1,0 +1,57 @@
+OFFICINA @V@ - Windows a 64 bit
+
+Una notte, nove piani, 256 colori. Sparatutto in prima persona per un giocatore,
+omaggio a Wolfenstein 3D e ai giochi VGA per DOS. Non serve il gioco originale.
+
+COME SI AVVIA
+  1. Estrai tutto lo zip in una cartella: non si gioca da dentro lo zip.
+  2. Apri officina.exe.
+  Non si installa niente. Il programma non è firmato: se Windows avvisa che non lo
+  riconosce, scegli "Ulteriori informazioni" e poi "Esegui comunque".
+
+CHE COSA SERVE
+  Windows 10 (versione 1903 o successiva) o Windows 11 a 64 bit. Processore dal 2009
+  in poi, meglio con quattro nuclei. I testi del gioco sono in italiano.
+
+COMANDI
+  WASD e mouse     muovi e guarda          R        ricarica
+  clic             spara                   E        usa, prende
+  tasto destro, V  coltello                H        cura
+  tasto centr., G  granata                 I        inventario
+  1 2 3, rotella   cambia arma             X        trascina un corpo
+  Spazio, Ctrl     salta, abbassati        Maiusc   cammina
+  Tab              pianta del piano        Esc      pausa
+  F2 aspetto   F3 misure   F11 schermo intero   F12 istantanea (in Immagini\Officina)
+
+DOVE SALVA
+  Notte, carriera, mappe tue e opzioni: %APPDATA%\Officina\stanza042
+  Per togliere il gioco si cancella la sua cartella, e quella se non serve più.
+
+A CHE PUNTO È
+  Finora l'hanno giocata solo le prove automatiche e un giocatore simulato, e su Windows
+  solo sotto Wine. Se qualcosa non va, o se è troppo facile o difficile:
+  https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/issues
+
+LICENZA
+  GNU GPL versione 3 (LICENZE\Officina-GPL-3.0.txt). I sorgenti di questa versione:
+  https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/v@V@
+  SDL3.dll e il runtime del C++ hanno licenze proprie, nella stessa cartella.
+
+--------------------------------------------------------------------------------
+
+OFFICINA @V@ - 64-bit Windows
+
+One night, nine floors, 256 colours: a single-player first-person shooter, a tribute
+to Wolfenstein 3D and to VGA games for DOS. You do not need the original game.
+The in-game text is Italian.
+
+  1. Extract the whole zip into a folder: the game does not run from inside the zip.
+  2. Open officina.exe. Nothing gets installed. The program is not signed: if Windows
+     does not recognise it, choose "More info", then "Run anyway".
+
+Needs Windows 10 (version 1903 or later) or Windows 11, 64-bit. Saves are kept in
+%APPDATA%\Officina\stanza042, screenshots (F12) in Pictures\Officina. The controls
+are listed above and in the English guide:
+https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/blob/v@V@/docs/BUILD.md
+So far only automatic tests and a simulated player have played it, and on Windows
+only under Wine: reports are welcome. License: GNU GPL version 3.

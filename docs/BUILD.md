@@ -1,6 +1,6 @@
 # Wolfenstein 3D Redux: English guide
 
-[Italian project overview](../README.md) · [Quick start](#quick-start) · [The game](#the-game) · [Officina 041 for ECWolf](#officina-041-for-ecwolf) · [License](../LICENSE) · [ECWolf notices](ECWolf-NOTICES.txt)
+[Italian project overview](../README.md) · [Download](#download) · [Building](#building) · [The game](#the-game) · [Officina 041 for ECWolf](#officina-041-for-ecwolf) · [License](../LICENSE) · [ECWolf notices](ECWolf-NOTICES.txt)
 
 ![Colonel Varn, one of the three commanders](images/050-castellano.png)
 
@@ -10,7 +10,20 @@ It is an independent, unofficial tribute to VGA games for DOS, and to Wolfenstei
 
 > A night can be played from start to finish, but so far only automatic tests and a simulated player have gone through it. Pace and difficulty still need tuning with games played by hand, and reports are welcome.
 
-## Quick start
+## Download
+
+Ready-made packages are on the [releases page](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases). The latest is [Officina 0.54.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases/tag/v0.54.0).
+
+| System | File | How to start |
+|---|---|---|
+| 64-bit Debian 13 | `officina_0.54.0_amd64.deb` | `sudo apt install ./officina_0.54.0_amd64.deb`, then "Officina" in the games menu |
+| 64-bit Windows 10 (1903 or later) and 11 | `Officina-0.54.0-windows-x64.zip` | extract everything and open `officina.exe` |
+
+Each file comes with its SHA-256 checksum. You need a processor from 2009 or later. The Windows program is not signed: if SmartScreen warns you, choose "More info", then "Run anyway". So far it has only been tested under Wine.
+
+Night, career, maps and settings are kept in `~/.local/share/Officina/stanza042` on Linux and in `%APPDATA%\Officina\stanza042` on Windows. `F12` screenshots go to an Officina folder inside Pictures.
+
+## Building
 
 You need Git, CMake, Ninja, a C++20 compiler and SDL3 3.2 or later. The tested platform is x86-64 Linux. On Debian 13 the packages are `git cmake ninja-build g++ libsdl3-dev`. Without SDL3 only the tests and the benchmark are built.
 
@@ -24,8 +37,15 @@ engine/build/officina data
 Tests and timings run from the same folder.
 
 ~~~sh
-engine/build/prove                 # 119 tests: rules, weapons, generator, simulated games, tasks, editor, achievements, 256 colours
+engine/build/prove                 # 120 tests: rules, weapons, generator, simulated games, tasks, editor, achievements, 256 colours
 engine/build/officina-banco data tempi 8
+~~~
+
+The packages are rebuilt from a clean git export. For Windows you need [llvm-mingw](https://github.com/mstorsjo/llvm-mingw/releases) and the MinGW archive of [SDL3](https://github.com/libsdl-org/SDL/releases).
+
+~~~sh
+strumenti/pacchetti/prepara.sh deb v0.54.0
+LLVM_MINGW=… SDL3_MINGW=…/x86_64-w64-mingw32 strumenti/pacchetti/prepara.sh windows v0.54.0
 ~~~
 
 ## The game
@@ -115,7 +135,7 @@ Every enemy gets a **temperament** and seven traits from the seed: courage, fury
 
 ![Four rooms from generated levels, repository assets only](images/046-livelli.png)
 
-The same seed always gives the same level. Choose a size (small, medium, large) and a district: **Castello** (castle), **Bunker** or **Officine** (works), each with its own materials, typical rooms and palette.
+The same seed always gives the same level, on Linux and on Windows alike. Choose a size (small, medium, large) and a district: **Castello** (castle), **Bunker** or **Officine** (works), each with its own materials, typical rooms and palette.
 
 - **Mission.** Two to four locks per level: gold key, silver key, portcullis with a lever, magnetic door with an electrical panel. None can be bypassed. Loops, shortcuts and secret passages keep the route from being a single line.
 - **Rooms with a purpose.** Sixteen kinds, from refectory to crypt, with vaults, columns, pits, galleries and courtyards. Furniture comes in recognisable groups.

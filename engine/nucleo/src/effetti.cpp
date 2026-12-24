@@ -182,7 +182,10 @@ void Mondo::rompi(std::size_t i, const Punto& d) {
         for (Cosa& q : cose) if (q.presente && q.p.z > p.z + 0.3f && q.p.z < p.z + 0.62f && std::hypot(q.p.x - p.x, q.p.y - p.y) < 0.45f) q.p.z = p.z, q.trema = 12;
     suona(f.che == Materia::legno ? Suono::crollo : f.che == Materia::ferro ? Suono::colpo_metallo : resa(f.che).voce, p, f.che == Materia::foglia || f.che == Materia::stoffa ? 0.6f : 1.2f);
     rumore(p, 8.0f);
-    if (f.dentro && caso_.fino(100) < 18) lascia(crea(f.dentro, p, 0), p, caso_.fra(0, 2 * PI), 0.18f);
+    if (f.dentro && caso_.fino(100) < 18) {
+        const float verso = caso_.fra(0, 2 * PI);
+        lascia(crea(f.dentro, p, 0), p, verso, 0.18f);
+    }
 }
 
 float Mondo::attraversa(const Punto& o, const Punto& d, float fine, int danno) {

@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Officina
+GenericName=First-person shooter
+GenericName[it]=Sparatutto in prima persona
+Comment=One night, nine floors, 256 colours
+Comment[it]=Una notte, nove piani, 256 colori
+Exec=/usr/games/officina
+Icon=officina
+Terminal=false
+Categories=Game;ActionGame;
+Keywords=fps;retro;pixel;stealth;
+StartupWMClass=officina

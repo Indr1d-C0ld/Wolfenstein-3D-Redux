@@ -70,7 +70,7 @@ bool Livello::al_muro(const std::string& che, int i, Dado& d, float sporge, bool
         // lontano da un oggetto uguale, vicino a uno diverso: i gruppi si leggono meglio dei pezzi sparsi
         float q = d.fra(0, 2.0f) + (muri > 1 ? 0.8f : 0.0f), vicino = 4.0f;
         for (const Oggetto& o : mappa.oggetti)
-            if (const float l = std::hypot(o.p.x - static_cast<float>(c.x) - 0.5f, o.p.y - static_cast<float>(c.y) - 0.5f); l < 4.0f) q += o.tipo == che ? (l - 4.0f) * 0.7f : l < 1.6f ? 0.5f : 0.0f, vicino = std::min(vicino, l);
+            if (const float l = conti::ipotenusa(o.p.x - static_cast<float>(c.x) - 0.5f, o.p.y - static_cast<float>(c.y) - 0.5f); l < 4.0f) q += o.tipo == che ? (l - 4.0f) * 0.7f : l < 1.6f ? 0.5f : 0.0f, vicino = std::min(vicino, l);
         q += 0.7f * vicino;                                 // ma nessuna parete resta nuda
         if (q > voto) voto = q, scelta = c, muro = f;
     }
@@ -87,7 +87,7 @@ bool Livello::al_centro(const std::string& che, int i, Dado& d) {
     for (const Casella& c : celle(i)) {
         bool sola = true;
         for (int f = 0; f < 4; ++f) sola = sola && di(c.x + DX[f], c.y + DY[f]) == i && stato(c.x + DX[f], c.y + DY[f]) != piena;
-        const float q = std::hypot(static_cast<float>(c.x) + 0.5f - mx, static_cast<float>(c.y) + 0.5f - my) + (sola ? 0.0f : 4.0f) + d.fra(0, che == "pozzo" || che == "pozzo_secco" ? 0.8f : 2.8f);
+        const float q = conti::ipotenusa(static_cast<float>(c.x) + 0.5f - mx, static_cast<float>(c.y) + 0.5f - my) + (sola ? 0.0f : 4.0f) + d.fra(0, che == "pozzo" || che == "pozzo_secco" ? 0.8f : 2.8f);
         if (q < voto) voto = q, scelta = c;
     }
     return scelta.x >= 0 && voto < 8.0f && posa(che, scelta.x, scelta.y, static_cast<float>(d.fino(4) * 90));
@@ -97,7 +97,8 @@ bool Livello::a_terra(const std::string& che, int i, Dado& d) {
     const std::vector<Casella> v = celle(i);
     if (v.empty()) return false;
     const Casella c = d.uno_di(v);
-    return posa(che, c.x, c.y, static_cast<float>(d.fino(24) * 15), d.fra(-0.15f, 0.15f), d.fra(-0.15f, 0.15f));
+    const float giu = d.fra(-0.15f, 0.15f), lato = d.fra(-0.15f, 0.15f);
+    return posa(che, c.x, c.y, static_cast<float>(d.fino(24) * 15), lato, giu);
 }
 
 bool Livello::appendi(const std::string& che, int x, int y) {
@@ -143,7 +144,7 @@ void Livello::arreda_sala(int i, Dado& d) {
             float px = x, py = y, vicino = 3.5f;
             if (di(static_cast<int>(x), static_cast<int>(y)) != i) {                              // l'angolo tagliato di una sala a L, il muro di una cella: la luce si sposta
                 for (const Casella& c : celle(i, false))
-                    if (const float v = std::hypot(static_cast<float>(c.x) + 0.5f - x, static_cast<float>(c.y) + 0.5f - y); v < vicino) vicino = v, px = static_cast<float>(c.x) + 0.5f, py = static_cast<float>(c.y) + 0.5f;
+                    if (const float v = conti::ipotenusa(static_cast<float>(c.x) + 0.5f - x, static_cast<float>(c.y) + 0.5f - y); v < vicino) vicino = v, px = static_cast<float>(c.x) + 0.5f, py = static_cast<float>(c.y) + 0.5f;
                 if (vicino >= 3.5f) continue;
             }
             const float t = cima(px, py);
@@ -223,7 +224,7 @@ void Livello::arreda_sala(int i, Dado& d) {
             fila("lume", 7, CALDA, 6, Gruppo::elettrica);
             if (al_muro("stufa", i, d)) {
                 const Punto p = mappa.oggetti.back().p;
-                accendi(p.x + 0.3f * std::cos(mappa.oggetti.back().ang), p.y + 0.3f * std::sin(mappa.oggetti.back().ang), 0.45f, BRACE, 4.2f, Gruppo::tremula);
+                accendi(p.x + 0.3f * conti::coseno(mappa.oggetti.back().ang), p.y + 0.3f * conti::seno(mappa.oggetti.back().ang), 0.45f, BRACE, 4.2f, Gruppo::tremula);
             }
             tavolo({"pasto", "pasto"}, false);
             for (const Casella& c : celle(i)) if (verso_muro(c.x, c.y) >= 0 && d.si(0.2f) && appendi("pentole", c.x, c.y)) break;
@@ -452,7 +453,7 @@ void Livello::presidio() {
         float meglio = 1e9f, a = 0;
         for (int e : n.passaggi)
             for (const Casella& p : lati_[static_cast<std::size_t>(e)].varco)
-                if (const float q = std::hypot(static_cast<float>(p.x - c.x), static_cast<float>(p.y - c.y)); q < meglio) meglio = q, a = std::atan2(static_cast<float>(p.y - c.y), static_cast<float>(p.x - c.x)) / GRADI;
+                if (const float q = conti::ipotenusa(static_cast<float>(p.x - c.x), static_cast<float>(p.y - c.y)); q < meglio) meglio = q, a = conti::angolo(static_cast<float>(p.y - c.y), static_cast<float>(p.x - c.x)) / GRADI;
         return std::round(a / 15.0f) * 15.0f * GRADI;
     };
     auto metti = [&](int i, Tipo t, bool rinforzo) {
@@ -462,8 +463,8 @@ void Livello::presidio() {
         Casella scelta;
         for (const Casella& c : v) {
             float q = d.fra(0, 2.5f) + (mappa.at(c.x, c.y).soletta() ? 1.8f : 0.0f);
-            for (const Posto& p : mappa.posti) if (const float l = std::hypot(p.p.x - static_cast<float>(c.x) - 0.5f, p.p.y - static_cast<float>(c.y) - 0.5f); l < 5.0f) q -= (5.0f - l) * 0.8f + (l < 1.2f ? 50.0f : 0.0f);
-            for (const Oggetto& o : mappa.oggetti) if (ferma(o.tipo) && std::hypot(o.p.x - static_cast<float>(c.x) - 0.5f, o.p.y - static_cast<float>(c.y) - 0.5f) < 1.5f) q += 0.25f;       // vicino a un riparo
+            for (const Posto& p : mappa.posti) if (const float l = conti::ipotenusa(p.p.x - static_cast<float>(c.x) - 0.5f, p.p.y - static_cast<float>(c.y) - 0.5f); l < 5.0f) q -= (5.0f - l) * 0.8f + (l < 1.2f ? 50.0f : 0.0f);
+            for (const Oggetto& o : mappa.oggetti) if (ferma(o.tipo) && conti::ipotenusa(o.p.x - static_cast<float>(c.x) - 0.5f, o.p.y - static_cast<float>(c.y) - 0.5f) < 1.5f) q += 0.25f;       // vicino a un riparo
             if (q > voto) voto = q, scelta = c;
         }
         if (voto < -20.0f) return false;
@@ -512,7 +513,7 @@ void Livello::presidio() {
         if (giro.size() < 3) continue;
         Posto p;
         p.tipo = d.si(0.18f + 0.1f * static_cast<float>(nodi_[static_cast<std::size_t>(a)].zona)) ? Tipo::ss : Tipo::guardia, p.p = giro[0], p.ronda = giro;
-        if (std::any_of(mappa.posti.begin(), mappa.posti.end(), [&](const Posto& q) { return std::hypot(q.p.x - p.p.x, q.p.y - p.p.y) < 1.0f; })) continue;
+        if (std::any_of(mappa.posti.begin(), mappa.posti.end(), [&](const Posto& q) { return conti::ipotenusa(q.p.x - p.p.x, q.p.y - p.p.y) < 1.0f; })) continue;
         mappa.posti.push_back(p), ++ronde;
     }
     if (capo()) comandante();
@@ -535,14 +536,14 @@ void Livello::comandante() {
     const Nodo& n = nodi_[static_cast<std::size_t>(fine_)];
     std::vector<Casella> porte;
     for (int e : n.passaggi) for (const Casella& p : lati_[static_cast<std::size_t>(e)].varco) porte.push_back(p);
-    auto dalle_porte = [&](const Casella& c) { float v = 1e9f; for (const Casella& p : porte) v = std::min(v, std::hypot(static_cast<float>(p.x - c.x), static_cast<float>(p.y - c.y))); return v; };
+    auto dalle_porte = [&](const Casella& c) { float v = 1e9f; for (const Casella& p : porte) v = std::min(v, conti::ipotenusa(static_cast<float>(p.x - c.x), static_cast<float>(p.y - c.y))); return v; };
     auto larga = [&](const Casella& c, int quanto) {
         for (int y = -quanto; y <= quanto; ++y) for (int x = -quanto; x <= quanto; ++x) if (!dentro(c.x + x, c.y + y) || di(c.x + x, c.y + y) != fine_ || stato(c.x + x, c.y + y) == piena) return false;
         return true;
     };
     auto guarda = [&](const Casella& c) {
-        const auto q = std::min_element(porte.begin(), porte.end(), [&](const Casella& a, const Casella& b) { return std::hypot(static_cast<float>(a.x - c.x), static_cast<float>(a.y - c.y)) < std::hypot(static_cast<float>(b.x - c.x), static_cast<float>(b.y - c.y)); });
-        return q == porte.end() ? 0.0f : std::round(std::atan2(static_cast<float>(q->y - c.y), static_cast<float>(q->x - c.x)) / GRADI / 15.0f) * 15.0f * GRADI;
+        const auto q = std::min_element(porte.begin(), porte.end(), [&](const Casella& a, const Casella& b) { return conti::ipotenusa(static_cast<float>(a.x - c.x), static_cast<float>(a.y - c.y)) < conti::ipotenusa(static_cast<float>(b.x - c.x), static_cast<float>(b.y - c.y)); });
+        return q == porte.end() ? 0.0f : std::round(conti::angolo(static_cast<float>(q->y - c.y), static_cast<float>(q->x - c.x)) / GRADI / 15.0f) * 15.0f * GRADI;
     };
     float voto = -1;
     Casella scelta;
@@ -555,13 +556,13 @@ void Livello::comandante() {
     stato(scelta.x, scelta.y) = usata;
     if (q_ != Quartiere::bunker) return;
     std::vector<Casella> v = celle(fine_, false);
-    std::erase_if(v, [&](const Casella& c) { return stato(c.x, c.y) == piena || stato(c.x, c.y) == riservata || mappa.at(c.x, c.y).f > 0.1f || dalle_porte(c) < 3.5f || std::hypot(static_cast<float>(c.x - scelta.x), static_cast<float>(c.y - scelta.y)) < 2.0f; });
+    std::erase_if(v, [&](const Casella& c) { return stato(c.x, c.y) == piena || stato(c.x, c.y) == riservata || mappa.at(c.x, c.y).f > 0.1f || dalle_porte(c) < 3.5f || conti::ipotenusa(static_cast<float>(c.x - scelta.x), static_cast<float>(c.y - scelta.y)) < 2.0f; });
     for (int k = 0; k < 4 + rich_.grado / 3 && !v.empty(); ++k) {
         float meglio = -1e9f;
         std::size_t quale = 0;
         for (std::size_t j = 0; j < v.size(); ++j) {        // lontani fra loro, vicino ai muri
             float q = d.fra(0, 1.0f) + (verso_muro(v[j].x, v[j].y) >= 0 ? 2.5f : 0.0f), vicino = 6.0f;
-            for (const Posto& o : mappa.posti) vicino = std::min(vicino, std::hypot(o.p.x - static_cast<float>(v[j].x) - 0.5f, o.p.y - static_cast<float>(v[j].y) - 0.5f));
+            for (const Posto& o : mappa.posti) vicino = std::min(vicino, conti::ipotenusa(o.p.x - static_cast<float>(v[j].x) - 0.5f, o.p.y - static_cast<float>(v[j].y) - 0.5f));
             if (q += vicino; q > meglio) meglio = q, quale = j;
         }
         Posto m;
@@ -659,7 +660,8 @@ void Livello::bottino() {
             if (v.empty()) return false;
             Casella c = d.uno_di(v);
             for (int k = 0; k < 4 && verso_muro(c.x, c.y) < 0; ++k) c = d.uno_di(v);
-            return posa(che, c.x, c.y, static_cast<float>(d.fino(24) * 15), d.fra(-0.15f, 0.15f), d.fra(-0.15f, 0.15f));
+            const float giu = d.fra(-0.15f, 0.15f), lato = d.fra(-0.15f, 0.15f);
+            return posa(che, c.x, c.y, static_cast<float>(d.fino(24) * 15), lato, giu);
         };
         // metà della scorta sta a terra, l'altra metà addosso a chi la difende
         for (int k = colpi, prove = 0; k < 1 + (nemici * 5 + 8) / SERBATOIO && prove < 60; ++prove) k += deponi("caricatore");
@@ -732,7 +734,8 @@ void Livello::colma() {
             const Nodo& n = nodi_[static_cast<std::size_t>(i)];
             static const std::vector<std::string> PULITI{"ciotola", "tavolo", "giara", "vaso"}, SPORCHI{"ossa", "resti", "macerie", "ciotola"}, FUORI{"macerie", "alberello", "spighe", "resti"};
             const bool pulita = n.ruolo == Ruolo::studio || n.ruolo == Ruolo::infermeria || n.ruolo == Ruolo::refettorio || n.ruolo == Ruolo::laboratorio || n.ruolo == Ruolo::cucina;
-            messo = posa(d.uno_di(n.ruolo == Ruolo::cortile ? FUORI : pulita ? PULITI : SPORCHI), x, y, static_cast<float>(d.fino(24) * 15));
+            const float verso = static_cast<float>(d.fino(24) * 15);
+            messo = posa(d.uno_di(n.ruolo == Ruolo::cortile ? FUORI : pulita ? PULITI : SPORCHI), x, y, verso);
         }
         if (!messo) return;                                 // lo dirà il controllo
     }
@@ -754,10 +757,10 @@ Mappa::Vista Livello::inquadra(int i, float porta) {
         for (int a = 0; a < 24; ++a) {
             const float ang = static_cast<float>(a) * 15.0f * GRADI;
             float q = 0;
-            for (float s : {-0.5f, -0.25f, 0.0f, 0.25f, 0.5f}) if (const Colpito h = mappa.raggio(o, {std::cos(ang + s), std::sin(ang + s), 0}, 9.0f); true) q += (h.preso ? h.t : 9.0f) * 0.2f;
+            for (float s : {-0.5f, -0.25f, 0.0f, 0.25f, 0.5f}) if (const Colpito h = mappa.raggio(o, {conti::coseno(ang + s), conti::seno(ang + s), 0}, 9.0f); true) q += (h.preso ? h.t : 9.0f) * 0.2f;
             auto in_vista = [&](const Punto& p, float da) {
-                const float dx = p.x - o.x, dy = p.y - o.y, l = std::hypot(dx, dy);
-                return l > da && l < 10.0f && dx * std::cos(ang) + dy * std::sin(ang) > l * 0.8f;
+                const float dx = p.x - o.x, dy = p.y - o.y, l = conti::ipotenusa(dx, dy);
+                return l > da && l < 10.0f && dx * conti::coseno(ang) + dy * conti::seno(ang) > l * 0.8f;
             };
             for (const Punto& p : dentro_s) q += in_vista(p, 1.6f) ? 0.45f : in_vista(p, 0.2f) ? -1.5f : 0.0f;        // niente contro il naso
             if (porta > 0 && std::any_of(soglie.begin(), soglie.end(), [&](const Punto& p) { return in_vista(p, 1.0f); })) q += porta;

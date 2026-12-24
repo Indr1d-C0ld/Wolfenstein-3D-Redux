@@ -214,7 +214,8 @@ std::vector<Offerta> bottega(const Corredo& c, std::uint32_t seme) {
     std::vector<Offerta> v;
     // un'arma che non sia peggiore di quella che si ha già, due moduli adatti a ciò che si porta, scorte e cure
     for (int prove = 0; prove < 12 && v.empty(); ++prove) {
-        const Arma a = forgia(static_cast<Modello>(1 + d.fino(MODELLI)), sorteggia(Rarita::campo, c.sfortuna, false, d, c.doti[Vantaggio::fortuna]), d);
+        const Rarita quanto = sorteggia(Rarita::campo, c.sfortuna, false, d, c.doti[Vantaggio::fortuna]);
+        const Arma a = forgia(static_cast<Modello>(1 + d.fino(MODELLI)), quanto, d);
         if (const Arma* g = c.gemella(a.modello); !g || pregio(a) > pregio(*g)) v.push_back({Offerta::arma, a, Modulo::niente, prezzo(a), false, {}});
     }
     std::array<bool, static_cast<std::size_t>(Modulo::QUANTI)> visto{};

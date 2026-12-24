@@ -1,0 +1,28 @@
+// Ciò che Windows legge nell'eseguibile: icona, manifesto (nomi di file in UTF-8, schermi ad alta densità) e versione.
+#include <winver.h>
+#include <winuser.h>
+1 ICON "officina.ico"
+CREATEPROCESS_MANIFEST_RESOURCE_ID RT_MANIFEST "officina.manifest"
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION V_NUMERI,0
+PRODUCTVERSION V_NUMERI,0
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040004B0"
+    BEGIN
+      VALUE "FileDescription", "Officina"
+      VALUE "ProductName", "Officina"
+      VALUE "ProductVersion", V_TESTO
+      VALUE "FileVersion", V_TESTO
+      VALUE "OriginalFilename", "officina.exe"
+      VALUE "LegalCopyright", "GPL-3.0-only"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x0400, 1200
+  END
+END

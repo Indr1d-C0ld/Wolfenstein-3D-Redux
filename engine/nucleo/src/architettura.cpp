@@ -292,7 +292,10 @@ void Livello::struttura() {
             };
             if (t < 0.28f) for (int q = 0; q < 4; ++q) angolo(q, 1, 1);
             else if (t < 0.50f && r.w >= 8 && r.h >= 8) for (int q = 0; q < 4; ++q) angolo(q, 2, 2);
-            else if (t < 0.72f && r.area() >= 56) angolo(d.fino(4), std::max(2, r.w * d.tra(30, 44) / 100), std::max(2, r.h * d.tra(30, 44) / 100));
+            else if (t < 0.72f && r.area() >= 56) {
+                const int alto = std::max(2, r.h * d.tra(30, 44) / 100), largo = std::max(2, r.w * d.tra(30, 44) / 100);
+                angolo(d.fino(4), largo, alto);
+            }
         };
         switch (n.ruolo) {
             case Ruolo::refettorio: {
@@ -429,7 +432,7 @@ void Livello::pelli() {
                 const int x = c.x + DX[f], y = c.y + DY[f];
                 if (di(x, y) != -1 || mappa.at(x, y).uso != Uso::niente || x < 0 || y < 0) continue;
                 float q = d.fra(0, 1.5f);
-                for (int e : n.passaggi) for (const Casella& p : lati_[static_cast<std::size_t>(e)].varco) q += 0.25f * std::min(8.0f, std::hypot(static_cast<float>(p.x - c.x), static_cast<float>(p.y - c.y)));
+                for (int e : n.passaggi) for (const Casella& p : lati_[static_cast<std::size_t>(e)].varco) q += 0.25f * std::min(8.0f, conti::ipotenusa(static_cast<float>(p.x - c.x), static_cast<float>(p.y - c.y)));
                 for (int s : {-1, 1}) if (di(x + (f > 1 ? s : 0), y + (f < 2 ? s : 0)) == -1 && di(c.x + (f > 1 ? s : 0), c.y + (f < 2 ? s : 0)) >= 0) q += 1.2f;      // non in un angolo
                 if (q > voto) voto = q, muro = {x, y}, davanti = c, faccia = f ^ 1;
             }

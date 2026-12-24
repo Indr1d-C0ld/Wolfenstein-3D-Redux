@@ -392,6 +392,17 @@ TEST_SUITE("generatore") {
         CHECK(a != genera({42, 1}).scrivi());
         CHECK(Mappa::leggi(a).scrivi() == a);               // e sopravvive alla scrittura su file
     }
+    // Le impronte valgono per ogni sistema e ogni compilatore: se cambiano, i semi di chi gioca danno livelli diversi.
+    // Se il generatore è cambiato apposta, si riscrivono; altrimenti c'è un ordine o un arrotondamento lasciato al caso
+    TEST_CASE("un seme dà lo stesso livello su ogni sistema") {
+        struct Impronta { std::uint32_t seme; int grandezza, quartiere; std::uint64_t valore; };
+        for (const Impronta& i : {Impronta{314851843, 2, 2, 8854034825939215678ull}, Impronta{7, 1, 0, 6289495223996167382ull}, Impronta{54, 2, 1, 10141102255906983349ull}, Impronta{1992, 3, 2, 7178221156430542478ull}, Impronta{271828, 1, 1, 5518021560588521487ull}, Impronta{8675309, 3, 0, 16894603707338239363ull}}) {
+            std::uint64_t h = 1469598103934665603ull;
+            for (const char c : genera({i.seme, i.grandezza, i.quartiere}).scrivi()) h = (h ^ static_cast<unsigned char>(c)) * 1099511628211ull;
+            CAPTURE(i.seme);
+            CHECK(h == i.valore);
+        }
+    }
     TEST_CASE("ogni quartiere e ogni grandezza superano il collaudo") {
         for (int g = 1; g <= 3; ++g)
             for (int q = 0; q < 3; ++q)

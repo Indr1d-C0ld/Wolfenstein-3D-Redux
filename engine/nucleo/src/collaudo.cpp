@@ -4,6 +4,7 @@
 #include <map>
 #include <set>
 
+#include "nucleo/conti.hpp"
 #include "nucleo/generatore.hpp"
 #include "nucleo/mondo.hpp"
 
@@ -273,7 +274,7 @@ private:
             for (std::size_t j = 0; j < i; ++j) {
                 const Oggetto& v = m_.oggetti[j];
                 const float s = v.tipo == "barile" ? 0.24f : ingombro(v.tipo);
-                if (s > 0 && std::abs(v.p.z - o.p.z) < 0.4f && std::hypot(v.p.x - o.p.x, v.p.y - o.p.y) < (q + s) * 0.8f) difetto("oggetti sovrapposti: ", o.tipo, " e ", v.tipo, qui(o.p.x, o.p.y));
+                if (s > 0 && std::abs(v.p.z - o.p.z) < 0.4f && conti::ipotenusa(v.p.x - o.p.x, v.p.y - o.p.y) < (q + s) * 0.8f) difetto("oggetti sovrapposti: ", o.tipo, " e ", v.tipo, qui(o.p.x, o.p.y));
             }
         }
     }

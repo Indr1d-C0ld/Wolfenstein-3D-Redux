@@ -2,7 +2,7 @@
 
 **Officina** · FPS procedurale per un giocatore · Motore proprio in C++20 e SDL3 · 960 × 540 · Pixel art a 256 colori
 
-[Avvio rapido](#avvio-rapido) · [Il gioco](#il-gioco) · [Officina 041 per ECWolf](#officina-041-la-versione-per-ecwolf) · [English guide](docs/BUILD.md) · [GPLv3](LICENSE)
+[Scaricare](#scaricare) · [Compilare](#compilare) · [Il gioco](#il-gioco) · [Officina 041 per ECWolf](#officina-041-la-versione-per-ecwolf) · [English guide](docs/BUILD.md) · [GPLv3](LICENSE)
 
 ![Il colonnello Varn, uno dei tre comandanti](docs/images/050-castellano.png)
 
@@ -12,7 +12,20 @@ Una notte, nove piani, tre comandanti. Si entra alle 22 in un complesso che camb
 
 > Una notte si gioca dall’inizio alla fine, ma finora l’hanno percorsa le prove automatiche e un giocatore simulato. Ritmo e difficoltà vanno ancora tarati con partite a mano: le segnalazioni sono benvenute.
 
-## Avvio rapido
+## Scaricare
+
+I pacchetti pronti stanno fra le [release](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases). Il più recente è [Officina 0.54.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases/tag/v0.54.0).
+
+| Sistema | File | Come si avvia |
+|---|---|---|
+| Debian 13 a 64 bit | `officina_0.54.0_amd64.deb` | `sudo apt install ./officina_0.54.0_amd64.deb`, poi «Officina» nel menu dei giochi |
+| Windows 10 (1903 o successiva) e 11 a 64 bit | `Officina-0.54.0-windows-x64.zip` | si estrae tutto e si apre `officina.exe` |
+
+Accanto a ogni file c’è la sua impronta SHA-256. Serve un processore dal 2009 in poi. Il programma per Windows non è firmato: se SmartScreen avvisa, «Ulteriori informazioni» e poi «Esegui comunque». Finora è stato provato solo sotto Wine.
+
+Notte, carriera, mappe e opzioni restano in `~/.local/share/Officina/stanza042` su Linux e in `%APPDATA%\Officina\stanza042` su Windows. Le istantanee di `F12` vanno nella cartella Officina dentro Immagini.
+
+## Compilare
 
 Servono Git, CMake, Ninja, un compilatore C++20 e SDL3 3.2 o successiva. Il percorso provato è Linux x86-64. Su Debian 13 i pacchetti sono `git cmake ninja-build g++ libsdl3-dev`. Senza SDL3 si costruiscono solo le prove e il banco di misura.
 
@@ -26,8 +39,15 @@ engine/build/officina data
 Le prove e le misure si lanciano dalla stessa cartella.
 
 ~~~sh
-engine/build/prove                 # 119 prove: regole, armi, generatore, partite simulate, incarichi, editor, obiettivi, 256 colori
+engine/build/prove                 # 120 prove: regole, armi, generatore, partite simulate, incarichi, editor, obiettivi, 256 colori
 engine/build/officina-banco data tempi 8
+~~~
+
+I pacchetti si rifanno da un’esportazione pulita di git. Per Windows servono [llvm-mingw](https://github.com/mstorsjo/llvm-mingw/releases) e l’archivio MinGW di [SDL3](https://github.com/libsdl-org/SDL/releases).
+
+~~~sh
+strumenti/pacchetti/prepara.sh deb v0.54.0
+LLVM_MINGW=… SDL3_MINGW=…/x86_64-w64-mingw32 strumenti/pacchetti/prepara.sh windows v0.54.0
 ~~~
 
 ## Il gioco
@@ -128,7 +148,7 @@ Ogni nemico nasce dal seme con una **tempra** e sette doti: coraggio, furia, pru
 
 ![Quattro sale di livelli generati con le sole risorse del repository](docs/images/046-livelli.png)
 
-Lo stesso seme dà sempre lo stesso livello. Si sceglie la grandezza (piccolo, medio, grande) e il quartiere: **Castello**, **Bunker** o **Officine**, ciascuno con materiali, sale frequenti e palette propri.
+Lo stesso seme dà sempre lo stesso livello, su Linux come su Windows. Si sceglie la grandezza (piccolo, medio, grande) e il quartiere: **Castello**, **Bunker** o **Officine**, ciascuno con materiali, sale frequenti e palette propri.
 
 - **Missione.** Da due a quattro serrature per livello: chiave d’oro, chiave d’argento, saracinesca con leva, magnete con quadro elettrico. Nessuna si può aggirare. Anelli, scorciatoie e passaggi segreti evitano il percorso obbligato.
 - **Sale con un mestiere.** Sedici tipi, dal refettorio alla cripta, con volte, colonne, fosse, ballatoi e cortili. Gli arredi formano gruppi: la tavola sotto il lampadario, la branda nella cella.
@@ -504,6 +524,7 @@ Le prove usano percorsi prestabiliti e posizioni di controllo. La sensazione del
 | [engine](engine/) | Il motore: regole, generatore, grafica, finestra e audio, gioco ed editor, prove |
 | [data](data/) | Immagini, suoni, palette e mappe del gioco |
 | [strumenti](strumenti/) | Modelli e script che rigenerano figure, armi, icone e suoni; compilazione e collaudi della 041 |
+| [strumenti/pacchetti](strumenti/pacchetti/) | Icona, file di sistema e script che prepara i pacchetti per Debian e Windows |
 | [docs](docs/) | Guida in inglese, note su ECWolf, immagini |
 | [004-vga](004-vga/) | Laboratorio browser e test del renderer sintetico |
 | [005-generatore](005-generatore/) | Generazione, validazione, SVG ed esempi |
@@ -512,7 +533,7 @@ Le prove usano percorsi prestabiliti e posizioni di controllo. La sensazione del
 
 Per segnalare un problema indica la versione, il seme, il piano e i passi per riprodurlo; per la 041 anche la lingua e le modalità grafiche e di combattimento. Per le modifiche artistiche mantieni i bordi netti, la leggibilità delle sagome e i gruppi di pixel coerenti con il materiale. Evita segni decorativi simili a caratteri. Non allegare file WL6, pacchetti contenenti risorse estratte o salvataggi personali.
 
-I tag [generator-005](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/generator-005) e [v0.41.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/v0.41.0) identificano rispettivamente il generatore autonomo e la prima pubblicazione di Officina 041.
+Il tag [v0.54.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/v0.54.0) è la prima release del nuovo motore. I tag [generator-005](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/generator-005) e [v0.41.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/v0.41.0) identificano rispettivamente il generatore autonomo e la prima pubblicazione di Officina 041.
 
 ## Licenza e riconoscimenti
 

@@ -59,7 +59,7 @@ bool Livello::incarico() {
             const int da = passi[static_cast<std::size_t>(static_cast<int>(my) * w_ + static_cast<int>(mx))];
             const auto q = std::find(r.begin(), r.end(), n.ruolo) - r.begin();
             float voto = d.fra(0, 1.6f) + (q < static_cast<std::ptrdiff_t>(r.size()) ? 4.0f - 0.7f * static_cast<float>(q) : 0.0f) + (n.zona > 0 ? 0.8f : 0.0f) + 0.01f * static_cast<float>(std::clamp(da, 0, 80));
-            for (const Punto& p : fatti) if (const float l = std::hypot(p.x - mx, p.y - my); l < 14.0f) voto -= sparsi * (14.0f - l) / 14.0f;
+            for (const Punto& p : fatti) if (const float l = conti::ipotenusa(p.x - mx, p.y - my); l < 14.0f) voto -= sparsi * (14.0f - l) / 14.0f;
             v.emplace_back(voto, static_cast<int>(i));
         }
         std::stable_sort(v.begin(), v.end(), [](const auto& a, const auto& b) { return a.first > b.first; });

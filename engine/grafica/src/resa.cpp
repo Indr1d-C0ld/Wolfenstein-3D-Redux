@@ -223,7 +223,7 @@ void Resa::segna(const Segno& s) {
                     break;
                 }
                 case Materia::vetro: {                      // un foro e la ragnatela di crepe
-                    for (int q = 0; q < 9; ++q) f.crepa(c, 0, 0, static_cast<float>(q) * 0.698f + c.fra(-0.2f, 0.2f), c.fra(7, 17), q % 3 ? in[2] : in[1], false);
+                    for (int q = 0; q < 9; ++q) { const float lunga = c.fra(7, 17); f.crepa(c, 0, 0, static_cast<float>(q) * 0.698f + c.fra(-0.2f, 0.2f), lunga, q % 3 ? in[2] : in[1], false); }
                     for (int giro = 1; giro < 3; ++giro) for (float a = 0; a < 6.28f; a += 0.12f) if (c.fino(4)) f.punto(std::cos(a) * r * 0.95f * static_cast<float>(giro), std::sin(a) * r * 0.95f * static_cast<float>(giro), in[1]);
                     f.cratere(c, 0, 0, r * 0.62f, 1, 0, 7, [&](float d, float) { return d < 0.7f ? buco : in[2]; });
                     break;
@@ -237,15 +237,17 @@ void Resa::segna(const Segno& s) {
                     break;
                 case Materia::intonaco: {                   // si stacca una scaglia larga e piatta, dallo spessore in ombra
                     const float g = r * (1.15f + 0.35f * k);
-                    f.cratere(c, c.fra(-1, 1), c.fra(-1, 1), g, c.fra(1.0f, 1.3f), c.fra(0, 3.1f), 8, [&](float d, float l) { return d > 0.80f ? (l < 0 ? in[0] : in[2]) : in[1]; });
+                    const float giro = c.fra(0, 3.1f), allunga = c.fra(1.0f, 1.3f), cy = c.fra(-1, 1), cx = c.fra(-1, 1);
+                    f.cratere(c, cx, cy, g, allunga, giro, 8, [&](float d, float l) { return d > 0.80f ? (l < 0 ? in[0] : in[2]) : in[1]; });
                     f.cratere(c, 0, 0, r * 0.62f, 1, 0, 8, [&](float d, float l) { return d < 0.55f ? buco : l < 0 ? in[0] : in[2]; });
                     for (int q = 0; q < 3; ++q) { const float a = c.fra(0, 6.28f); f.crepa(c, std::cos(a) * g * 0.8f, std::sin(a) * g * 0.8f, a, c.fra(5, 10), SCURO, true); }
                     break;
                 }
                 default: {                                  // pietra, mattone, osso: cratere a spigoli e crepe corte
-                    f.cratere(c, 0, 0, r * 1.25f, c.fra(1.0f, 1.25f), c.fra(0, 3.1f), 9, [&](float d, float l) { return d < 0.34f ? buco : d < 0.66f ? (l < -0.1f ? in[0] : in[1]) : l < 0 ? in[1] : in[2]; });
+                    const float giro = c.fra(0, 3.1f), allunga = c.fra(1.0f, 1.25f);
+                    f.cratere(c, 0, 0, r * 1.25f, allunga, giro, 9, [&](float d, float l) { return d < 0.34f ? buco : d < 0.66f ? (l < -0.1f ? in[0] : in[1]) : l < 0 ? in[1] : in[2]; });
                     for (int q = 0; q < 3; ++q) { const float a = c.fra(0, 6.28f); f.crepa(c, std::cos(a) * r, std::sin(a) * r, a, c.fra(3, 7) * k, SCURO, true); }
-                    for (int q = 0; q < 6; ++q) f.punto(c.fra(-r * 2, r * 2), c.fra(-r * 2, r * 2), q % 2 ? in[1] : OMBRA, false);
+                    for (int q = 0; q < 6; ++q) { const float y = c.fra(-r * 2, r * 2); f.punto(c.fra(-r * 2, r * 2), y, q % 2 ? in[1] : OMBRA, false); }
                 }
             }
             break;
@@ -311,7 +313,10 @@ void Resa::segna(const Segno& s) {
                 const float a = std::atan2(gy, gx) + c.fra(-1, 1) * c.fra(0.1f, 0.95f), d = r * 0.6f + (static_cast<float>(largo) * 0.92f - r) * c.uno() * c.uno(), g = std::max(0.7f, r * 0.40f * (1.0f - d / static_cast<float>(largo)) * c.fra(0.25f, 1.15f));
                 goccia(std::cos(a) * d, std::sin(a) * d, g, c.fra(1.3f, 2.8f), a);
             }
-            for (int q = 0; q < 4; ++q) goccia(c.fra(-r, r) * 0.7f, c.fra(-r, r) * 0.7f, r * c.fra(0.45f, 0.85f), c.fra(1.1f, 1.8f), std::atan2(gy, gx) + c.fra(-0.5f, 0.5f));      // un corpo frastagliato, non un disco
+            for (int q = 0; q < 4; ++q) {                   // un corpo frastagliato, non un disco
+                const float giro = std::atan2(gy, gx) + c.fra(-0.5f, 0.5f), allunga = c.fra(1.1f, 1.8f), g = r * c.fra(0.45f, 0.85f), y = c.fra(-r, r) * 0.7f;
+                goccia(c.fra(-r, r) * 0.7f, y, g, allunga, giro);
+            }
             if (!piana && k > 0.5f)
                 for (int q = 0; q < 2 + static_cast<int>(3.0f * k); ++q) {
                     const float x = c.fra(-r, r) * 0.8f, l = c.fra(5, 30) * std::min(1.2f, k);

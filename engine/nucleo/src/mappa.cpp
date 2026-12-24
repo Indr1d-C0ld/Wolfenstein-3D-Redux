@@ -9,6 +9,8 @@
 #include <sstream>
 #include <stdexcept>
 
+#include "nucleo/conti.hpp"
+
 namespace officina {
 
 namespace {
@@ -313,7 +315,7 @@ float Mappa::arco(const Cella& c, float ox, float oy, float oz, float dx, float 
 
 int Mappa::lato_colonna(float nx, float ny, float& u) {
     const int f = std::abs(nx) > std::abs(ny) ? (nx < 0 ? 0 : 1) : (ny < 0 ? 2 : 3);
-    const float a = f < 2 ? std::atan2(ny, std::abs(nx)) : std::atan2(nx, std::abs(ny));
+    const float a = f < 2 ? conti::angolo(ny, std::abs(nx)) : conti::angolo(nx, std::abs(ny));
     u = std::clamp(0.5f + a * (2.0f / 3.14159265f), 0.0f, 0.99999f);
     return f;
 }
