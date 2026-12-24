@@ -274,7 +274,7 @@ void Notte::mappa(Tela& t, const Spedizione& s, int colonna, double ora, const s
         if (std::string_view(q.capo) == "INCARICO") segno(t, p.incarico, x + 58, y, 1, ambra_), piccolo_.disegna(t, x + 70, y, q.testo, q.c);
         else piccolo_.disegna(t, x + dx, y, q.testo, q.c);
     }
-    piccolo_.disegna(t, x, FONDO + 106, "FRECCE  scegli   INVIO  entra   E  bottega   F  fascicolo   R  riposa   ESC  titolo", grigio_);
+    piccolo_.disegna(t, x, FONDO + 106, "FRECCE scegli   INVIO entra   E bottega   F fascicolo   R riposa   C riepilogo   ESC titolo", grigio_);
     // --- chi sei adesso
     const Corredo& c = s.corredo;
     const int q = 700;
@@ -338,10 +338,10 @@ void Notte::finale(Tela& t, const Spedizione& s, double ora, int voce, const std
     orologio(t, s, "LA NOTTE È FINITA");
     t.rettangolo_pieno(0, FONDO, W, H - FONDO, inchiostro_), t.linea_orizzontale(0, W - 1, FONDO, ambra_), t.linea_orizzontale(0, W - 1, FONDO + 1, nero_);
     grande_.disegna(t, 24, FONDO + 10, f.titolo, s.alba() ? ambra_ : bianco_, Allinea::sinistra, nero_);
-    int y = a_capo(t, piccolo_, f.testo, 24, FONDO + 40, 390, osso_, 12) + 5;
-    for (std::size_t k = 0; k < voci.size(); ++k, y += 14) {
+    int y = a_capo(t, piccolo_, f.testo, 24, FONDO + 40, 390, osso_, 11) + 3;
+    for (std::size_t k = 0; k < voci.size(); ++k, y += 11) {
         const bool qui = static_cast<int>(k) == voce;
-        if (qui) t.rettangolo_pieno(14, y - 1, 3, 11, ambra_);
+        if (qui) t.rettangolo_pieno(14, y - 1, 3, 9, ambra_);
         piccolo_.disegna(t, 24, y, voci[k], qui ? bianco_ : grigio_);
     }
     t.linea_verticale(434, FONDO + 8, H - 9, fumo_);

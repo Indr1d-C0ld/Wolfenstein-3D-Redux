@@ -10,7 +10,7 @@ Una notte, nove piani, tre comandanti. Si entra alle 22 in un complesso che camb
 
 **Wolfenstein 3D Redux** è un progetto indipendente e non ufficiale, un omaggio ai giochi DOS in VGA e soprattutto a Wolfenstein 3D. **Per giocare non serve il gioco originale**: motore, figure, armi, livelli, suoni e musica stanno in questo repository. I testi sono in italiano.
 
-> Una notte si gioca dall’inizio alla fine, ma finora l’hanno percorsa le prove automatiche e un giocatore simulato. Ritmo e difficoltà vanno ancora tarati con partite a mano: le segnalazioni sono benvenute.
+> Una notte si gioca dall’inizio alla fine, ma finora l’hanno percorsa le prove automatiche e un giocatore simulato. Ritmo e difficoltà vanno ancora tarati con partite a mano: le segnalazioni sono benvenute, e il [riepilogo della notte](#raccontare-una-partita) serve a questo.
 
 ## Scaricare
 
@@ -20,6 +20,8 @@ I pacchetti pronti stanno fra le [release](https://github.com/Indr1d-C0ld/Wolfen
 |---|---|---|
 | Debian 13 a 64 bit | `officina_0.54.0_amd64.deb` | `sudo apt install ./officina_0.54.0_amd64.deb`, poi «Officina» nel menu dei giochi |
 | Windows 10 (1903 o successiva) e 11 a 64 bit | `Officina-0.54.0-windows-x64.zip` | si estrae tutto e si apre `officina.exe` |
+
+La prima notte e il riepilogo, descritti qui sotto, sono nel codice della 0.55.0 e non ancora nei pacchetti.
 
 Accanto a ogni file c’è la sua impronta SHA-256. Serve un processore dal 2009 in poi. Il programma per Windows non è firmato: se SmartScreen avvisa, «Ulteriori informazioni» e poi «Esegui comunque». Finora è stato provato solo sotto Wine.
 
@@ -39,7 +41,7 @@ engine/build/officina data
 Le prove e le misure si lanciano dalla stessa cartella.
 
 ~~~sh
-engine/build/prove                 # 120 prove: regole, armi, generatore, partite simulate, incarichi, editor, obiettivi, 256 colori
+engine/build/prove                 # 129 prove: regole, armi, generatore, partite simulate, incarichi, addestramento, editor, obiettivi, 256 colori
 engine/build/officina-banco data tempi 8
 ~~~
 
@@ -69,6 +71,19 @@ Officina gira su un motore scritto da zero in **C++20 e SDL3**, a **960 × 540**
 
 Comandi: WASD e mouse, clic per sparare, `1` `2` `3` o rotella per cambiare arma, `R` ricarica, `E` usa e prende (per un incarico si tiene premuto), `V` o tasto destro coltello, `G` o tasto centrale granata, `X` trascina un corpo, `H` cura, `I` inventario, `Spazio` salta, `Ctrl` si abbassa, `Maiusc` cammina, `TAB` pianta, `F2` cambia aspetto, `F3` misure, `F11` schermo intero, `F12` istantanea.
 
+### La prima notte
+
+![Il corpo di guardia dell’addestramento, con la scheda della lezione in alto a sinistra](docs/images/055-lezione.png)
+
+Chi comincia trova in cima al menu **La prima notte**: un avamposto scritto a mano, nove stanze e diciotto lezioni brevi, una alla volta. Una scheda dice che cosa fare e disegna i tasti giusti, quelli della tastiera o del gamepad. La lezione è superata quando il gesto riesce davvero.
+
+- **Che cosa insegna.** Mirare, ricaricare a tempo, curarsi, scegliere da una cassa, restare al buio, colpire alle spalle, spostare un corpo, lanciare una granata, svolgere un incarico, sfondare una porta con la doppietta.
+- **È facoltativa.** Si può passare oltre in ogni momento: quello che resta indietro è segnato come saltato, e alla fine l’elenco ricorda con quali tasti si fa.
+- **Chi cade riprende dalla stanza in cui era.** Le stanze già passate restano vuote.
+- **Non conta niente.** Nessuna esperienza, nessun obiettivo, nessuna statistica. Resta nel menu per chi vuole ripassare.
+
+![Le diciotto lezioni alla fine, con i tasti di quelle saltate](docs/images/055-quaderno.png)
+
 ### Una notte nel complesso
 
 ![La mappa della notte: tre distretti, strade a bivi e un comandante in fondo a ciascuno](docs/images/050-notte.png)
@@ -80,6 +95,10 @@ Si entra alle 22 e alle 6 fa giorno. In mezzo ci sono nove piani in tre distrett
 - **Cadere non chiude la notte.** Torni alla sosta, perdi mezz’ora e scegli se ritentare, comprare o cambiare strada. Il comandante conserva una parte delle ferite.
 - **L’ufficiale che ti ha visto.** Se resta vivo ti ritrova al piano dopo, promosso e con lo stesso carattere.
 - **Si riprende quando si vuole.** La notte si salva da sola a ogni sosta.
+
+#### Raccontare una partita
+
+A notte finita **Copia il riepilogo**, oppure `C` sulla mappa durante una sosta, mette negli appunti un testo breve da incollare dove si vuole: seme, rigore e livello, poi piano per piano tempo, voto, nemici, mira, danni subiti e da chi, salute e incarico. Non contiene nomi né dati del computer, e il gioco non lo manda a nessuno. Incollato in una [segnalazione](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/issues), con due righe di impressioni, aiuta a tarare la difficoltà.
 
 In fondo a ogni distretto il montacarichi parte solo quando chi comanda è a terra. Ognuno ha un gesto che avvisa e un momento in cui resta scoperto.
 
@@ -332,6 +351,8 @@ Lo stesso giocatore affronta gli stessi livelli in due modi. Medie delle partite
 | Nemici disarmati | 1,5 | 5,4 |
 
 ### Mappe scritte a mano e risorse
+
+**La prima notte.** `python3 strumenti/addestramento055.py` riscrive `data/mappe/addestramento.map`; le lezioni stanno in `engine/nucleo/src/lezioni.cpp`. `engine/build/officina data --scuola 1` la apre subito.
 
 **Fonderia e Quartieri.** La Fonderia è una sola stanza: si attraversa la sala, si tira la leva sul ballatoio e si esce dal montacarichi. `engine/build/officina data --mappa quartieri` apre i Quartieri: refettorio a volta, studio, celle, laboratorio, cucina e gallerie ad anello. Ogni mappa ha la propria palette da 256 colori, ricavata dalle superfici che usa.
 

@@ -19,6 +19,8 @@ Ready-made packages are on the [releases page](https://github.com/Indr1d-C0ld/Wo
 | 64-bit Debian 13 | `officina_0.54.0_amd64.deb` | `sudo apt install ./officina_0.54.0_amd64.deb`, then "Officina" in the games menu |
 | 64-bit Windows 10 (1903 or later) and 11 | `Officina-0.54.0-windows-x64.zip` | extract everything and open `officina.exe` |
 
+The first night and the summary described below are in the 0.55.0 source and not yet in the packages.
+
 Each file comes with its SHA-256 checksum. You need a processor from 2009 or later. The Windows program is not signed: if SmartScreen warns you, choose "More info", then "Run anyway". So far it has only been tested under Wine.
 
 Night, career, maps and settings are kept in `~/.local/share/Officina/stanza042` on Linux and in `%APPDATA%\Officina\stanza042` on Windows. `F12` screenshots go to an Officina folder inside Pictures.
@@ -37,7 +39,7 @@ engine/build/officina data
 Tests and timings run from the same folder.
 
 ~~~sh
-engine/build/prove                 # 120 tests: rules, weapons, generator, simulated games, tasks, editor, achievements, 256 colours
+engine/build/prove                 # 129 tests: rules, weapons, generator, simulated games, tasks, training, editor, achievements, 256 colours
 engine/build/officina-banco data tempi 8
 ~~~
 
@@ -56,6 +58,19 @@ Officina runs on an engine written from scratch in **C++20 and SDL3**, at **960 
 
 Controls: WASD and mouse, click to fire, `1` `2` `3` or the wheel to switch weapon, `R` reload, `E` use and take (hold it for a task), `V` or right button knife, `G` or middle button grenade, `X` drag a body, `H` heal, `I` inventory, `Space` jump, `Ctrl` crouch, `Shift` walk, `Tab` floor plan, `F2` change look, `F3` timings, `F11` full screen, `F12` screenshot.
 
+### The first night
+
+![The guardroom of the training floor, with the lesson card at top left](images/055-lezione.png)
+
+New players find **La prima notte** (The first night) at the top of the menu: a hand-written outpost with nine rooms and eighteen short lessons, one at a time. A card says what to do and draws the right keys, for keyboard or gamepad. A lesson is passed when the action really succeeds.
+
+- **What it teaches.** Aiming, active reload, healing, choosing from a crate, staying in the dark, striking from behind, moving a body, throwing a grenade, carrying out a task, blowing a door open with the shotgun.
+- **It is optional.** You can walk on at any time: whatever you leave behind is marked as skipped, and the list at the end reminds you of its keys.
+- **If you fall you resume from the room you were in.** The rooms you have already passed stay empty.
+- **Nothing counts.** No experience, achievements or statistics. It stays in the menu for a refresher.
+
+![The eighteen lessons at the end, with the keys of those skipped](images/055-quaderno.png)
+
 ### A night in the complex
 
 ![The night map: three districts, branching routes and a commander at the end of each](images/050-notte.png)
@@ -67,6 +82,10 @@ You go in at 22:00 and dawn breaks at 06:00. In between lie nine floors in three
 - **A fall does not end the night.** You return to the last stop, lose half an hour and choose whether to retry, shop or take another route. The commander keeps some of the wounds.
 - **The officer who saw you.** If he survives he finds you again on the next floor, promoted and with the same temperament.
 - **Resume at any time.** The night saves itself at every stop.
+
+#### Reporting a game
+
+When the night is over, **Copia il riepilogo** (Copy the summary), or `C` on the map during a stop, puts a short text on the clipboard to paste wherever you like. It lists the seed, handicap and level, then for each floor the time, grade, enemies, accuracy, damage taken and from whom, health and task. It contains no names or computer details, and the game sends it to nobody. Pasted into an [issue](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/issues) with a couple of lines of impressions, it helps tune the difficulty.
 
 At the end of each district the goods lift only moves once the commander is down. Each has a gesture that gives warning and a moment when he is exposed.
 
@@ -319,6 +338,8 @@ The same player tackles the same levels in two ways. Averages over games won, 80
 | Enemies disarmed | 1.5 | 5.4 |
 
 ### Hand-written maps and assets
+
+**The first night.** `python3 strumenti/addestramento055.py` rewrites `data/mappe/addestramento.map`; the lessons live in `engine/nucleo/src/lezioni.cpp`. `engine/build/officina data --scuola 1` opens it directly.
 
 **Foundry and Districts.** The Foundry is a single room: cross the hall, pull the lever on the gallery and leave through the goods lift. `engine/build/officina data --mappa quartieri` opens the Districts: a vaulted refectory, an office, cells, a laboratory, a kitchen and ring galleries. Each map has its own 256-colour palette, derived from the surfaces it uses.
 

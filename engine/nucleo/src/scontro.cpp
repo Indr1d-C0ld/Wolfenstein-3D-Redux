@@ -422,7 +422,7 @@ void Mondo::cane(Guardia& a, bool vede, float d) {
             }
             if (a.tempo == 7 && d < 0.85f && std::abs(a.p.z - g.p.z) < 0.45f && std::abs(giro(verso - a.ang)) < 0.8f && esito == Esito::in_corso) {
                 a.da_sparo = 0;
-                ferisci(tratti(a.tipo).danno + caso_.fino(7), a.p), suona(Suono::morso, a.p);
+                ferisci(tratti(a.tipo).danno + caso_.fino(7), a.p, colpa_di(a.tipo)), suona(Suono::morso, a.p);
                 g.vx *= 0.25f, g.vy *= 0.25f, g.ang = giro(g.ang + (caso_.fino(2) ? 0.07f : -0.07f)), g.rinculo = std::min(1.0f, g.rinculo + 0.35f);      // strattona: la mira salta
             }
             if (a.tempo >= 20) {

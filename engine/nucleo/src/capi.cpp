@@ -49,7 +49,7 @@ int Mondo::incassa(Guardia& a, int danno, const Punto& da, Parte parte) {
 }
 
 // Un colpo nemico: parte da o, verso ang e alzo; vale per chiunque spari
-void Mondo::proiettile(const Punto& o, float ang, float alzo, int danno, const Punto& da) {
+void Mondo::proiettile(const Punto& o, float ang, float alzo, int danno, const Guardia& di) {
     const float alto = g.basso ? 0.46f : 0.82f, n = std::sqrt(1.0f + alzo * alzo);
     const Punto dir{std::cos(ang) / n, std::sin(ang) / n, alzo / n};
     const Colpito muro = m_.raggio(o, dir, 50.0f);
@@ -60,7 +60,7 @@ void Mondo::proiettile(const Punto& o, float ang, float alzo, int danno, const P
     traccianti.push_back({o, {o.x + dir.x * fine, o.y + dir.y * fine, o.z + dir.z * fine}, 4, true});
     const int quanto = danno + caso_.fino(7);
     const float resta = attraversa(o, dir, preso ? t : muro.preso ? muro.t : 50.0f, quanto);
-    if (preso) ferisci(std::max(1, static_cast<int>(static_cast<float>(quanto) * resta)), da);
+    if (preso) ferisci(std::max(1, static_cast<int>(static_cast<float>(quanto) * resta)), di.p, colpa_di(di.tipo));
     else if (muro.preso) impatto(muro, dir);
     if (!preso && arriva && fuori < 0.8f && z > -0.2f && z < 1.2f) suona(Suono::sfiora, g.p, 0.5f);
 }
@@ -104,7 +104,7 @@ void Mondo::muovi_nubi() {
             const float a = vista_.fra(0, 2 * PI), r = n.raggio * std::sqrt(vista_.uno()) * 0.85f;
             grani.push_back({{n.p.x + std::cos(a) * r, n.p.y + std::sin(a) * r, n.p.z + 0.04f}, {vista_.fra(-0.002f, 0.002f), vista_.fra(-0.002f, 0.002f), vista_.fra(0.0005f, 0.004f)}, Grana::veleno, 90, 90, Materia::pietra, static_cast<std::uint8_t>(vista_.fino(256))});
         }
-        if (n.vita % 14 == 0 && std::abs(g.p.z - n.p.z) < 0.9f && lontano(g.p, n.p) < n.raggio) ferisci(3 + caso_.fino(3), n.p, true);
+        if (n.vita % 14 == 0 && std::abs(g.p.z - n.p.z) < 0.9f && lontano(g.p, n.p) < n.raggio) ferisci(3 + caso_.fino(3), n.p, Colpa::veleno);
     }
     std::erase_if(nubi, [](const Nube& n) { return n.vita <= 0; });
 }
@@ -172,7 +172,7 @@ void Mondo::capo_agisce(Guardia& a, bool vede, float d) {
                     suona(Suono::sparo_rotante, a.p, 0.9f);
                     // verso il punto in cui le due canne si incrociano davanti a lui, all'altezza di chi ha di fronte
                     const float dd = std::max(1.0f, d);
-                    proiettile(o, std::atan2(a.p.y + sn * dd - o.y, a.p.x + cs * dd - o.x) + cono * std::cos(q), (g.p.z + (g.basso ? 0.28f : 0.5f) - o.z) / dd + cono * 0.6f * std::sin(q), tratti(a.tipo).danno, a.p);
+                    proiettile(o, std::atan2(a.p.y + sn * dd - o.y, a.p.x + cs * dd - o.x) + cono * std::cos(q), (g.p.z + (g.basso ? 0.28f : 0.5f) - o.z) / dd + cono * 0.6f * std::sin(q), tratti(a.tipo).danno, a);
                     if (a.raffica % 9 == 0) rumore(a.p, 27.0f);
                 }
                 if (a.raffica <= 0) scoperto(120 - 16 * st);
@@ -202,7 +202,7 @@ void Mondo::capo_agisce(Guardia& a, bool vede, float d) {
                 if (a.raffica <= 0 && a.tempo % 17 == 16) scoperto(78 - 12 * st);
             } else if (a.fase == Fase::spara) {             // chi gli va sotto assaggia il bisturi
                 volta(a, verso, 0.10f);
-                if (a.tempo == 13 && d < 1.45f && vede) ferisci(tratti(a.tipo).danno + caso_.fino(8), a.p), suona(Suono::lama, a.p);
+                if (a.tempo == 13 && d < 1.45f && vede) ferisci(tratti(a.tipo).danno + caso_.fino(8), a.p, colpa_di(a.tipo)), suona(Suono::lama, a.p);
                 if (a.tempo >= 34) scoperto(40);
             } else if (a.fase == Fase::ricarica) {
                 volta(a, verso, 0.05f);
@@ -250,7 +250,7 @@ void Mondo::capo_agisce(Guardia& a, bool vede, float d) {
                     for (int k = 0; k < 24; ++k) { const float v = 2 * PI * static_cast<float>(k) / 24.0f; grana({q.x + std::cos(v) * 0.4f, q.y + std::sin(v) * 0.4f, q.z}, Grana::polvere, 2, 0.05f, {std::cos(v), std::sin(v), 0.1f}); }
                     segni.push_back({static_cast<int>(q.x), static_cast<int>(q.y), 4, q.x, q.y, 2, vista_.intero()});
                     if (g.a_terra && lontano(g.p, q) < 2.7f && std::abs(g.p.z - a.p.z) < 0.5f) {
-                        ferisci(tratti(a.tipo).danno + caso_.fino(9), a.p);
+                        ferisci(tratti(a.tipo).danno + caso_.fino(9), a.p, colpa_di(a.tipo));
                         const float l = std::max(0.2f, lontano(g.p, a.p)), forte = 0.13f;
                         g.vx += (g.p.x - a.p.x) / l * forte, g.vy += (g.p.y - a.p.y) / l * forte;
                     }

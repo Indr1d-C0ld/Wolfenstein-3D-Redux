@@ -60,6 +60,10 @@ struct Merito {
 const char* nome(Merito::Tipo t);
 // Con che cosa cade un nemico: prima le armi, nell'ordine dei modelli. Il fuoco che resta a terra è di chi l'ha acceso
 enum class Causa : std::uint8_t { pistola, mitra, fucile, rotante, doppietta, balestra, segnalatore, lanciafiamme, lama, scoppio, altrui, QUANTE };
+// Chi o che cosa ha ferito chi gioca: prima i nemici, nell'ordine dei tipi. Da `scoppio` in poi protegge ciò che è ignifugo
+enum class Colpa : std::uint8_t { guardia, ss, ufficiale, mutante, cane, castellano, primario, fonditore, caduta, scoppio, fiamme, veleno, colata, QUANTE };
+const char* nome(Colpa c);                                  // come si legge dopo «per colpa di»
+inline Colpa colpa_di(Tipo t) { return static_cast<Colpa>(t); }
 inline Causa causa_di(Modello m) { return static_cast<Causa>(static_cast<int>(m) - 1); }
 
 struct Tracciante { Punto a, b; std::int16_t vita; bool nemico; };
@@ -89,6 +93,7 @@ struct Giocatore : Corredo {
     int silenziose = 0, disarmati = 0;
     int chiavi = 0;          // 1 oro, 2 argento
     int tesori = 0, punti = 0;
+    Colpa colpa = Colpa::QUANTE;           // l'ultima ferita di chi è stata
     int esperienza = 0, subiti = 0;        // guadagnata in questo piano; danni presi
     std::array<int, Merito::QUANTI> meriti{};
     std::array<int, static_cast<std::size_t>(Tipo::QUANTI)> per_tipo{};      // chi è caduto
@@ -370,14 +375,14 @@ private:
     // capi.cpp
     void capo_agisce(Guardia& a, bool vede, float d);
     int incassa(Guardia& a, int danno, const Punto& da, Parte parte);
-    void proiettile(const Punto& o, float ang, float alzo, int danno, const Punto& da);
+    void proiettile(const Punto& o, float ang, float alzo, int danno, const Guardia& di);
     bool spinge(Guardia& a, float dx, float dy);
     void insegue(Guardia& a, float velocita);
     void sveglia(const Guardia& capo, int quanti);
     void parabola(const Guardia& a, const Punto& meta, float volo, Bomba b);
     void versa(const Punto& p);
     void muovi_nubi();
-    void ferisci(int danno, const Punto& da, bool fuoco = false);      // fuoco: scoppi, colate, vapori
+    void ferisci(int danno, const Punto& da, Colpa di);
     void merita(Merito::Tipo t, int punti);
     void vanta(const Guardia& a, bool testa, bool sorpreso, bool zitto, float d);      // chi è caduto, e come
     float visto() const { return esposizione_ * g.doti.meno(Vantaggio::ombra); }       // quanto la luce tradisce chi gioca

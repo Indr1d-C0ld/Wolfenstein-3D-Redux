@@ -242,7 +242,7 @@ void Mondo::divampa(const Scheda& s, const Punto& o, const Punto& d, float forza
         if (cose[i].danno >= cose[i].fatta->regge) rompi(i, d);
     }
     premi_vicino(o, d, fine, s.preme);
-    if (muro.preso && muro.t < 1.1f && muro.faccia < 4) ferisci(2, muro.p, true);           // contro un muro torna indietro
+    if (muro.preso && muro.t < 1.1f && muro.faccia < 4) ferisci(2, muro.p, Colpa::fiamme);           // contro un muro torna indietro
     if (g.sparati % 3 != 0) return;
     const float t = muro.preso ? std::max(0.2f, muro.t - 0.25f) : fine * caso_.fra(0.55f, 0.98f);
     if (t > 0.9f) accendi(lungo(o, d, t), 3 * TIC + caso_.fino(TIC), Causa::lanciafiamme);
@@ -333,7 +333,7 @@ void Mondo::muovi_fuochi() {
             grana({f.p.x + std::cos(a) * r, f.p.y + std::sin(a) * r, f.p.z + 0.15f}, vista_.fino(3) ? Grana::brace : Grana::fumo, 1, 0.016f, {0, 0, 0.8f});
         }
         if ((f.vita + static_cast<int>(i) * 5) % TACCA != 0) continue;
-        if (lontano(g.p, f.p) < f.raggio + 0.10f && std::abs(g.p.z - f.p.z) < 0.45f) ferisci(3 + caso_.fino(3), f.p, true);
+        if (lontano(g.p, f.p) < f.raggio + 0.10f && std::abs(g.p.z - f.p.z) < 0.45f) ferisci(3 + caso_.fino(3), f.p, Colpa::fiamme);
         for (Guardia& a : guardie) if (a.viva() && lontano(a.p, f.p) < f.raggio + 0.16f && std::abs(a.p.z - f.p.z) < 0.45f) infiamma(a, ARDE / 2, f.di);
         for (std::size_t k = 0, n = cose.size(); k < n; ++k) {
             const Cosa& c = cose[k];

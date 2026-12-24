@@ -1,6 +1,8 @@
 // Gli incarichi sullo schermo: che cosa c'è da fare, il gesto che avanza, ciò che brucia o sta per saltare, e i segni sulla pianta.
 #include <algorithm>
 #include <cmath>
+#include <sstream>
+#include <vector>
 
 #include "nucleo/incarichi.hpp"
 #include "scena.hpp"
@@ -31,6 +33,7 @@ std::string figura_lavoro(const std::string& n, int tempo) {
 
 // In alto a sinistra: per intero all'inizio e quando cambia qualcosa, poi una riga sola
 void Scena::incarico(Tela& t, const Mondo& m) const {
+    if (scuola) return lezione(t);
     const Impegno& q = m.impegno;
     const bool c_e = q.quale != Incarico::nessuno, chiuso = officina::chiuso(q), fatto = q.stato == Impegno::fatto, all_inizio = officina::all_inizio(m), appena = officina::appena(m);
     if (!c_e && !(dono != Incarico::nessuno && all_inizio)) return;
@@ -71,7 +74,65 @@ void Scena::incarico(Tela& t, const Mondo& m) const {
     scrivi(t);
 }
 
+void Scena::tasto(Tela& t, const std::string& s, int& x, int y) const {
+    std::string q = s;
+    std::replace(q.begin(), q.end(), '_', ' ');
+    const int w = std::max(15, piccolo.misura(q) + 9);
+    t.rettangolo_pieno(x, y, w, 16, ui_[grigio]), t.rettangolo_pieno(x + 1, y + 1, w - 2, 12, ui_[osso]), t.linea_orizzontale(x + 1, x + w - 2, y + 1, ui_[bianco]);       // il dorso in ombra sotto il piano
+    for (int a : {x, x + w - 1}) for (int b : {y, y + 15}) t.pixel(a, b, ui_[inchiostro]);
+    piccolo.disegna(t, x + w / 2, y + 4, q, ui_[nero], Allinea::centro);
+    x += w + 5;
+}
+
+// La lezione in corso: che cosa fare, con quali tasti, e a che punto si è
+void Scena::lezione(Tela& t) const {
+    constexpr int X = 16, Y = 16, x = X + 12, l = LARGO - 24;
+    const int fatta = scuola->appena(), k = fatta >= 0 ? fatta : scuola->attuale();
+    const Colore c = fatta >= 0 ? verde : k < 0 ? grigio : ambra;
+    static Tela prova;
+    auto scrivi = [&](Tela& v) {
+        int y = Y + 9;
+        medio.disegna(v, x, y, k < 0 ? "Vai avanti" : officina::lezione(k).titolo, ui_[fatta >= 0 ? verde : bianco], Allinea::sinistra, ui_[nero]);
+        if (fatta >= 0) piccolo.disegna(v, X + LARGO - 12, y + 5, "FATTO", ui_[verde], Allinea::destra);
+        y = a_capo(v, k < 0 ? "Qui non c'è altro da provare: la lezione seguente è nella prossima stanza." : officina::lezione(k).testo, x, y + 24, l, ui_[osso]) + 4;
+        if (k >= 0 && fatta < 0) {
+            int tx = x;
+            std::istringstream s(col_pad ? officina::lezione(k).pad : officina::lezione(k).tasti);
+            for (std::string q; s >> q;) tasto(v, q, tx, y);
+            y += 24;
+        }
+        for (int i = 0; i < LEZIONI; ++i) {                 // una tacca per lezione
+            const auto st = scuola->stato(i);
+            v.rettangolo_pieno(x + i * 17, y, 13, 3, ui_[st == Istruttore::fatta ? verde : i == k ? ambra : st == Istruttore::saltata ? grigio : fumo]);
+        }
+        return y + 8;
+    };
+    const int h = scrivi(prova) - Y;
+    targa(t, X, Y, LARGO, h, 2), t.rettangolo_pieno(X, Y, 3, h, ui_[c]), scrivi(t);
+}
+
+void Scena::quaderno(Tela& t, const Istruttore& i, int x, int y) const {
+    targa(t, x - 16, y - 14, 400, 48 + LEZIONI * 21, 2);
+    medio.disegna(t, x, y, "Le lezioni", ui_[bianco], Allinea::sinistra, ui_[nero]);
+    medio.disegna(t, x + 368, y, std::to_string(i.fatte()) + " su " + std::to_string(LEZIONI), ui_[i.fatte() == LEZIONI ? verde : ambra], Allinea::destra, ui_[nero]);
+    y += 30;
+    for (int k = 0; k < LEZIONI; ++k, y += 21) {
+        const bool fatta = i.stato(k) == Istruttore::fatta;
+        t.cornice(x, y, 11, 11, ui_[fatta ? verde : fumo]);
+        if (fatta) for (int q = 0; q < 7; ++q) t.rettangolo_pieno(x + 2 + q, y + (q < 3 ? 4 + q : 9 - q), 2, 2, ui_[verde]);
+        piccolo.disegna(t, x + 20, y + 2, officina::lezione(k).titolo, ui_[fatta ? osso : grigio]);
+        if (fatta) continue;
+        std::istringstream s(col_pad ? officina::lezione(k).pad : officina::lezione(k).tasti);       // chi l'ha saltata vede almeno il tasto
+        std::vector<std::string> v;
+        int w = 0;
+        for (std::string q; s >> q;) { std::string p = q; std::replace(p.begin(), p.end(), '_', ' '), w += std::max(15, piccolo.misura(p) + 9) + 5, v.push_back(q); }
+        int tx = x + 368 - w + 5;
+        for (const std::string& q : v) tasto(t, q, tx, y - 3);
+    }
+}
+
 int Scena::largo_incarico(const Mondo& m) const {
+    if (scuola) return LARGO;
     const bool c_e = m.impegno.quale != Incarico::nessuno;
     return (all_inizio(m) && (c_e || dono != Incarico::nessuno)) || (c_e && appena(m)) ? LARGO : 0;
 }

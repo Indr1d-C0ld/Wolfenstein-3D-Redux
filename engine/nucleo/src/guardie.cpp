@@ -184,7 +184,7 @@ void Mondo::sparo_nemico(Guardia& a) {
     traccianti.push_back({o, {o.x + dir.x * fine, o.y + dir.y * fine, o.z + dir.z * fine}, 4, true});
     const int danno = tratti(a.tipo).danno + caso_.fino(7);
     const float resta = attraversa(o, dir, preso ? t : muro.preso ? muro.t : 50.0f, danno);      // un arredo di mezzo ne ferma una parte
-    if (preso) ferisci(std::max(1, static_cast<int>(static_cast<float>(danno) * resta)), a.p);
+    if (preso) ferisci(std::max(1, static_cast<int>(static_cast<float>(danno) * resta)), a.p, colpa_di(a.tipo));
     else if (muro.preso) impatto(muro, dir);
     if (!preso && arriva && fuori < 0.8f && z > -0.2f && z < 1.2f) suona(Suono::sfiora, g.p, 0.5f);
 }

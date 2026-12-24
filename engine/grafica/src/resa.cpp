@@ -19,7 +19,7 @@ constexpr int DX[] = {-1, 1, 0, 0}, DY[] = {0, 0, -1, 1};
 
 // Rumore liscio e ripetibile, per pozzanghere e bordi dei segni
 float rumore(int x, int y) {
-    auto n = static_cast<std::uint32_t>(x * 374761393 + y * 668265263);
+    auto n = static_cast<std::uint32_t>(x) * 374761393u + static_cast<std::uint32_t>(y) * 668265263u;
     n = (n ^ (n >> 13)) * 1274126177u;
     return static_cast<float>((n ^ (n >> 16)) & 0xffff) / 65535.0f;
 }

@@ -88,8 +88,8 @@ Aspetto_nemico figura_nemico(const Guardia& a, std::size_t quale, bool classica,
 }
 
 Scena::Scena(const std::string& dati, const Mappa& m, int fili)
-    : piccolo(*(new Carattere(Carattere::carica(dati + "/caratteri/fosforo_5x7.fnt")))), medio(*(new Carattere(Carattere::carica(dati + "/caratteri/stampino16.fnt")))),
-      grande(*(new Carattere(Carattere::carica(dati + "/caratteri/stampino24.fnt")))), dati_(dati), squadra_(fili), resa_(m, squadra_) {
+    : piccolo(Carattere::carica(dati + "/caratteri/fosforo_5x7.fnt")), medio(Carattere::carica(dati + "/caratteri/stampino16.fnt")),
+      grande(Carattere::carica(dati + "/caratteri/stampino24.fnt")), dati_(dati), squadra_(fili), resa_(m, squadra_) {
     // con i file di Wolfenstein 3D in casa la guardia è quella classica ridisegnata; senza, quella della serie distribuibile
     const std::string nostra = dati + "/palette/" + m.palette + ".pal", vecchia = dati + "/locale/wl6.pal";
     if (std::filesystem::exists(dati + "/locale/guardia.pak") && std::filesystem::exists(dati + "/locale/cast.pak")) {

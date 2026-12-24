@@ -1,0 +1,197 @@
+; La prima notte, il piano d'addestramento della nota 055. Scritta da strumenti/addestramento055.py: si cambia lì.
+titolo La prima notte
+palette castello
+presidio 6
+cella # muro lato=pietra alto=pietra_alta
+cella . muro lato=pietra alto=pietra_alta pelle_s=pietra,pietra_alta
+cella a muro lato=pietra alto=pietra_alta pelle_s=mattone_rosso,mattone_rosso
+cella b muro lato=pietra alto=pietra_alta pelle_s=intonaco,intonaco
+cella c muro lato=pietra alto=pietra_alta pelle_s=blu,blu_alta
+cella d muro lato=pietra alto=pietra_alta pelle_e=pietra,pietra_alta
+cella e f=0 c=1.25 pav=selciato sof=pietra lato=pietra alto=pietra_alta volta=x rialzo=0.4
+cella f muro lato=pietra alto=pietra_alta pelle_o=pietra,pietra_alta pelle_e=mattone_rosso,mattone_rosso
+cella g f=0 c=1.6 pav=pavimento sof=soffitto lato=mattone_rosso alto=mattone_rosso
+cella h muro lato=pietra alto=pietra_alta pelle_o=mattone_rosso,mattone_rosso pelle_e=intonaco,intonaco
+cella i f=0 c=1.45 pav=pavimento sof=soffitto lato=intonaco alto=intonaco
+cella j muro lato=pietra alto=pietra_alta pelle_o=intonaco,intonaco pelle_e=blu,blu_alta
+cella k f=0 c=1.35 pav=selciato sof=soffitto lato=blu alto=blu_alta
+cella l muro lato=pietra alto=pietra_alta pelle_o=blu,blu_alta
+cella m f=0 c=1 pav=pav_lamiera sof=soffitto lato=porta alto=mattone_rosso porta=x
+cella n f=0 c=1 pav=pav_lamiera sof=pietra lato=porta alto=pietra_alta porta=x
+cella o f=0 c=1 pav=pav_lamiera sof=soffitto lato=porta alto=intonaco porta=x
+cella p muro lato=pietra alto=pietra_alta pelle_n=pietra,pietra_alta
+cella q muro lato=pietra alto=pietra_alta pelle_n=mattone_rosso,mattone_rosso
+cella r muro lato=pietra alto=pietra_alta pelle_n=intonaco,intonaco
+cella s muro lato=pietra alto=pietra_alta pelle_n=blu,blu_alta
+cella t f=0 c=1 pav=pav_lamiera sof=soffitto lato=porta alto=blu_alta porta=y
+cella u muro lato=leva alto=pietra_alta uso=leva
+cella v muro lato=pietra alto=pietra_alta pelle_s=mattone_misto,mattone_rosso
+cella w muro lato=pietra alto=pietra_alta pelle_s=legno,legno
+cella x muro lato=pietra alto=pietra_alta pelle_s=acciaio,acciaio
+cella y muro lato=pietra alto=pietra_alta pelle_e=acciaio,acciaio pelle_s=acciaio,acciaio
+cella z f=0 c=1 pav=pav_lamiera sof=lamiera lato=acciaio alto=acciaio
+cella A muro lato=pietra alto=pietra_alta pelle_o=acciaio,acciaio pelle_s=acciaio,acciaio
+cella B f=0 c=1.9 pav=pavimento sof=pietra lato=pietra alto=pietra_alta volta=y rialzo=0.4
+cella C muro lato=pietra alto=pietra_alta pelle_o=pietra,pietra_alta pelle_e=mattone_misto,mattone_rosso
+cella D f=0 c=1.5 pav=pavimento sof=grigio lato=mattone_misto alto=mattone_rosso
+cella E muro lato=pietra alto=pietra_alta pelle_o=mattone_misto,mattone_rosso pelle_e=legno,legno
+cella F f=0 c=1.45 pav=legno sof=grigio lato=legno alto=legno
+cella G muro lato=pietra alto=pietra_alta pelle_o=legno,legno pelle_e=acciaio,acciaio
+cella H f=0 c=1.7 pav=pav_lamiera sof=lamiera lato=acciaio alto=acciaio
+cella I muro lato=pietra alto=pietra_alta pelle_o=acciaio,acciaio
+cella J muro lato=pietra alto=pietra_alta pelle_s=rivetti,rivetti
+cella K f=0 c=1.9 pav=pavimento sof=pietra lato=pietra alto=pietra_alta volta=y rialzo=0.4 tondo
+cella L f=0 c=1 pav=pav_lamiera sof=grigio lato=porta alto=mattone_rosso porta=x
+cella M muro lato=uscita alto=rivetti uso=uscita
+cella N f=0 c=1.5 pav=pav_lamiera sof=lamiera lato=rivetti alto=rivetti
+cella O f=0 c=0 pav=pav_lamiera sof=lamiera lato=saracinesca alto=pietra uso=saracinesca
+cella P f=0 c=1 pav=pav_lamiera sof=grigio lato=porta alto=legno porta=x
+cella Q muro lato=pietra alto=pietra_alta pelle_n=rivetti,rivetti
+cella R muro lato=pietra alto=pietra_alta pelle_n=mattone_misto,mattone_rosso
+cella S muro lato=pietra alto=pietra_alta pelle_n=legno,legno
+cella T muro lato=pietra alto=pietra_alta pelle_n=acciaio,acciaio
+partenza 2.2 4.2 0
+ambiente 0.075 0.075 0.095
+sala cantina 1 1 6 6
+sala poligono 8 1 9 6
+sala infermeria 18 1 6 6
+sala guardiola 25 1 9 6
+sala deposito 26 9 8 8
+sala radio 19 9 6 8
+sala armeria 13 9 5 8
+sala corpo_di_guardia 5 9 7 8
+sala montacarichi 2 12 2 1
+luce 4 4 1.0 2.3 1.8 1.1 6.5 tremula
+luce 10.5 3.5 1.25 2.3 1.9 1.2 7 elettrica
+luce 14.5 3.5 1.25 2.3 1.9 1.2 7 elettrica
+luce 21 3.5 1.1 1.8 2.0 1.9 6.5 elettrica
+luce 26.2 5.8 0.95 1.9 1.2 0.6 3.2 tremula
+luce 32.6 1.8 0.95 1.5 0.9 0.45 3.6 tremula
+luce 28.5 12 1.35 1.7 2.0 1.9 7 elettrica
+luce 31.5 14.8 1.35 1.7 2.0 1.9 6 elettrica
+luce 21.8 12.5 1.1 2.3 1.8 1.1 7.5 elettrica
+luce 15.5 12.8 1.15 2.2 1.7 1.0 7 elettrica
+luce 8.5 12.8 1.7 2.3 1.8 1.1 8.5 tremula
+luce 8.5 8.9 1.1 1.2 0.9 0.5 3 fissa
+luce 2.9 12.5 1.2 1.5 0.5 0.3 3 emergenza
+oggetto lume 10.5 3.5 0.39
+oggetto lume 14.5 3.5 0.39
+oggetto lume 21 3.5 0.24
+oggetto lume 28.5 12 0.49
+oggetto lume 31.5 14.8 0.49
+oggetto lume 21.8 12.5 0.24
+oggetto lume 15.5 12.8 0.29
+oggetto botte 1.5 1.5 0
+oggetto botte 2.3 1.5 0
+oggetto giara 6.4 1.6 0
+oggetto botte 1.5 6.4 0
+oggetto spighe 6.4 6.4 0
+oggetto piantana 4 1.4 0
+oggetto pasto 2.2 6.3 0
+oggetto giara 15.5 1.6 0
+oggetto vaso 14.3 1.5 0
+oggetto giara 13 1.5 0
+oggetto vaso 16.4 5.6 0
+oggetto giara 15.2 6.3 0
+oggetto vaso 13.6 6.4 0
+oggetto vaso 16.4 1.6 0
+oggetto tavolo 9.6 5.9 0
+oggetto caricatore 9.6 5.8 0.47
+oggetto caricatore 8.6 1.6 0
+oggetto caricatore 8.7 6.4 0
+oggetto armatura 11.5 1.4 0 90
+oggetto lance 8.5 5.2 0
+oggetto branda 23.3 1.6 0 90
+oggetto branda 23.3 6.3 0 90
+oggetto lavabo 18.5 6.4 0
+oggetto cura 20 5.6 0
+oggetto cura 21.2 6.3 0
+oggetto cassa2 21 1.7 0 90
+oggetto vaso 18.5 1.5 0
+oggetto granata 22.4 5 0
+oggetto piantana 26.2 6.3 0
+oggetto piantana 33.3 1.5 0
+oggetto tavola 31.6 6.2 0
+oggetto ciotola 28 1.6 0
+oggetto branda 33.3 4 0 90
+oggetto gabbia 28.4 1.5 0.14
+oggetto caricatore 33.2 6.3 0
+oggetto barile 31.5 14.5 0
+oggetto barile 32.3 13.4 0
+oggetto barile 30.6 15.4 0
+oggetto fusto 26.5 9.5 0
+oggetto fusto 27.2 9.5 0
+oggetto fusto 33.4 9.6 0
+oggetto botte 33.4 16.4 0
+oggetto botte 26.5 16.3 0
+oggetto giara 33.4 11.2 0
+oggetto caricatore 26.6 11 0
+oggetto caricatore 28 16.3 0
+oggetto cura 33.3 12.2 0
+oggetto radio 21.9 9.6 0 90
+oggetto tavolo 23.6 15.6 0
+oggetto vaso 24.4 9.5 0
+oggetto alberello 19.6 16.3 0
+oggetto stendardo 19.5 9.5 0
+oggetto calice 23.6 15.5 0.47
+oggetto spighe 24.4 16.4 0
+oggetto doppietta 15.4 14.2 0 60
+oggetto pallettoni 14 15.6 0
+oggetto pallettoni 16.4 15.8 0
+oggetto lance 13.5 9.6 0
+oggetto lance 17.4 9.6 0
+oggetto armatura 13.6 16.4 0 270
+oggetto cura 17.3 13.5 0
+oggetto caricatore 17.2 16.4 0
+oggetto tavola 10.8 9.7 0
+oggetto branda 5.6 16.3 0 90
+oggetto branda 11.3 16.3 0 90
+oggetto lance 5.5 9.6 0
+oggetto stendardo 10 9.4 0
+oggetto botte 5.6 14.8 0
+oggetto caricatore 11.3 15.2 0
+oggetto cura 6.8 16.4 0
+oggetto caricatore 5.6 10.8 0
+oggetto piantana 11.4 11 0
+oggetto piantana 5.5 13.6 0
+nemico guardia 31.0 3.4 0 0
+addosso niente
+dorme
+nemico guardia 31.0 13.2 0 90
+addosso niente
+nemico guardia 30.0 14.4 0 0
+addosso niente
+nemico guardia 6.6 12.6 0 0 6.6 12.6 0 6.6 15.4 0
+addosso niente
+nemico guardia 10.4 10.6 0 180 10.4 10.6 0 6.2 10.4 0
+addosso niente
+nemico ss 8.5 15.6 0 270
+addosso munizioni
+vista poligono 8.8 5.4 0 338 0
+vista cantina 2.0 5.6 0 318 0
+vista infermeria 18.6 5.2 0 322 0
+vista guardiola 25.6 4.4 0 350 0
+vista deposito 28.8 9.6 0 62 0
+vista radio 23.8 13.6 0 236 0
+vista armeria 16.8 10.4 0 112 0
+vista guardia 11.2 13.4 0 190 0
+pianta
+#......#aaaaaaaaa#bbbbbb#ccccccccc#
+deeeeeefggggggggghiiiiiijkkkkkkkkkl
+deeeeeefggggggggghiiiiiijkkkkkkkkkl
+deeeeeefgggggggggmiiiiiijkkkkkkkkkl
+deeeeeenggggggggghiiiiiiokkkkkkkkkl
+deeeeeefggggggggghiiiiiijkkkkkkkkkl
+deeeeeefggggggggghiiiiiijkkkkkkkkkl
+#pppppp#qqqqqqqqq#rrrrrr#sssstssss#
+#####...u...#vvvvv#wwwwww#xxyzAxxx#
+####dBBBBBBBCDDDDDEFFFFFFGHHHHHHHHI
+####dBBBBBBBCDDDDDEFFFFFFGHHHHHHHHI
+##JJdBBKBKBBCDDDDDLFFFFFFGHHHHHHHHI
+#MNNOBBBBBBBCDDDDDEFFFFFFPHHHHHHHHI
+##QQdBBBBBBBLDDDDDEFFFFFFGHHHHHHHHI
+####dBBKBKBBCDDDDDEFFFFFFGHHHHHHHHI
+####dBBBBBBBCDDDDDEFFFFFFGHHHHHHHHI
+####dBBBBBBBCDDDDDEFFFFFFGHHHHHHHHI
+#####ppppppp#RRRRR#SSSSSS#TTTTTTTT#
+fine

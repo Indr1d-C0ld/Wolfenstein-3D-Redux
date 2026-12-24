@@ -406,7 +406,7 @@ void Mondo::muovi_giocatore(const Comandi& c) {
             z = base, g.a_terra = true;
             g.scalino += 0.0f;
             if (urto > 2.0f) suona(Suono::atterra, g.p, std::min(1.0f, urto / 5.0f)), rumore(g.p, 5.0f);
-            if (urto > 6.5f) ferisci(static_cast<int>((urto - 6.5f) * 12.0f) + 4, g.p);
+            if (urto > 6.5f) ferisci(static_cast<int>((urto - 6.5f) * 12.0f) + 4, g.p, Colpa::caduta);
             g.vz = 0;
         }
         g.p.z = z;
@@ -425,7 +425,7 @@ void Mondo::muovi_giocatore(const Comandi& c) {
             if (!g.basso || !g.doti[Vantaggio::felpato]) rumore(g.p, (g.basso ? 0.9f : c.corri ? 10.0f : 4.5f) * g.doti.meno(Vantaggio::passo));     // abbassati ci si può portare alle spalle di qualcuno
         }
     }
-    if (m_.at(static_cast<int>(g.p.x), static_cast<int>(g.p.y)).colata && g.p.z < 0.0f && tempo % 7 == 0) ferisci(9, g.p, true);
+    if (m_.at(static_cast<int>(g.p.x), static_cast<int>(g.p.y)).colata && g.p.z < 0.0f && tempo % 7 == 0) ferisci(9, g.p, Colpa::colata);
 }
 
 // --- arma -------------------------------------------------------------------------------------------------------------
@@ -619,8 +619,15 @@ void Mondo::sparo_giocatore(const Scheda& s, bool ultimo) {
     if (t == fondo && muro.preso && (muro.faccia != 4 || !strazia(muro.p, d))) impatto(muro, d, s.calibro == Calibro::lungo ? 1.6f : 1.0f);
 }
 
-void Mondo::ferisci(int danno, const Punto& da, bool fuoco) {
+const char* nome(Colpa c) {
+    constexpr const char* n[] = {"una guardia", "uno scelto", "un ufficiale", "un mutante", "un cane", "il Castellano", "il Primario", "il Fonditore", "una caduta", "uno scoppio", "le fiamme", "il veleno", "la colata", "nessuno"};
+    return n[static_cast<std::size_t>(c)];
+}
+
+void Mondo::ferisci(int danno, const Punto& da, Colpa di) {
     if (esito != Esito::in_corso || danno <= 0) return;
+    const bool fuoco = di >= Colpa::scoppio;
+    g.colpa = di;
     danno = std::max(1, g.doti.meno(Vantaggio::scorza, fuoco ? g.doti.meno(Vantaggio::ignifugo, danno) : danno));
     g.subiti += danno;
     if (!invulnerabile) g.salute -= danno;

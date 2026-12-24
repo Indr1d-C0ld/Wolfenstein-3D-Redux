@@ -225,6 +225,7 @@ std::string Carriera::scrivi() const {
     for (int k = 1; k <= MODELLI; ++k) if (const int q = finiture[static_cast<std::size_t>(k)]) s << "finitura " << immagine(static_cast<Modello>(k)) << ' ' << q << "\n";
     if (preferita != Modello::niente) s << "preferita " << immagine(preferita) << "\n";
     for (const Impresa& i : albo) s << "impresa " << i.seme << ' ' << i.punti << ' ' << i.rigore << ' ' << i.piani << ' ' << i.minuti << ' ' << i.cadute << ' ' << i.livello << ' ' << i.finita << "\n";
+    if (addestrato) s << "addestrato 1\n";
     s << "fine\n";
     return s.str();
 }
@@ -242,6 +243,7 @@ std::optional<Carriera> Carriera::leggi(const std::string& testo) {
         if (parola == "fine") fine = true;
         else if (parola == "esperienza") q >> c.esperienza;
         else if (parola == "rigore") q >> c.rigore_vinto;
+        else if (parola == "addestrato") q >> c.addestrato;
         else if (parola == "perizie") {
             for (int k = 0, v = 0; k < PERIZIE && q >> v; ++k) c.addestramento.gradi[static_cast<std::size_t>(k)] = static_cast<std::uint8_t>(std::clamp(v, 0, perizia(k).gradi));
             q.clear();

@@ -10,10 +10,10 @@
 #include "nucleo/animo.hpp"
 #include "nucleo/armi.hpp"
 #include "nucleo/generatore.hpp"
+#include "nucleo/mondo.hpp"
 
 namespace officina {
 
-class Mondo;
 
 // Un punto della mappa a bivi
 struct Piano {
@@ -35,6 +35,18 @@ struct Nemesi {
     int grado = 0;                                          // 1 tenente, 2 capitano, 3 maggiore
     Tempra tempra = Tempra::freddo;                         // è sempre lui, con il suo carattere
     std::string intero() const;
+};
+
+// Un piano provato, com'è andato: ciò che serve a raccontare la notte
+struct Tentativo {
+    int riga = 0, colonna = 0;
+    bool superato = false;
+    char voto = '-';
+    int secondi = 0, abbattuti = 0, nemici = 0, silenziose = 0, sparati = 0, a_segno = 0, subiti = 0, salute = 0;      // salute: quella che restava
+    Colpa colpa = Colpa::QUANTE;                            // chi l'ha fatto cadere
+    Incarico fatto = Incarico::nessuno;
+    std::array<int, static_cast<std::size_t>(Causa::QUANTE)> per_causa{};
+    bool operator==(const Tentativo&) const = default;
 };
 
 struct Spedizione {
@@ -66,6 +78,9 @@ struct Spedizione {
     Condotta fama;                                          // come giochi, per quel che ne sa il presidio
     std::uint16_t vendute = 0;                              // che cosa si è già preso nella bottega di questa sosta
     int ferite = 0;                                         // quanta vita, su cento, manca al comandante di questa riga dopo i tentativi andati male
+    static constexpr std::size_t DIARIO = 60;               // più di così non si annota
+    std::vector<Tentativo> diario;
+    void vota(char voto) { if (!diario.empty()) diario.back().voto = voto; }
     int cadute = 0, soste = 0;                              // quante volte si è perso un piano; quante ci si è riposati
     int tempo = 0, abbattuti = 0, nemici = 0, segreti = 0, segreti_totali = 0, tesori = 0, tesori_totali = 0, punti = 0, silenziose = 0, traditi = 0;      // traditi: ufficiali che tornavano e non tornano più
 
@@ -86,8 +101,13 @@ struct Spedizione {
     bool acquista(std::vector<Offerta>& banco, std::size_t k);
 
     std::string scrivi() const;
+    void annota(const Mondo& m, int tic);
     static std::optional<Spedizione> leggi(const std::string& testo);         // niente se il file è rovinato o di un'altra versione
 };
+
+// La notte in poche righe di testo, da copiare e mandare a chi fa il gioco: niente che dica chi gioca
+struct Contorno { std::string versione; int livello = 1; };
+std::string riepilogo(const Spedizione& s, const Contorno& c);
 
 // Come finisce la notte, e perché
 struct Finale { std::string titolo, testo; };

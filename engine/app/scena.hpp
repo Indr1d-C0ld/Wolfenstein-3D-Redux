@@ -12,6 +12,7 @@
 #include "grafica/squadra.hpp"
 #include "grafica/tela.hpp"
 #include "nucleo/carriera.hpp"
+#include "nucleo/lezioni.hpp"
 #include "nucleo/mondo.hpp"
 #include "nucleo/obiettivi.hpp"
 
@@ -69,6 +70,7 @@ public:
     enum Foglio { fg_grado, fg_perizie, fg_armi, fg_raccolta, fg_registro, fg_obiettivi, fg_albo, FOGLI };
     void fascicolo(Tela& t, const Carriera& c, int foglio, int voce, bool conferma, const Fatti* finora = nullptr) const;       // finora: il piano e la notte in corso, per l'avanzamento
     void pagella(Tela& t, const Mondo& m, const Pagella& p, double da) const;       // da: secondi da quando si è aperta, per i numeri che corrono
+    void quaderno(Tela& t, const Istruttore& i, int x, int y) const;               // lavori.cpp: le lezioni della prima notte, fatte e saltate
     void insegna(Tela& t, int grado, int cx, int cy, int alto) const;
     void armeria(Tela& t, const Carriera& c, int voce) const;                      // armeria.cpp: le otto armi, la confidenza, le finiture
     // traguardi.cpp: il foglio degli obiettivi, e l'avviso di quello appena raggiunto
@@ -80,7 +82,7 @@ public:
     enum Colore { nero, bianco, osso, grigio, fumo, inchiostro, rosso, ambra, verde, ciano, azzurro, rame, COLORI };
     std::uint8_t colore(Colore c) const { return ui_[c]; }
     std::uint8_t colore(Rarita r) const { constexpr Colore v[] = {osso, verde, azzurro, ambra, rosso}; return ui_[v[static_cast<std::size_t>(r)]]; }
-    const Carattere &piccolo, &medio, &grande;
+    const Carattere piccolo, medio, grande;
 
     // per chi disegna una pianta: l'editor
     const Immagine& superficie(Sup s) const;                // come sta sul muro, ferma
@@ -89,7 +91,6 @@ public:
     int a_capo(Tela& t, const std::string& testo, int x, int y, int w, std::uint8_t c) const;       // va a capo e restituisce la y dopo l'ultima riga
 
 private:
-    struct Caratteri { Carattere a, b, c; };
     void arma(Tela& t, const Mondo& m, float fra);
     int finitura(const Arma& a) const { return a.rarita == Rarita::unico ? FINITURE - 1 : finiture[static_cast<std::size_t>(a.modello)]; }       // le uniche sono sempre in parata
     void targa(Tela& t, int x, int y, int w, int h, int veli = 1) const;
@@ -103,6 +104,8 @@ private:
     void indole(Tela& t, const Mondo& m) const;             // il carattere di chi si sta guardando
     // lavori.cpp: l'incarico del piano
     void incarico(Tela& t, const Mondo& m) const;           // che cosa c'è da fare, e com'è andata
+    void lezione(Tela& t) const;                            // durante la prima notte prende il suo posto
+    void tasto(Tela& t, const std::string& s, int& x, int y) const;               // un tasto disegnato; x va avanti
     int largo_incarico(const Mondo& m) const;               // quanto spazio prende in alto a sinistra quando è aperto per intero; 0 se è chiuso
     void conto_alla_rovescia(Tela& t, const Mondo& m) const;
     void gesto_lungo(Tela& t, const Mondo& m) const;        // davanti a ciò su cui si lavora
@@ -110,11 +113,12 @@ private:
     void gesti(Tela& t, const Mondo& m) const;              // ricarica attiva, parti colpite, granate vicine
     const Immagine& im(const std::string& n) const { return ris_.prendi(n); }
     std::string dati_;
-    std::unique_ptr<Caratteri> car_;
 
 public:
     float fov = 82.0f, dondolio = 1.0f;
     Incarico dono = Incarico::nessuno;                      // ciò che il piano di sotto ha lasciato a questo
+    const Istruttore* scuola = nullptr;                     // la prima notte: chi insegna
+    bool col_pad = false;                                   // quali tasti disegnare
     bool segue = true;                                      // dopo questo piano ce n'è un altro
     std::array<std::uint8_t, MODELLI + 1> finiture{};       // per ogni arma, quella scelta sul fascicolo
     float gira = 0, alza = 0;                               // mouse già mosso ma non ancora entrato in un passo

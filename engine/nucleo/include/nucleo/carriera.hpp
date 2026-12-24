@@ -63,6 +63,7 @@ struct Carriera {
     std::array<int, OBIETTIVI> obiettivi{};                 // quando ciascuno è stato raggiunto, come 20261224; 0: non ancora
     std::array<std::uint8_t, MODELLI + 1> finiture{};       // come si vuole vedere ogni arma: 0 di serie
     Modello preferita = Modello::niente;                    // quella con cui si comincia una notte
+    bool addestrato = false;                                // ha finito la prima notte
     int rigore_vinto = -1;                                  // il più duro portato a termine
     std::vector<Impresa> albo;
 

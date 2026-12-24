@@ -234,7 +234,7 @@ void Mondo::scoppia(const Punto& p, int danno, float raggio, int suo, bool nemic
             else { const float l = std::max(0.1f, std::hypot(a.p.x - p.x, a.p.y - p.y)); a.spinta.x += (a.p.x - p.x) / l * 0.10f * f, a.spinta.y += (a.p.y - p.y) / l * 0.10f * f; }
         }
     }
-    if (const float f = forza({g.p.x, g.p.y, g.p.z + 0.4f}); f > 0) ferisci(static_cast<int>(static_cast<float>(suo) * f), p, true);
+    if (const float f = forza({g.p.x, g.p.y, g.p.z + 0.4f}); f > 0) ferisci(static_cast<int>(static_cast<float>(suo) * f), p, Colpa::scoppio);
     for (std::size_t k = 0, n = cose.size(); k < n; ++k) {
         const Punto q = cose[k].p;
         if (!cose[k].presente) continue;

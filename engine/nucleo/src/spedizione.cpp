@@ -183,9 +183,20 @@ void Spedizione::prepara(Mondo& m) const {
     if (!nemesi.nome.empty()) m.riconosci(nemesi.nome, nemesi.tempra);
     m.impara(fama), m.frutta(dono());
 }
+void Spedizione::annota(const Mondo& m, int tic) {
+    if (diario.size() >= DIARIO) return;
+    const Giocatore& g = m.g;
+    Tentativo t;
+    t.riga = riga, t.colonna = strada[static_cast<std::size_t>(riga)], t.superato = m.esito == Esito::vinta, t.secondi = tic / TIC;
+    t.abbattuti = g.abbattuti, t.nemici = static_cast<int>(m.guardie.size()), t.silenziose = g.silenziose, t.sparati = g.sparati, t.a_segno = g.a_segno, t.subiti = g.subiti, t.salute = std::max(0, g.salute);
+    if (m.esito == Esito::persa) t.colpa = g.colpa;         // chi si ritira da solo non dà la colpa a nessuno
+    if (m.compiuto()) t.fatto = m.impegno.quale;
+    t.per_causa = g.per_causa;
+    diario.push_back(t);
+}
 void Spedizione::superato(const Mondo& m, int tic) {
     if (stato != Stato::dentro) return;
-    minuti += attuale().durata();
+    annota(m, tic), minuti += attuale().durata();
     tempo += tic / TIC, abbattuti += m.g.abbattuti, nemici += static_cast<int>(m.guardie.size()), segreti += m.segreti_trovati, segreti_totali += m.segreti, tesori += m.g.tesori, tesori_totali += m.tesori, punti += m.g.punti, silenziose += m.g.silenziose;
     const bool muta = m.compiuto() && m.impegno.quale == Incarico::radio;           // senza radio chi ti ha visto non fa rapporto a nessuno
     // l'ufficiale che ti cercava: se è vivo sale di grado, se no se ne fa avanti un altro
@@ -211,7 +222,7 @@ void Spedizione::superato(const Mondo& m, int tic) {
 }
 void Spedizione::caduto(const Mondo& m) {
     if (stato != Stato::dentro) return;
-    ++cadute, minuti += rigore >= 4 ? 2 * RITIRATA : RITIRATA, fama = m.eredita();
+    annota(m, m.tempo), ++cadute, minuti += rigore >= 4 ? 2 * RITIRATA : RITIRATA, fama = m.eredita();
     if (rigore >= 4) corredo.monete /= 2;
     if (rigore >= 6) corredo.vesti = {}, corredo.rivesti();
     // un comandante guarisce solo a metà: ogni tentativo serve a quello dopo
@@ -258,6 +269,12 @@ std::string Spedizione::scrivi() const {
     s << "fama";
     for (int k = 0; k < Condotta::ABITUDINI; ++k) s << ' ' << static_cast<int>(std::lround(100.0f * fama.voce(k)));
     s << "\n";
+    for (const Tentativo& t : diario) {                     // le notti di prima non ne hanno
+        s << "tentativo";
+        for (int v : {t.riga, t.colonna, static_cast<int>(t.superato), static_cast<int>(t.voto), t.secondi, t.abbattuti, t.nemici, t.silenziose, t.sparati, t.a_segno, t.subiti, t.salute, static_cast<int>(t.colpa), static_cast<int>(t.fatto)}) s << ' ' << v;
+        for (int v : t.per_causa) s << ' ' << v;
+        s << "\n";
+    }
     s << "corredo", scrivi_corredo(s, corredo), s << "\narrivo", scrivi_corredo(s, arrivo), s << "\nfine\n";
     return s.str();
 }
@@ -288,6 +305,14 @@ std::optional<Spedizione> Spedizione::leggi(const std::string& testo) {
         else if (parola == "corredo" || parola == "arrivo") {
             if (!leggi_corredo(q, parola == "corredo" ? r.corredo : r.arrivo)) return {};
             ++corredi;
+        } else if (parola == "tentativo") {
+            Tentativo t;
+            auto n = [&q](int a, int b) { int v = 0; q >> v; return tra(v, a, b); };
+            t.riga = n(0, RIGHE - 1), t.colonna = n(0, 2), t.superato = n(0, 1), t.voto = static_cast<char>(n('-', 'Z'));
+            for (int* v : {&t.secondi, &t.abbattuti, &t.nemici, &t.silenziose, &t.sparati, &t.a_segno, &t.subiti, &t.salute}) *v = n(0, 9999999);
+            t.colpa = static_cast<Colpa>(n(0, static_cast<int>(Colpa::QUANTE))), t.fatto = static_cast<Incarico>(n(0, static_cast<int>(Incarico::QUANTI) - 1));
+            for (int& v : t.per_causa) v = n(0, 9999);
+            if (q && r.diario.size() < DIARIO && t.colonna < static_cast<int>(r.piani[static_cast<std::size_t>(t.riga)].size())) r.diario.push_back(t);
         } else if (parola == "fine") { fine = true; continue; }
         else return {};
         if (!q) return {};
@@ -305,6 +330,39 @@ std::optional<Spedizione> Spedizione::leggi(const std::string& testo) {
         if (k > 0 && r.compiuti[static_cast<std::size_t>(k - 1)] != Incarico::prigioniero) if (const auto& s0 = r.piano(k - 1, r.strada[static_cast<std::size_t>(k - 1)]).seguenti; std::find(s0.begin(), s0.end(), c) == s0.end()) return {};
     }
     return r;
+}
+
+std::string riepilogo(const Spedizione& s, const Contorno& c) {
+    constexpr const char* LUOGO[] = {"castello", "bunker", "officine"};
+    constexpr const char* MISURA[] = {"piccolo", "medio", "grande"};
+    constexpr const char* CON[] = {"pistola", "mitra", "fucile", "rotante", "doppietta", "balestra", "lanciarazzi", "lanciafiamme", "coltello", "scoppi", "fuoco amico"};
+    static_assert(std::size(CON) == static_cast<std::size_t>(Causa::QUANTE));
+    auto ore = [](int sec) { char t[16]; std::snprintf(t, sizeof t, "%d:%02d", sec / 60, sec % 60); return std::string(t); };
+    auto quanti = [](int n, const char* uno, const char* tanti) { return std::to_string(n) + " " + (n == 1 ? uno : tanti); };
+    std::ostringstream o;
+    o << "Officina " << c.versione << ", riepilogo di una notte\n";
+    o << "Seme " << s.seme << ", rigore " << s.rigore << ", livello " << c.livello << "\n";
+    o << (s.stato == Spedizione::Stato::finita ? "Finita alle " : "In corso, sono le ") << s.ora() << ": " << s.riga << " piani su " << Spedizione::RIGHE << ", " << quanti(s.cadute, "caduta", "cadute") << ", " << quanti(s.soste, "sosta", "soste") << ", " << quanti(s.incarichi(), "incarico", "incarichi") << "\n\n";
+    std::array<int, static_cast<std::size_t>(Causa::QUANTE)> tutto{};
+    int secondi = 0;
+    for (const Tentativo& t : s.diario) {
+        const Piano& p = s.piano(t.riga, t.colonna);
+        o << "Piano " << t.riga + 1 << ", " << titolo(p.carattere) << ", " << LUOGO[static_cast<std::size_t>(p.quartiere)] << ", " << MISURA[static_cast<std::size_t>(tra(p.grandezza, 1, 3) - 1)] << ": ";
+        if (t.superato) o << "superato in " << ore(t.secondi) << ", voto " << t.voto;
+        else if (t.colpa == Colpa::QUANTE) o << "lasciato dopo " << ore(t.secondi);
+        else o << "caduta dopo " << ore(t.secondi) << ", per colpa di: " << nome(t.colpa);
+        o << "\n  nemici " << t.abbattuti << " su " << t.nemici << " (" << t.silenziose << " in silenzio), mira " << (t.sparati ? 100 * t.a_segno / t.sparati : 0) << "% su " << quanti(t.sparati, "colpo", "colpi") << ", danni " << t.subiti << ", salute " << t.salute;
+        if (p.incarico != Incarico::nessuno) o << ", incarico " << nome(p.incarico) << (t.fatto != Incarico::nessuno ? " fatto" : " no");
+        std::string armi;
+        for (std::size_t k = 0; k < t.per_causa.size(); ++k) if (t.per_causa[k]) armi += (armi.empty() ? "" : ", ") + std::string(CON[k]) + " " + std::to_string(t.per_causa[k]), tutto[k] += t.per_causa[k];
+        if (!armi.empty()) o << "\n  con: " << armi;
+        o << "\n", secondi += t.secondi;
+    }
+    if (s.diario.empty()) o << "Nessun piano giocato finora.\n";
+    o << "\nIn tutto " << ore(secondi) << " di gioco";
+    for (std::size_t k = 0; k < tutto.size(); ++k) if (tutto[k]) o << ", " << CON[k] << " " << tutto[k];
+    o << "\nLe tue impressioni: \n";
+    return o.str();
 }
 
 Finale finale(const Spedizione& s) {
