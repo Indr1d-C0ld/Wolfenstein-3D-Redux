@@ -1,43 +1,40 @@
 # Wolfenstein 3D Redux
 
-**Officina 041** · FPS procedurale per un giocatore · Pixel art VGA a 256 colori · Italiano e inglese
+**Officina** · FPS procedurale per un giocatore · Motore proprio in C++20 e SDL3 · 960 × 540 · Pixel art a 256 colori
 
-[Avvio rapido](#avvio-rapido) · [Compilazione](#compilare-officina) · [Comandi](#comandi) · [English build guide](docs/BUILD.md) · [GPLv3](LICENSE)
+[Avvio rapido](#avvio-rapido) · [Il gioco](#il-gioco) · [Officina 041 per ECWolf](#officina-041-la-versione-per-ecwolf) · [English guide](docs/BUILD.md) · [GPLv3](LICENSE)
 
-![Officina, corridoio industriale con ventola e illuminazione locale](docs/images/031-corrente.png)
+![Il colonnello Varn, uno dei tre comandanti](docs/images/050-castellano.png)
 
-Una spedizione inizia con un seme e tre piani industriali. Puoi attraversare un corridoio illuminato, togliere corrente al settore o cercare un varco di servizio. Una porta metallica richiede entrambe le mani. Forzarla richiede tempo, farla saltare può richiamare una pattuglia. Le risorse che consumi oggi ti mancheranno al piano successivo.
+Una notte, nove piani, tre comandanti. Si entra alle 22 in un complesso che cambia a ogni partita: castello, bunker e officine nascono da un seme, con le loro chiavi, i loro segreti e un presidio di persone diverse fra loro. Si può passare al buio con il coltello o spazzare i corridoi con la rotante, e il presidio impara come giochi. Alle 6 fa giorno.
 
-**Wolfenstein 3D Redux** è un progetto indipendente e non ufficiale basato su [ECWolf](https://github.com/ECWolfEngine/ECWolf). La campagna sperimentale si chiama **Officina**. Il generatore prepara i livelli prima dell’avvio. Il motore gestisce combattimento, illuminazione, oggetti e interazioni durante la partita.
+**Wolfenstein 3D Redux** è un progetto indipendente e non ufficiale, un omaggio ai giochi DOS in VGA e soprattutto a Wolfenstein 3D. **Per giocare non serve il gioco originale**: motore, figure, armi, livelli, suoni e musica stanno in questo repository. I testi sono in italiano.
 
-> Per giocare serve una copia personale della versione DOS completa a sei episodi di Wolfenstein 3D. Il repository contiene sorgenti, patch, strumenti e immagini dimostrative. I dati commerciali, i pacchetti generati e gli eseguibili restano sul computer del giocatore. Per provare il generatore e il laboratorio VGA basta il codice qui pubblicato.
+> Una notte si gioca dall’inizio alla fine, ma finora l’hanno percorsa le prove automatiche e un giocatore simulato. Ritmo e difficoltà vanno ancora tarati con partite a mano: le segnalazioni sono benvenute.
 
 ## Avvio rapido
 
-Con Git e Node.js 26 puoi generare una mappa, controllarne il percorso e visualizzarla senza installare librerie JavaScript.
+Servono Git, CMake, Ninja, un compilatore C++20 e SDL3 3.2 o successiva. Il percorso provato è Linux x86-64. Su Debian 13 i pacchetti sono `git cmake ninja-build g++ libsdl3-dev`. Senza SDL3 si costruiscono solo le prove e il banco di misura.
 
 ~~~sh
 git clone https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux.git
 cd Wolfenstein-3D-Redux
-node 005-generatore/genera.mjs --seed 42 --out .re/demo42
-node 005-generatore/valida.mjs .re/demo42/mappa.json
+bash engine/costruisci.sh
+engine/build/officina data
 ~~~
 
-Apri `.re/demo42/anteprima.svg` nel browser. Per una vista interattiva apri [004-vga/index.html](004-vga/index.html) dal disco, scegli **Pianta** e importa `mappa.json`. Il laboratorio include anche una scena sintetica per confrontare illuminazione e resa cromatica.
+Le prove e le misure si lanciano dalla stessa cartella.
 
-| [Seme 42](005-generatore/esempi/42/mappa.json) | [Seme 43](005-generatore/esempi/43/mappa.json) |
-|---|---|
-| ![Pianta verificata del seme 42](005-generatore/esempi/42/anteprima.svg) | ![Pianta verificata del seme 43](005-generatore/esempi/43/anteprima.svg) |
+~~~sh
+engine/build/prove                 # 89 prove: regole, generatore, partite simulate, editor, obiettivi, 256 colori
+engine/build/officina-banco data tempi 8
+~~~
 
-Ogni pianta occupa **64 × 64 celle**. Il generatore separa geometria, incontri e decorazioni. Il validatore rilegge le celle finali, controlla il percorso verso la chiave e verifica che obiettivo, uscita e premio segreto restino nelle zone previste. Un percorso valido non garantisce di sopravvivere ai nemici.
-
-[Formato, parametri e limiti del generatore](005-generatore/README.md) · [Laboratorio VGA](004-vga/README.md)
-
-## Il nuovo motore: livelli procedurali, Fonderia e Quartieri
+## Il gioco
 
 ![La Fonderia nel nuovo motore, 960 × 540 a 256 colori](docs/images/043-fonderia.png)
 
-Officina sta passando da ECWolf a un motore proprio in **C++20 e SDL3**, a **960 × 540** e **256 colori**. Dal titolo si comincia una **notte di nove piani**, si gioca un livello solo o si apre l’**editor di mappe**. La 041 resta giocabile com’è, come termine di paragone.
+Officina gira su un motore scritto da zero in **C++20 e SDL3**, a **960 × 540** e **256 colori**. Dal titolo si comincia una **notte di nove piani**, si gioca un livello solo o si apre l’**editor di mappe**.
 
 - **Architettura.** Pavimenti e soffitti ad altezze diverse, passerelle con grate trasparenti, volte a botte, colonne tonde, cortile sotto la pioggia, pozzanghere che riflettono.
 - **Luce.** Lampade colorate con rimbalzi e ombre, calcolate all’avvio. Il quadro elettrico spegne la stanza: chi resta al buio si vede meno.
@@ -48,13 +45,6 @@ Officina sta passando da ECWolf a un motore proprio in **C++20 e SDL3**, a **960
 - **Carriera.** Quaranta livelli, venticinque perizie, trenta reperti da collezione, statistiche e albo delle notti migliori.
 - **Obiettivi.** Novantasei, ognuno con la sua icona in pixel art e un avviso in gioco.
 - **Musica.** Sette brani suonati da un sintetizzatore FM scritto per il gioco, più tesi quando scatta l’allarme.
-
-~~~sh
-bash engine/costruisci.sh          # CMake, Ninja, un compilatore C++20 e SDL3 3.2 o successiva
-engine/build/officina data
-engine/build/prove                 # 89 prove: regole, generatore, partite simulate, editor, obiettivi, 256 colori
-engine/build/officina-banco data tempi 8
-~~~
 
 Comandi: WASD e mouse, clic per sparare, `1` `2` `3` o rotella per cambiare arma, `R` ricarica, `E` usa e prende, `V` o tasto destro coltello, `G` o tasto centrale granata, `X` trascina un corpo, `H` cura, `I` inventario, `Spazio` salta, `Ctrl` si abbassa, `Maiusc` cammina, `TAB` pianta, `F2` cambia aspetto, `F3` misure, `F11` schermo intero, `F12` istantanea.
 
@@ -277,18 +267,47 @@ Lo stesso giocatore affronta gli stessi livelli in due modi. Medie delle partite
 
 **I nemici del 1992.** Chi possiede Wolfenstein 3D può ottenere la guardia originale ridisegnata a definizione quadrupla: `python3 strumenti/serie042.py classica` legge i fotogrammi dal proprio `VSWAP.WL6`, in `pre_assets/Wolf3D/WOLF3D/WOLF3D/`, e scrive il risultato in `data/locale/`, che resta fuori dal repository. Servono Python con NumPy, SciPy e Pillow, e la palette del gioco in `.re/run/lab/gamepal.dac`. Allo stesso modo `cast` ridisegna SS, ufficiale, mutante e cane, e `pareti` prepara i muri classici restaurati; anche questi restano in `data/locale/`. Nel 1992 mira, sparo, dolore e caduta esistevano solo di fronte: dagli altri lati, e per i gesti nuovi, il gioco usa i modelli del repository.
 
-## La spedizione
+## Officina 041, la versione per ECWolf
+
+![Officina, corridoio industriale con ventola e illuminazione locale](docs/images/031-corrente.png)
+
+Una spedizione inizia con un seme e tre piani industriali. Puoi attraversare un corridoio illuminato, togliere corrente al settore o cercare un varco di servizio. Una porta metallica richiede entrambe le mani. Forzarla richiede tempo, farla saltare può richiamare una pattuglia. Le risorse che consumi oggi ti mancheranno al piano successivo.
+
+La **041** è la prima versione di Officina, costruita su [ECWolf](https://github.com/ECWolfEngine/ECWolf). Resta nel repository com’è, come termine di paragone. Il generatore prepara i livelli prima dell’avvio. Il motore gestisce combattimento, illuminazione, oggetti e interazioni durante la partita.
+
+> Per giocare alla 041 serve una copia personale della versione DOS completa a sei episodi di Wolfenstein 3D. Il repository contiene sorgenti, patch, strumenti e immagini dimostrative. I dati commerciali, i pacchetti generati e gli eseguibili restano sul computer del giocatore. Per provare il generatore e il laboratorio VGA basta il codice qui pubblicato.
+
+### Il generatore da solo
+
+Con Node.js 26 puoi generare una mappa, controllarne il percorso e visualizzarla senza installare librerie JavaScript.
+
+~~~sh
+node 005-generatore/genera.mjs --seed 42 --out .re/demo42
+node 005-generatore/valida.mjs .re/demo42/mappa.json
+~~~
+
+Apri `.re/demo42/anteprima.svg` nel browser. Per una vista interattiva apri [004-vga/index.html](004-vga/index.html) dal disco, scegli **Pianta** e importa `mappa.json`. Il laboratorio include anche una scena sintetica per confrontare illuminazione e resa cromatica.
+
+| [Seme 42](005-generatore/esempi/42/mappa.json) | [Seme 43](005-generatore/esempi/43/mappa.json) |
+|---|---|
+| ![Pianta verificata del seme 42](005-generatore/esempi/42/anteprima.svg) | ![Pianta verificata del seme 43](005-generatore/esempi/43/anteprima.svg) |
+
+Ogni pianta occupa **64 × 64 celle**. Il generatore separa geometria, incontri e decorazioni. Il validatore rilegge le celle finali, controlla il percorso verso la chiave e verifica che obiettivo, uscita e premio segreto restino nelle zone previste. Un percorso valido non garantisce di sopravvivere ai nemici.
+
+[Formato, parametri e limiti del generatore](005-generatore/README.md) · [Laboratorio VGA](004-vga/README.md)
+
+### La spedizione
 
 1. **Scegli l’equipaggiamento.** Inizia in esplorazione per imparare la mappa oppure attiva il combattimento. Il seme 42 è il riferimento delle prove.
 2. **Trova la chiave d’oro e attiva la caldaia.** Le stanze tematiche distribuiscono scorte, nemici, macchinari e ripari. Un passaggio segreto può valere la deviazione.
 3. **Raggiungi la pompa.** Recupera la chiave d’argento e cerca l’uscita. Conserva munizioni e valuta se affrontare l’obiettivo secondario.
 4. **Prepara il piano successivo.** Gestisci inventario, modificatori delle armi, esperienza e talenti. Una spedizione usa tre semi consecutivi.
 
-### Combattimento e furtività
+#### Combattimento e furtività
 
 Le pattuglie reagiscono ai rumori, indagano nelle stanze vicine e possono individuare i caduti. In combattimento avanzato entrano in gioco caricatori, rinculo, raffiche, riposizionamento e cooperazione. I nemici élite e gli obiettivi facoltativi offrono rischi e ricompense aggiuntivi.
 
-### Luce e impianti
+#### Luce e impianti
 
 | Corrente attiva | Emergenza |
 |---|---|
@@ -296,7 +315,7 @@ Le pattuglie reagiscono ai rumori, indagano nelle stanze vicine e possono indivi
 
 Circuiti, valvole e quadri collegano le stanze. Un guasto può cambiare la visibilità e richiamare chi prova a ripararlo. Vapore, fumo, incendi, ventilazione, acqua ed elettricità cambiano le condizioni di passaggio. Vetri, casse, barili e punti deboli delle pareti reagiscono agli urti.
 
-### Mani e oggetti
+#### Mani e oggetti
 
 ![Dettagli nel motore della maniglia, della cassa, della leva e della valvola](docs/images/041-dettaglio.png)
 
@@ -320,13 +339,13 @@ La 041 aggiunge sette prese contestuali. La mano segue lateralmente la casella o
 Ogni riga mostra avvicinamento, presa e applicazione della forza. Le animazioni usano 24 fotogrammi ciascuna, con alcune pose mantenute. La luce locale segue il settore in modalità avanzata.
 </details>
 
-### Traguardi
+#### Traguardi
 
 ![Album dei traguardi con la prima medaglia sbloccata](docs/images/034-galleria.png)
 
 L’album raccoglie **60 traguardi**. Le medaglie si rivelano allo sblocco. L’album delle partite normali si conserva localmente in `.re/traguardi034/` e rimane separato dalle prove automatiche.
 
-## Compilare Officina
+### Compilare la 041
 
 Il percorso di riferimento è **Linux x86-64 con layout Debian**. Servono Bash, Git, curl, dpkg-deb, compilatori C e C++, CMake, Ninja, Node.js 26, Python 3, Pillow, NumPy, SciPy, OpenCV, font DejaVu e le librerie runtime SDL2 e SDL2_mixer. Zenity serve per il menu grafico. Riserva diversi GB liberi per le risorse intermedie.
 
@@ -368,7 +387,7 @@ Gli argomenti sono lingua, seme, modalità, grafica, combattimento e comandi. Gr
 
 [Guida in inglese con versioni, dipendenze e risoluzione dei problemi](docs/BUILD.md)
 
-## Comandi
+### Comandi della 041
 
 | Tasto nel profilo WASD | Azione |
 |---|---|
@@ -381,7 +400,7 @@ Gli argomenti sono lingua, seme, modalità, grafica, combattimento e comandi. Gr
 | B · H | Carica di demolizione, kit medico |
 | I · J · P · G | Inventario, diario, progressione, traguardi |
 
-## Verifiche ripetibili
+### Verifiche ripetibili
 
 ~~~sh
 (cd 004-vga && node test/run.mjs)
@@ -410,13 +429,16 @@ Le prove usano percorsi prestabiliti e posizioni di controllo. La sensazione del
 
 | Percorso | Contenuto |
 |---|---|
+| [engine](engine/) | Il motore: regole, generatore, grafica, finestra e audio, gioco ed editor, prove |
+| [data](data/) | Immagini, suoni, palette e mappe del gioco |
+| [strumenti](strumenti/) | Modelli e script che rigenerano figure, armi, icone e suoni; compilazione e collaudi della 041 |
+| [docs](docs/) | Guida in inglese, note su ECWolf, immagini |
 | [004-vga](004-vga/) | Laboratorio browser e test del renderer sintetico |
 | [005-generatore](005-generatore/) | Generazione, validazione, SVG ed esempi |
-| [mod](mod/) | Generatori di risorse, conversione delle mappe e testi italiani |
+| [mod](mod/) | Per la 041: generatori di risorse, conversione delle mappe e testi italiani |
 | [mod/renderer](mod/renderer/) | Patch e moduli C++ per ECWolf |
-| [strumenti](strumenti/) | Compilazione, avvio, integrazione incrementale e collaudi |
 
-Per segnalare un problema indica il tag, il seme, il piano, la lingua, le modalità grafiche e di combattimento e i passi per riprodurlo. Per le modifiche artistiche mantieni i bordi netti, la leggibilità delle sagome e i gruppi di pixel coerenti con il materiale. Evita segni decorativi simili a caratteri. Non allegare file WL6, pacchetti contenenti risorse estratte o salvataggi personali.
+Per segnalare un problema indica la versione, il seme, il piano e i passi per riprodurlo; per la 041 anche la lingua e le modalità grafiche e di combattimento. Per le modifiche artistiche mantieni i bordi netti, la leggibilità delle sagome e i gruppi di pixel coerenti con il materiale. Evita segni decorativi simili a caratteri. Non allegare file WL6, pacchetti contenenti risorse estratte o salvataggi personali.
 
 I tag [generator-005](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/generator-005) e [v0.41.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/v0.41.0) identificano rispettivamente il generatore autonomo e la prima pubblicazione di Officina 041.
 
