@@ -12,12 +12,12 @@ It is an independent, unofficial tribute to VGA games for DOS, and to Wolfenstei
 
 ## Download
 
-Ready-made packages are on the [releases page](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases). The latest is [Officina 0.55.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases/tag/v0.55.0).
+Ready-made packages are on the [releases page](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases). The latest is [Officina 0.56.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases/tag/v0.56.0).
 
 | System | File | How to start |
 |---|---|---|
-| 64-bit Debian 13 | `officina_0.55.0_amd64.deb` | `sudo apt install ./officina_0.55.0_amd64.deb`, then "Officina" in the games menu |
-| 64-bit Windows 10 (1903 or later) and 11 | `Officina-0.55.0-windows-x64.zip` | extract everything and open `officina.exe` |
+| 64-bit Debian 13 | `officina_0.56.0_amd64.deb` | `sudo apt install ./officina_0.56.0_amd64.deb`, then "Officina" in the games menu |
+| 64-bit Windows 10 (1903 or later) and 11 | `Officina-0.56.0-windows-x64.zip` | extract everything and open `officina.exe` |
 
 Each file comes with its SHA-256 checksum. You need a processor from 2009 or later. The Windows program is not signed: if SmartScreen warns you, choose "More info", then "Run anyway". So far it has only been tested under Wine.
 
@@ -44,8 +44,8 @@ engine/build/officina-banco data tempi 8
 The packages are rebuilt from a clean git export. For Windows you need [llvm-mingw](https://github.com/mstorsjo/llvm-mingw/releases) and the MinGW archive of [SDL3](https://github.com/libsdl-org/SDL/releases).
 
 ~~~sh
-strumenti/pacchetti/prepara.sh deb v0.55.0
-LLVM_MINGW=… SDL3_MINGW=…/x86_64-w64-mingw32 strumenti/pacchetti/prepara.sh windows v0.55.0
+strumenti/pacchetti/prepara.sh deb v0.56.0
+LLVM_MINGW=… SDL3_MINGW=…/x86_64-w64-mingw32 strumenti/pacchetti/prepara.sh windows v0.56.0
 ~~~
 
 ## The game

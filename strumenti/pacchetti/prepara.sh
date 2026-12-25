@@ -59,7 +59,7 @@ Description: procedural first-person shooter in 256 colours
  One night, nine floors, three commanders. A single-player shooter in tribute
  to Wolfenstein 3D and to VGA games for DOS, with its own engine at 960x540 in
  256 colours, hand-modelled pixel art, levels grown from a seed, stealth, loot,
- 112 achievements and a map editor. The original game is not needed.
+ 120 achievements and a map editor. The original game is not needed.
  .
  The in-game text is Italian. Needs an x86-64-v2 processor (2009 or later).
 FINE
