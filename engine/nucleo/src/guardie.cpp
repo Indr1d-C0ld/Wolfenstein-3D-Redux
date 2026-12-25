@@ -42,6 +42,8 @@ bool Mondo::avanza(Guardia& a, float velocita) {
     if (a.brucia == 0 && a.tipo != Tipo::mutante && !capo(a.tipo))       // nel fuoco non ci si infila: si cerca un'altra strada, o si aspetta
         for (const Fuoco& f : fuochi)
             if (lontano(q, f.p) < f.raggio + 0.12f && std::abs(q.z - f.p.z) < 0.5f && lontano(a.p, f.p) > f.raggio) return a.cammino.clear(), false;
+    if (a.tipo != Tipo::mutante && !linee.empty())         // davanti ai binari si aspetta che il treno passi; chi comanda, se ti ha a due passi, non guarda
+        if (const Linea* l = pericolo(q); l && !pericolo(a.p, 0.55f) && !(capo(a.tipo) && lontano(a.p, g.p) < 4.5f)) return volta(a, std::atan2(q.y - a.p.y, q.x - a.p.x), 0.14f), true;
     const float dx = q.x - a.p.x, dy = q.y - a.p.y, d = std::sqrt(dx * dx + dy * dy);
     if (d < velocita * 1.5f) {
         a.cammino.pop_back();
@@ -69,7 +71,7 @@ bool Mondo::avanza(Guardia& a, float velocita) {
 
 void Mondo::rumore(const Punto& dove, float portata) {
     const Punto p = fuori(dove);                            // la leva sta nel muro: il rumore nasce da chi la tira, e lì si va a vedere
-    const float arriva = sordi ? 0.5f * portata : portata;
+    const float arriva = (sordi ? 0.5f * portata : portata) * (1.0f - 0.75f * fragore(p));       // sotto il treno non si sente quasi niente
     const auto d = distanze(nodo(p), Passo::suono, static_cast<int>(arriva));
     for (Guardia& a : guardie) {
         if (!a.viva() || a.dorme) continue;
@@ -235,6 +237,12 @@ void Mondo::guardia(std::size_t i) {
     if (a.ira > 0) --a.ira;
     if (a.abbagliato > 0) --a.abbagliato;
     if (a.brucia > 0 && arde(a)) return;
+    if (a.investito > 0) --a.investito;
+    if (a.scansa > 0) {                                     // prima via dai binari, poi il resto
+        --a.scansa;
+        if (a.cammino.empty() || a.fase == Fase::dolore) a.scansa = 0;
+        else { avanza(a, CORSA); return; }
+    }
     ++a.da_assalto, ++a.da_giro, ++a.da_varco;
     a.morale += (45.0f + 45.0f * a.animo.coraggio - a.morale) * 0.0006f;      // si riprende in una mezza minuta
     const float giu_la_testa = a.ira > 0 ? 101.0f : 35.0f + 50.0f * a.animo.coraggio;
@@ -254,7 +262,7 @@ void Mondo::guardia(std::size_t i) {
         if (g.da_sparo < 20) portata += 3.0f;                // col silenziatore resta solo il gesto
     }
     if (a.allertata) portata = std::max(portata, 24.0f);
-    const bool vede = esito == Esito::in_corso && a.abbagliato == 0 && d < portata && (scarto < (a.allertata ? 1.9f : 1.15f) || d < (a.allertata ? 0.9f : 0.5f)) && m_.vede(occhi, suo);
+    const bool vede = esito == Esito::in_corso && a.abbagliato == 0 && d < portata && (scarto < (a.allertata ? 1.9f : 1.15f) || d < (a.allertata ? 0.9f : 0.5f)) && m_.vede(occhi, suo) && !in_mezzo(occhi, suo);
     if (vede) {
         a.da_vista = 0, a.ultimo = g.p, a.corsa = {g.vx, g.vy, 0}, a.previsto = false, a.conosce = a.conosce || a.allertata;
         if (!a.allertata) {

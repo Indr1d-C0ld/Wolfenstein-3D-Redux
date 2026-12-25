@@ -34,7 +34,7 @@ enum class Suono : std::uint8_t {
     coltello, lama, lancio, rimbalzo, abbaio, ringhio, morso, guaito, ordine, grido, perfetta, inceppata, sfiora, trascina, giri, fiala, schianto, sveglia,
     colpo_legno, vetro, coccio, spruzzo, crollo, sfrigola, sfiato,
     incarico, mancato, innesco, scasso, morse, motore, gorgoglio, bussa,
-    sparo_doppietta, corda, sparo_razzo, getto, pianta, incendio, abbaglio, guazzo, scossa, idrovora, QUANTI
+    sparo_doppietta, corda, sparo_razzo, getto, pianta, incendio, abbaglio, guazzo, scossa, idrovora, campana, treno, fischio, QUANTI
 };
 const char* nome(Suono s);
 struct Evento { Suono suono; Punto p; float forza = 1; };
@@ -62,9 +62,9 @@ const char* nome(Merito::Tipo t);
 // Con che cosa cade un nemico: prima le armi, nell'ordine dei modelli. Il fuoco che resta a terra è di chi l'ha acceso
 enum class Causa : std::uint8_t { pistola, mitra, fucile, rotante, doppietta, balestra, segnalatore, lanciafiamme, lama, scoppio, altrui, QUANTE };
 // Chi o che cosa ha ferito chi gioca: prima i nemici, nell'ordine dei tipi. Da `scoppio` in poi protegge ciò che è ignifugo
-enum class Colpa : std::uint8_t { guardia, ss, ufficiale, mutante, cane, castellano, primario, fonditore, caduta, scoppio, fiamme, veleno, colata, palombaro, scossa, QUANTE };       // in fondo i nuovi: nei salvataggi sta il numero
+enum class Colpa : std::uint8_t { guardia, ss, ufficiale, mutante, cane, castellano, primario, fonditore, caduta, scoppio, fiamme, veleno, colata, palombaro, scossa, capostazione, treno, QUANTE };       // in fondo i nuovi: nei salvataggi sta il numero
 const char* nome(Colpa c);                                  // come si legge dopo «per colpa di»
-inline Colpa colpa_di(Tipo t) { return t == Tipo::palombaro ? Colpa::palombaro : static_cast<Colpa>(t); }
+inline Colpa colpa_di(Tipo t) { return t == Tipo::palombaro ? Colpa::palombaro : t == Tipo::capostazione ? Colpa::capostazione : static_cast<Colpa>(t); }
 inline Causa causa_di(Modello m) { return static_cast<Causa>(static_cast<int>(m) - 1); }
 
 struct Tracciante { Punto a, b; std::int16_t vita; bool nemico; };
@@ -103,6 +103,7 @@ struct Giocatore : Corredo {
     bool fiatato = false;                  // l'ultimo fiato si spende una volta
     int perfette = 0, doppioni = 0;        // ricariche al momento giusto; reperti che si avevano già
     int fulminati = 0, pompate = 0, guadi = 0;       // passi nell'acqua; nemici presi dalla corrente nell'acqua; volte che ha mosso il comando delle pompe
+    int travolti = 0, segnalati = 0, coperti = 0, capo_travolto = 0, sfiorato = 0;     // nemici presi dal treno; comandi del segnale mossi; colpi nascosti dal fragore; volte che il treno ha preso chi lo comanda; volte che ha preso chi gioca
     int ripresi = 0, accesi = 0, abbagliati = 0, sfondate = 0;           // dardi raccolti; nemici in fiamme e accecati; porte aperte a schioppettate
     Punto occhio() const { return {p.x, p.y, p.z + occhi - scalino}; }
 };
@@ -180,6 +181,7 @@ struct Guardia {
     int brucia = 0, abbagliato = 0;            // tic: è in fiamme e corre; non vede niente
     Causa acceso_da = Causa::lanciafiamme;
     bool arso = false;             // è caduto bruciando
+    int scansa = 0, investito = 0; // tic: si sta togliendo dai binari; il treno l'ha appena preso
 };
 
 struct Bomba {
@@ -189,6 +191,7 @@ struct Bomba {
     float ang = 0;
     bool ferma = false;
     bool fiala = false;            // non scoppia: si rompe dove tocca e lascia una nube
+    bool lanterna = false;         // come una fiala, ma quello che lascia brucia
     int danno = 125, suo = 70;     // a chi gli sta intorno, e a chi gioca
     float raggio = 3.0f;
 };
@@ -294,6 +297,25 @@ public:
     struct Cavo { int cosa = 0, tempo = 0; };
     std::vector<Cavo> cavi;                 // quando l'acqua li tocca e c'è corrente, a intervalli scaricano
     static constexpr int AVVISO = 150, SCARICA = 200, GIRO = 260;        // tic: comincia a frizzare, colpisce, ricomincia
+    // i treni dello Scalo: treni.cpp
+    struct Linea {
+        enum Stato : std::uint8_t { attesa, avviso, corre } stato = attesa;
+        bool lungo_x = true;
+        float da = 0, a = 0, mezzo = 0, z = 0;                  // da un muro all'altro, il centro dei binari e la loro quota
+        int tempo = 0, durata = 0, verso = 1;                   // tic che mancano, o passati dall'avviso; quanti ne dura; da che parte va
+        float testa = 0;                                        // dov'è la locomotiva
+        std::vector<int> carri;                                 // le cose che la compongono, la locomotiva per prima
+        bool preso = false;                                     // a ogni passaggio investe chi gioca una volta sola
+        Punto punto(float lungo) const { return lungo_x ? Punto{lungo, mezzo, z} : Punto{mezzo, lungo, z}; }
+        float su(const Punto& p) const { return lungo_x ? p.x : p.y; }
+        float fuori(const Punto& p) const { return (lungo_x ? p.y : p.x) - mezzo; }
+    };
+    static constexpr int PREAVVISO = 3 * TIC;                   // la campana suona per tre secondi
+    std::vector<Linea> linee;
+    bool via_libera = true;                                     // il comando del segnale, uno per tutto il piano
+    const Linea* pericolo(const Punto& p, float largo = 0.75f) const;      // i binari su cui sta passando, o sta per passare, un treno
+    float fragore(const Punto& p) const;                        // da 0 a 1: quanto il treno copre gli altri rumori
+    bool in_mezzo(const Punto& a, const Punto& b) const;        // un carro toglie la vista
     int apertura = 0;                       // saracinesca: 0 chiusa, 100 aperta
     int allarme = 0;                        // tic di allarme che restano
     Condotta ora, fama;                     // come si sta giocando, e che cosa si dice già
@@ -392,6 +414,7 @@ private:
     void sveglia(const Guardia& capo, int quanti);
     void parabola(const Guardia& a, const Punto& meta, float volo, Bomba b);
     void versa(const Punto& p);
+    void infrange(const Punto& p);          // una lanterna
     void muovi_nubi();
     void ferisci(int danno, const Punto& da, Colpa di);
     void merita(Merito::Tipo t, int punti);
@@ -401,6 +424,13 @@ private:
     void muovi_acqua();
     void folgora(const Punto& p, float raggio, int danno, int suo, Colpa di);        // la corrente corre nell'acqua
     float impaccio(const Punto& p) const { return 1.0f - 0.55f * std::min(1.0f, immerso(p) * 2.0f); }
+    // treni.cpp
+    void posa_treni();
+    void muovi_treni();
+    void avvisa(Linea& l, int durata);
+    void travolge(Linea& l);
+    void si_scansa(Guardia& a, const Linea& l);
+    int fischia(const Punto& da);           // chiama un treno sulle linee vicine: quante
     // animo.cpp
     void da_un_carattere(Guardia& a, std::uint32_t quale);
     void osserva();

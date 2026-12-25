@@ -19,8 +19,9 @@ constexpr std::array<const char*, static_cast<std::size_t>(Sup::QUANTE)> NOMI = 
     "tubi", "ventola", "forno", "neon", "quadro", "leva", "saracinesca", "uscita", "colata", "gradino", "pilastro", "cielo", "selciato",
     "pietra", "pietra_alta", "muschio", "marmo", "marmo_crepa", "marmo_scarico", "carta", "blu", "blu_alta", "cella_blu", "cella_ossa", "legno", "acciaio", "divieto", "porta_acciaio", "mattone_rosso", "mattone_misto", "roccia", "tessera", "intonaco", "grigio", "binario",
     "porta", "porta_oro", "porta_arg", "porta_mag", "stipite",
-    "piastrella", "calcare", "vasca", "fondo", "condotta", "manometri", "oblo", "pompa"};
-constexpr std::array<const char*, 8> USI = {"niente", "leva", "quadro", "saracinesca", "uscita", "porta", "segreto", "pompa"};
+    "piastrella", "calcare", "vasca", "fondo", "condotta", "manometri", "oblo", "pompa",
+    "fuliggine", "maiolica", "banchina", "rotaie_x", "rotaie_y", "galleria", "orologio", "tabellone", "segnale"};
+constexpr std::array<const char*, 9> USI = {"niente", "leva", "quadro", "saracinesca", "uscita", "porta", "segreto", "pompa", "segnale"};
 constexpr std::array<const char*, 4> SERRE = {"nessuna", "oro", "argento", "magnete"}, GRUPPI = {"fissa", "elettrica", "tremula", "emergenza"};
 constexpr const char LATI[] = "oens";
 
@@ -84,7 +85,7 @@ float Cella::sopra(float x, float y) const {
 const char* nome(Sup s) { return NOMI[static_cast<std::size_t>(s)]; }
 
 const char* nome(Tipo t) {
-    constexpr const char* n[] = {"guardia", "ss", "ufficiale", "mutante", "cane", "castellano", "primario", "fonditore", "palombaro"};
+    constexpr const char* n[] = {"guardia", "ss", "ufficiale", "mutante", "cane", "castellano", "primario", "fonditore", "palombaro", "capostazione"};
     return n[static_cast<std::size_t>(t)];
 }
 
@@ -145,6 +146,10 @@ Mappa Mappa::leggi(const std::string& testo) {
             std::string stato;
             if (!(r >> m.acqua_bassa >> m.acqua_alta) || !m.allagabile()) throw std::runtime_error("acqua: servono la quota bassa e quella alta");
             r >> stato, m.acqua_ferma = stato == "ferma";
+        } else if (voce == "treni") {
+            std::string stato;
+            if (!(r >> m.treni) || m.treni < 0 || m.treni > 600) throw std::runtime_error("treni: serve ogni quanti secondi, fino a 600");
+            r >> stato, m.linea_ferma = stato == "fermi";
         } else if (voce == "ambiente") {
             r >> m.ambiente[0] >> m.ambiente[1] >> m.ambiente[2];
         } else if (voce == "luce") {
@@ -273,6 +278,7 @@ std::string Mappa::scrivi() const {
     riga({"luna", num(luna[0]), num(luna[1]), num(luna[2]), num(luna_colore[0]), num(luna_colore[1]), num(luna_colore[2])});
     riga({"ambiente", num(ambiente[0]), num(ambiente[1]), num(ambiente[2])});
     if (allagabile()) riga({"acqua", num(acqua_bassa), num(acqua_alta), acqua_ferma ? "ferma" : ""});
+    if (treni || linea_ferma) riga({"treni", std::to_string(treni), linea_ferma ? "fermi" : ""});
     for (const Sala& q : sale) riga({"sala", q.nome, std::to_string(q.x), std::to_string(q.y), std::to_string(q.w), std::to_string(q.h)});
     for (const Luce& l : luci) riga({"luce", num(l.p.x), num(l.p.y), num(l.p.z), num(l.r), num(l.g), num(l.b), num(l.raggio), GRUPPI[static_cast<std::size_t>(l.gruppo)]});
     for (const Oggetto& o : oggetti) riga({"oggetto", o.tipo, num(o.p.x), num(o.p.y), num(o.p.z), num(std::round(o.ang / GRADI))});

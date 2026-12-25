@@ -1,7 +1,8 @@
 // Chi comanda un distretto. Tre maniere diverse di stare in un'arena, ognuna con un gesto che avvisa e un momento in cui è scoperta:
 // il Castellano spazza la sala con due rotanti e poi deve lasciarle raffreddare; il Primario tiene le distanze, lancia fiale e
 // sveglia i suoi; il Fonditore cammina, tira granate a parabola e da vicino batte il martello, che si evita con un salto;
-// il Palombaro apre le chiuse, nell'acqua è svelto e la elettrizza: ci si salva all'asciutto, o rimettendo in moto le pompe.
+// il Palombaro apre le chiuse, nell'acqua è svelto e la elettrizza: ci si salva all'asciutto, o rimettendo in moto le pompe;
+// il Capostazione sta oltre i binari, tira lanterne accese e fischia: il treno arriva per chi gioca, ma se lui insegue da vicino non guarda.
 #include <algorithm>
 #include <cmath>
 
@@ -49,6 +50,7 @@ int Mondo::incassa(Guardia& a, int danno, const Punto& da, Parte parte) {
         if (!davanti) k = 1.45f, suona(Suono::sfiato, a.p, 0.7f), grana({a.p.x - 0.2f * std::cos(a.ang), a.p.y - 0.2f * std::sin(a.ang), a.p.z + 0.65f}, Grana::fumo, 6, 0.02f, {-std::cos(a.ang), -std::sin(a.ang), 0.4f});
         if (immerso(a.p) < 0.04f) k *= 1.2f;                // all'asciutto il peso dello scafandro è tutto suo
     }
+    if (a.tipo == Tipo::capostazione && a.investito == 0) k *= 0.85f;       // il cappotto è imbottito; contro il treno non serve
     if (!davanti) k *= 1.25f;
     if (a.fase == Fase::ricarica) k *= 1.5f;                // il momento buono
     return std::max(1, static_cast<int>(static_cast<float>(danno) * k));
@@ -123,6 +125,20 @@ void Mondo::versa(const Punto& p) {
     nubi.push_back({{p.x, p.y, z > -999.0f ? z : p.z}, 1.6f, 4 * TIC});
 }
 
+// Una lanterna: vetro e petrolio, che si allarga in tre lingue
+void Mondo::infrange(const Punto& p) {
+    suona(Suono::vetro, p, 1.2f), rumore(p, 9.0f);
+    schegge(p, {0, 0, 1}, Materia::vetro, 1.0f), urti.push_back({p, {0, 0, 1}, Materia::vetro, 1.2f, vista_.intero()});
+    grana(p, Grana::brace, 14, 0.03f, {0, 0, 0.5f});
+    accendi(p, 5 * TIC, Causa::altrui, 0.5f);
+    const float giro_ = caso_.fra(0, 2 * PI);
+    for (int k = 0; k < 3; ++k) {
+        const float v = giro_ + 2 * PI / 3 * static_cast<float>(k);
+        const Punto q{p.x + 0.62f * std::cos(v), p.y + 0.62f * std::sin(v), p.z};
+        if (m_.vede({p.x, p.y, p.z + 0.1f}, {q.x, q.y, q.z + 0.1f})) accendi(q, 4 * TIC, Causa::altrui, 0.42f);
+    }
+}
+
 // Un lancio a parabola che arriva sul punto dato
 void Mondo::parabola(const Guardia& a, const Punto& meta, float volo, Bomba b) {
     const float ang = std::atan2(meta.y - a.p.y, meta.x - a.p.x);
@@ -151,6 +167,7 @@ void Mondo::capo_agisce(Guardia& a, bool vede, float d) {
         if (a.tipo == Tipo::castellano && s == 1) notizia = "La corazza si apre.", suona(Suono::schianto, a.p, 0.8f), grana({a.p.x, a.p.y, a.p.z + 0.7f}, Grana::scintilla, 40, 0.06f, {0, 0, 0.4f});
         if (a.tipo == Tipo::primario) sveglia(a, s + 1);
         if (a.tipo == Tipo::palombaro && m_.allagabile()) pompe = false, notizia = "Il Palombaro apre le chiuse: l'acqua sale.", suona(Suono::gorgoglio, a.p, 1.5f);
+        if (a.tipo == Tipo::capostazione && !linee.empty() && !via_libera) via_libera = true, notizia = "Il Capostazione ridà via libera.", suona(Suono::scatto, a.p, 1.5f);
     }
     const int st = a.stadio;
     auto scoperto = [&](int quanto) { fase(a, Fase::ricarica, quanto); };
@@ -270,6 +287,49 @@ void Mondo::capo_agisce(Guardia& a, bool vede, float d) {
             }
             break;
         }
+        case Tipo::capostazione:
+            if (a.fase == Fase::mira) {
+                if (a.tempo < a.attesa - 8) volta(a, verso, 0.07f);
+                if (a.tempo >= a.attesa) {
+                    a.da_sparo = 0, --a.raffica;
+                    const float cs = std::cos(a.ang), sn = std::sin(a.ang), dd = std::max(1.0f, d), cono = 0.06f * std::sqrt(caso_.uno()), q = caso_.fra(0, 2 * PI);
+                    const Punto o{a.p.x + cs * 0.4f + sn * 0.1f, a.p.y + sn * 0.4f - cs * 0.1f, a.p.z + 0.72f};
+                    suona(Suono::sparo_pistola, a.p, 1.1f);
+                    proiettile(o, a.ang + cono * std::cos(q), (g.p.z + (g.basso ? 0.28f : 0.5f) - o.z) / dd + cono * 0.5f * std::sin(q), tratti(a.tipo).danno, a);
+                    if (a.raffica % 2 == 0) rumore(a.p, 25.0f);
+                    fase(a, Fase::spara);
+                }
+            } else if (a.fase == Fase::spara) {
+                if (a.tempo >= 14) { if (a.raffica > 0 && vede) fase(a, Fase::mira, 17); else scoperto(60 - 8 * st); }
+            } else if (a.fase == Fase::lancia) {            // la lanterna che ha in mano, poi una di riserva
+                volta(a, verso, 0.08f);
+                if (a.tempo == 24 || (st == 2 && a.tempo == 44)) {
+                    const float volo = (0.50f + 0.055f * d) * TIC, piu = a.tempo == 24 ? 0.0f : 1.3f;
+                    a.da_sparo = 0;
+                    Bomba b;
+                    b.fiala = b.lanterna = true, b.miccia = 4 * TIC;
+                    parabola(a, {g.p.x + g.vx * volo * 0.5f - std::sin(verso) * piu, g.p.y + g.vy * volo * 0.5f + std::cos(verso) * piu, g.p.z}, volo, b);
+                }
+                if (a.tempo >= (st == 2 ? 62 : 42)) scoperto(72 - 10 * st);
+            } else if (a.fase == Fase::agguato) {           // il fischietto alle labbra e la paletta alzata
+                volta(a, verso, 0.05f);
+                if (a.tempo == 14) {
+                    suona(Suono::fischietto, a.p, 1.6f);
+                    notizia = fischia(a.p) ? "Il Capostazione fischia: arriva il treno!" : "Il Capostazione fischia, ma la linea è bloccata.";
+                }
+                if (a.tempo >= 48) fase(a, Fase::sposta);
+            } else if (a.fase == Fase::ricarica) {
+                volta(a, verso, 0.02f);
+                if (a.tempo >= a.attesa) a.cammino.clear(), fase(a, Fase::sposta);
+            } else {
+                if (d > 3.2f || !vede) insegue(a, ANDATURA * (1.05f + 0.16f * static_cast<float>(st)));
+                else volta(a, verso, 0.08f);
+                const bool pronto = std::any_of(linee.begin(), linee.end(), [&](const Linea& l) { return l.stato == Linea::attesa && lontano(a.p, l.punto(std::clamp(l.su(a.p), l.da, l.a))) < 14.0f; });
+                if (a.calma == 0 && a.tempo > 16 && pronto) a.calma = (11 - 2 * st) * TIC, fase(a, Fase::agguato);
+                else if (vede && d > 2.8f && d < 11.0f && a.tempo > 40 - 8 * st && caso_.fino(100) < 38) fase(a, Fase::lancia);
+                else if (vede && d < 15.0f && a.tempo > 40 - 8 * st) a.raffica = 2 + st, fase(a, Fase::mira, 36 - 4 * st);
+            }
+            break;
         default:
             if (a.fase == Fase::mira) {
                 volta(a, verso, 0.05f);

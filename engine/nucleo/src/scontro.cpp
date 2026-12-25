@@ -207,7 +207,8 @@ void Mondo::muovi_bombe() {
             const Punto p{b.p.x, b.p.y, b.p.z + 0.12f};
             const Bomba era = b;
             bombe.erase(bombe.begin() + static_cast<std::ptrdiff_t>(i--));
-            if (era.fiala) versa(p);
+            if (era.lanterna) infrange(p);
+            else if (era.fiala) versa(p);
             else scoppia(p, era.danno, era.raggio, era.suo, era.nemica);
             continue;
         }

@@ -126,7 +126,7 @@ Ruolo Livello::adatto(const Nodo& n, Dado& d) const {
 void Livello::veste(int i, const Pelle& p) {
     for (const Casella& c : celle(i, false)) {
         Cella& k = mappa.at(c.x, c.y);
-        if (k.pav != Sup::cassa && !k.colata) k.pav = p.pav;
+        if (k.pav != Sup::cassa && !k.colata && k.pav != Sup::rotaie_x && k.pav != Sup::rotaie_y) k.pav = p.pav;
         if (!k.cielo) k.sof = p.sof;
         if (!k.tondo && k.pav != Sup::cassa && k.f == 0) k.lato = p.lato, k.alto = p.alto;
         for (int f = 0; f < 4; ++f) {
@@ -135,7 +135,7 @@ void Livello::veste(int i, const Pelle& p) {
             Cella& m = mappa.at(x, y);
             const auto faccia = static_cast<std::size_t>(f ^ 1);
             const Sup era = m.pelle[faccia] != Sup::niente ? m.pelle[faccia] : m.lato;
-            if (era == Sup::leva || era == Sup::quadro || era == Sup::uscita || era == Sup::pompa) continue;
+            if (era == Sup::leva || era == Sup::quadro || era == Sup::uscita || era == Sup::pompa || era == Sup::segnale || era == Sup::galleria) continue;
             m.pelle[faccia] = p.lato, m.pelle_alta[faccia] = p.alto;
         }
     }
@@ -163,14 +163,14 @@ bool Livello::riempi() {
     for (int y = 1; y < h_ - 1; ++y)
         for (int x = 1; x < w_ - 1; ++x) {
             const Cella& c = mappa.at(x, y);
-            if (di(x, y) >= 0) stato(x, y) = c.tondo || c.pav == Sup::cassa || c.colata || c.f > 0.3f ? piena : libera;
+            if (di(x, y) >= 0) stato(x, y) = c.tondo || c.pav == Sup::cassa || c.colata || c.f > 0.3f ? piena : c.pav == Sup::rotaie_x || c.pav == Sup::rotaie_y ? riservata : libera;
         }
     a_mano_ = true;
     auto riserva = [&](int x, int y) { if (dentro(x, y) && di(x, y) >= 0 && stato(x, y) == libera) stato(x, y) = riservata; };
     for (int y = 1; y < h_ - 1; ++y)
         for (int x = 1; x < w_ - 1; ++x) {
             if (di(x, y) == -2) for (int f = 0; f < 4; ++f) riserva(x + DX[f], y + DY[f]), riserva(x + 2 * DX[f], y + 2 * DY[f]);
-            if (const Uso u = mappa.at(x, y).uso; u == Uso::leva || u == Uso::quadro || u == Uso::uscita || u == Uso::pompa) for (int f = 0; f < 4; ++f) riserva(x + DX[f], y + DY[f]);
+            if (const Uso u = mappa.at(x, y).uso; u == Uso::leva || u == Uso::quadro || u == Uso::uscita || u == Uso::pompa || u == Uso::segnale) for (int f = 0; f < 4; ++f) riserva(x + DX[f], y + DY[f]);
         }
     for (const Oggetto& o : mappa.oggetti) if (const int x = static_cast<int>(o.p.x), y = static_cast<int>(o.p.y); dentro(x, y) && di(x, y) >= 0 && stato(x, y) != piena) stato(x, y) = ingombro(o.tipo) > 0 || o.tipo == "barile" ? piena : usata;
     for (const Posto& p : mappa.posti) if (const int x = static_cast<int>(p.p.x), y = static_cast<int>(p.p.y); dentro(x, y) && di(x, y) >= 0 && stato(x, y) == libera) stato(x, y) = usata;

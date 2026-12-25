@@ -9,7 +9,7 @@
 
 namespace officina {
 
-enum class Quartiere : std::uint8_t { castello, bunker, officine, cisterne, QUANTI };
+enum class Quartiere : std::uint8_t { castello, bunker, officine, cisterne, scalo, QUANTI };
 const char* nome(Quartiere q);
 
 // Che cosa ha di particolare un piano: si legge sulla mappa della spedizione, prima di scegliere

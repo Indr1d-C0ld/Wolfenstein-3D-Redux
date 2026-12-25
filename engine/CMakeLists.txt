@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(officina LANGUAGES CXX VERSION 0.56.0)       # il numero di mezzo è quello dell'ultima nota
+project(officina LANGUAGES CXX VERSION 0.57.0)       # il numero di mezzo è quello dell'ultima nota
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -13,7 +13,7 @@ endif()
 find_package(Threads REQUIRED)
 
 # Le regole: nessuna dipendenza, stesso risultato con lo stesso seme
-add_library(nucleo STATIC nucleo/src/mappa.cpp nucleo/src/armi.cpp nucleo/src/mondo.cpp nucleo/src/acqua.cpp nucleo/src/lezioni.cpp nucleo/src/bottino.cpp nucleo/src/arsenale.cpp nucleo/src/guardie.cpp nucleo/src/scontro.cpp)
+add_library(nucleo STATIC nucleo/src/mappa.cpp nucleo/src/armi.cpp nucleo/src/mondo.cpp nucleo/src/acqua.cpp nucleo/src/treni.cpp nucleo/src/lezioni.cpp nucleo/src/bottino.cpp nucleo/src/arsenale.cpp nucleo/src/guardie.cpp nucleo/src/scontro.cpp)
 target_include_directories(nucleo PUBLIC nucleo/include)
 # La resa a 8 bit: scrive su una tela, non sa cosa sia una finestra
 add_library(grafica STATIC grafica/src/tela.cpp grafica/src/caratteri.cpp grafica/src/palette.cpp grafica/src/risorse.cpp grafica/src/squadra.cpp grafica/src/luci.cpp grafica/src/resa.cpp)
@@ -51,12 +51,13 @@ else()
 endif()
 
 enable_testing()
-add_executable(prove test/prove.cpp test/figure.cpp test/notte.cpp test/obiettivi.cpp test/incarichi.cpp test/arsenale.cpp test/prima_notte.cpp test/cisterne.cpp)
+add_executable(prove test/prove.cpp test/figure.cpp test/notte.cpp test/obiettivi.cpp test/incarichi.cpp test/arsenale.cpp test/prima_notte.cpp test/cisterne.cpp test/scalo.cpp)
 target_include_directories(prove PRIVATE terzi)
 target_link_libraries(prove PRIVATE scena)
 target_compile_definitions(prove PRIVATE DATI="${CMAKE_CURRENT_SOURCE_DIR}/../data")
 add_test(NAME nucleo COMMAND prove -ts=nucleo)
 add_test(NAME cisterne COMMAND prove -ts=cisterne)
+add_test(NAME scalo COMMAND prove -ts=scalo)
 add_test(NAME partite COMMAND prove -ts=partite)
 add_test(NAME resa COMMAND prove -ts=resa)
 add_test(NAME generatore COMMAND prove -ts=generatore)

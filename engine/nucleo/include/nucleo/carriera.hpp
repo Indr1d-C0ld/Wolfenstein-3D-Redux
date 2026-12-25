@@ -19,7 +19,7 @@ struct Spedizione;
 // Le statistiche, nell'ordine in cui si leggono sul fascicolo
 enum class Conto : std::uint8_t {
     notti, vinte, prima_alba, piani, cadute, secondi, metri,
-    guardie, scelti, ufficiali, mutanti, cani, castellano, primario, fonditore, palombaro, ricercatori,
+    guardie, scelti, ufficiali, mutanti, cani, castellano, primario, fonditore, palombaro, capostazione, ricercatori,
     pistola, mitra, fucile, rotante, doppietta, balestra, segnalatore, lanciafiamme, lama, scoppi, altrui,
     sparati, a_segno, testa, silenziose, sorprese, lontani, disarmati, subiti,
     segreti, casse, tesori, moneta, reperti, doppioni, rotti, studiati, perfette,
@@ -27,6 +27,7 @@ enum class Conto : std::uint8_t {
     incarichi, radio, carte, deposito, prigioniero, dispaccio, centrale, colture,
     dardi, accesi, abbagliati, sfondate,
     fulminati, pompate,
+    travolti, segnalati, coperti, sfiorato,
     QUANTI
 };
 const char* nome(Conto c);                                  // come si legge

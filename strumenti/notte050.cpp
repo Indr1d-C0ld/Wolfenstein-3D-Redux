@@ -1,6 +1,6 @@
-// I quattro distretti come plastici tagliati a meta': sopra gli edifici sotto la luna, sotto le sale accese. Per la mappa della spedizione.
+// I cinque distretti come plastici tagliati a meta': sopra gli edifici sotto la luna, sotto le sale accese. Per la mappa della spedizione.
 // Un'unita' = 4 punti; ogni plastico e' largo 80 unita' e ai due bordi terreno, strati e galleria sono uguali, cosi' si accostano in ogni ordine.
-// Uso: notte050 uscita.raw fili cosa(0 castello, 1 bunker, 2 officine, 3 cisterne, 4 le targhe dei piani)      scrive coppie materiale e tono; +64 = alla luce calda
+// Uso: notte050 uscita.raw fili cosa(0 castello, 1 bunker, 2 officine, 3 cisterne, 4 scalo, 5 le targhe dei piani)      scrive coppie materiale e tono; +64 = alla luce calda
 #include "solidi.hpp"
 constexpr int L = 320, A = 400, SOTTO = 100, TARGA = 40, TARGHE = 7; constexpr float Q = 4.0f, SUOLO = 27.0f, TAGLIO = 13.0f, CHINO = 0.16f;
 enum Roba : std::uint8_t { VIA, SASSO, ROCCIA, TERRENO, CEMENTO_, MATTONE_, TEGOLA, METALLO, LEGNO, NEVE, VETRO, FUSO, VERDE_, ABETE, SCURO, RAME_, PORTA, SMALTO, PANNO_, SPENTO, DENARO, ACQUA_ };
@@ -36,10 +36,27 @@ static float altezza(float x, float z, int quale) {
     return h;
 }
 struct Sala { float x0, x1, y0, y1; bool volta; Roba muro; };
-constexpr Sala SALE[4][4] = {{{-31, -11, 5.5f, 17, true, SASSO}, {-4, 29, 4, 15.5f, true, SASSO}, {-50, 50, 7, 11.5f, false, SASSO}, {-9.5f, -5.5f, 7, 40, false, SASSO}},
+constexpr Sala SALE[5][4] = {{{-31, -11, 5.5f, 17, true, SASSO}, {-4, 29, 4, 15.5f, true, SASSO}, {-50, 50, 7, 11.5f, false, SASSO}, {-9.5f, -5.5f, 7, 40, false, SASSO}},
     {{-33, -5, 5.5f, 17.5f, false, CEMENTO_}, {3, 32, 4, 17, false, CEMENTO_}, {-50, 50, 7, 11.5f, false, SASSO}, {-2.5f, 1.0f, 7, 34, false, CEMENTO_}},
     {{-33, -3, 3.5f, 17.5f, false, MATTONE_}, {8, 31, 5, 16, true, MATTONE_}, {-50, 50, 7, 11.5f, false, SASSO}, {1.0f, 4.6f, 7, 30, false, METALLO}},
-    {{-34, -6, 3.0f, 18, true, SASSO}, {4, 32, 4, 16, false, MATTONE_}, {-50, 50, 7, 11.5f, false, SASSO}, {-3.6f, 0.4f, 7, 34, false, MATTONE_}}};
+    {{-34, -6, 3.0f, 18, true, SASSO}, {4, 32, 4, 16, false, MATTONE_}, {-50, 50, 7, 11.5f, false, SASSO}, {-3.6f, 0.4f, 7, 34, false, MATTONE_}},
+    {{-34, -6, 3.0f, 18, true, MATTONE_}, {4, 32, 4, 16, true, MATTONE_}, {-50, 50, 7, 11.5f, false, SASSO}, {-3.6f, 0.4f, 7, 34, false, METALLO}}};
+static void trenino(Q3& s, V c, float k) {                                          // una locomotiva di profilo, col muso a sinistra; c sta sul binario
+    if (s.cassa(c + V{0, 4.0f * k, 0}, {6.4f * k, 5.0f * k, 2.4f * k}) > 2.0f) { s.d = std::min(s.d, s.cassa(c + V{0, 4.0f * k, 0}, {6.4f * k, 5.0f * k, 2.4f * k}) - 0.6f); return; }
+    Q3 b; b.p = (s.p - c) * (1.0f / k); b.d = 1e6f; b.m = NIENTE;
+    b.u(b.cassa({0, 1.9f, 0}, {5.6f, 0.35f, 1.5f}, 0.05f), SCURO), b.u(b.cilx({-1.4f, 3.7f, 0}, 3.6f, 1.55f, 0.1f), PORTA), b.u(b.cilx({-4.6f, 3.7f, 0}, 0.8f, 1.7f, 0.2f), SCURO), b.u(b.cilx({1.0f, 3.7f, 0}, 0.2f, 1.7f, 0.05f), RAME_), b.u(b.cilx({-2.2f, 3.7f, 0}, 0.2f, 1.7f, 0.05f), RAME_);
+    b.u(b.cily({-4.4f, 6.0f, 0}, 1.1f, 0.55f, 0.1f), SCURO), b.u(b.cily({-4.4f, 7.1f, 0}, 0.25f, 0.85f, 0.1f), RAME_), b.u(b.uovo({-1.0f, 5.2f, 0}, {0.8f, 0.9f, 0.8f}), RAME_);
+    b.u(b.cassa({3.8f, 4.4f, 0}, {1.7f, 2.4f, 1.8f}, 0.1f), PORTA), b.u(b.cassa({3.8f, 7.0f, 0}, {2.1f, 0.25f, 2.1f}, 0.1f), SCURO), b.u(b.cassa({3.8f, 5.4f, 1.8f}, {0.8f, 0.7f, 0.15f}, 0.05f), VETRO), b.u(b.cassa({0.6f, 3.0f, 1.7f}, {1.5f, 1.0f, 0.4f}, 0.1f), PORTA);
+    for (float x : {-3.4f, -0.4f, 2.6f}) for (float z : {-1.6f, 1.6f}) b.u(b.cilz({x, 1.15f, z}, 0.25f, 1.15f, 0.05f), PANNO_), b.u(b.cilz({x, 1.15f, z * 1.2f}, 0.15f, 0.35f, 0.05f), RAME_); b.u(b.cassa({-0.4f, 0.9f, 2.0f}, {3.4f, 0.16f, 0.1f}, 0.02f), METALLO);
+    b.u(b.palla({-5.6f, 5.0f, 0}, 0.55f), VETRO); s.u(b.d * k, static_cast<Roba>(b.m));
+}
+static void carrozza(Q3& s, V c, float k) {
+    if (s.cassa(c + V{0, 4.0f * k, 0}, {6.2f * k, 4.4f * k, 2.4f * k}) > 2.0f) { s.d = std::min(s.d, s.cassa(c + V{0, 4.0f * k, 0}, {6.2f * k, 4.4f * k, 2.4f * k}) - 0.6f); return; }
+    Q3 b; b.p = (s.p - c) * (1.0f / k); b.d = 1e6f; b.m = NIENTE;
+    b.u(b.cassa({0, 4.2f, 0}, {5.6f, 2.2f, 1.8f}, 0.2f), PORTA), b.u(std::max(std::hypot(b.p.y - 4.6f, b.p.z) - 2.5f, std::max(5.8f - b.p.y, std::abs(b.p.x) - 5.8f)), SCURO), b.u(b.cassa({0, 1.8f, 0}, {5.4f, 0.3f, 1.4f}, 0.05f), SCURO), b.u(b.cassa({0, 3.6f, 1.8f}, {5.5f, 0.14f, 0.12f}, 0.02f), RAME_);
+    for (int i = 0; i < 5; ++i) b.u(b.cassa({-4.2f + 2.1f * static_cast<float>(i), 4.9f, 1.8f}, {0.7f, 0.7f, 0.12f}, 0.05f), VETRO); for (float x : {-3.8f, 3.8f}) for (float z : {-1.5f, 1.5f}) b.u(b.cilz({x, 0.9f, z}, 0.25f, 0.9f, 0.05f), METALLO);
+    s.u(b.d * k, static_cast<Roba>(b.m));
+}
 static Q3 mondo(V p, int quale) {
     Q3 s; s.p = p;
     const float suolo = p.y - altezza(p.x, p.z, quale), rupe = quale == 0 && p.y > 22.0f ? 1.1f * (rumore(p * 0.55f) - 0.5f) + 0.6f * (rumore(p * 1.3f) - 0.5f) : 0.0f;
@@ -79,6 +96,16 @@ static Q3 mondo(V p, int quale) {
             }
             s.u(s.cilx({18.0f, 14.4f, 2.0f}, 14.0f, 0.75f, 0.1f), RAME_);
             lampada(-24, 16.5f), lampada(-16, 16.5f), lampada(16.5f, 15.4f), lampada(29.0f, 15.4f);
+        } else if (quale == 4) {
+            // a sinistra una banchina col treno fermo sotto la volta, a destra la rimessa: una locomotiva sulla fossa, il paranco
+            s.u(s.cassa({-20.0f, 3.4f, -1.0f}, {13.6f, 2.2f, 4.0f}, 0.1f), SASSO), s.u(s.cassa({-20.0f, 5.7f, 2.6f}, {13.6f, 0.2f, 0.5f}, 0.05f), SMALTO);
+            for (float z : {4.6f, 9.6f}) s.u(s.cassa({-20.0f, 3.5f, z}, {13.8f, 0.25f, 0.25f}, 0.05f), METALLO); for (int i = 0; i < 9; ++i) s.u(s.cassa({-32.0f + 3.0f * static_cast<float>(i), 3.1f, 7.1f}, {0.6f, 0.25f, 3.6f}, 0.05f), LEGNO);
+            trenino(s, {-26.0f, 3.7f, 7.1f}, 0.92f); carrozza(s, {-14.2f, 3.7f, 7.1f}, 0.92f);
+            for (float x : {-29.0f, -20.0f, -11.0f}) s.u(s.cily({x, 10.4f, 0.0f}, 5.0f, 0.55f, 0.1f), METALLO), s.u(s.cily({x, 15.0f, 0.0f}, 0.5f, 1.2f, 0.1f), METALLO); s.u(s.cilz({-20.0f, 13.4f, 2.0f}, 0.4f, 1.9f, 0.1f), SMALTO), s.u(s.anelloz({-20.0f, 13.4f, 2.4f}, 1.9f, 0.28f), RAME_), s.u(s.asta({-20.0f, 13.4f, 2.6f}, {-20.6f, 14.6f, 2.6f}, 0.16f), SCURO), s.u(s.asta({-20.0f, 13.4f, 2.6f}, {-20.0f, 14.9f, 2.6f}, 0.14f), SCURO);
+            for (float z : {4.0f, 9.0f}) s.u(s.cassa({18.0f, 4.6f, z}, {13.6f, 0.25f, 0.25f}, 0.05f), METALLO); s.via(s.cassa({18.0f, 3.4f, 6.5f}, {8.0f, 1.6f, 1.9f}, 0.1f)); trenino(s, {15.6f, 4.8f, 6.5f}, 1.05f);
+            s.u(s.cassa({18.0f, 14.4f, 5.0f}, {14.0f, 0.4f, 0.5f}, 0.05f), METALLO), s.u(s.asta({24.6f, 14.0f, 5.0f}, {24.6f, 10.6f, 5.0f}, 0.14f), METALLO), s.u(s.cassa({24.6f, 10.0f, 5.0f}, {1.0f, 0.7f, 0.7f}, 0.1f), RAME_), s.botte({28.6f, 4.0f, 8.0f}, 1.3f);
+            s.u(s.cassa({28.8f, 6.4f, 0.0f}, {2.2f, 2.4f, 1.6f}, 0.1f), LEGNO);
+            lampada(-24.5f, 17.0f), lampada(-15.5f, 17.0f), lampada(12.0f, 15.4f), lampada(29.0f, 15.0f);
         } else {
             s.u(s.cassa({-18.0f, 3.9f, 5.0f}, {10.5f, 0.35f, 1.6f}, 0.1f), FUSO), s.u(s.cassa({-18.0f, 3.9f, 5.0f}, {11.2f, 0.75f, 2.3f}, 0.1f), MATTONE_);
             { S q; q.p = p - V{-23.0f, 7.6f, 3.5f}; s.u(std::max(q.tornio({{0, 0}, {2.5f, 0}, {3.1f, 5.2f}, {0, 5.2f}}), -q.tornio({{0, 3.8f}, {2.55f, 3.8f}, {2.8f, 7}, {0, 7}})), METALLO), s.u(q.cily({0, 3.6f, 0}, 0.3f, 2.6f, 0.05f), FUSO); }
@@ -144,6 +171,25 @@ static Q3 mondo(V p, int quale) {
         s.u(s.cassa({-28.5f, g + 2.6f, 5.0f}, {7.5f, 4.6f, 2.2f}, 0.1f), SASSO), s.merli({-28.5f, g + 7.8f, 5.0f}, {7.5f, 0, 2.2f}, 2.4f, SASSO);       // la chiusa con le sue due paratoie
         for (float x : {-31.6f, -25.4f}) s.via(s.cassa({x, g + 1.8f, 7.4f}, {1.9f, 2.9f, 1.6f}, 0.05f)), s.u(s.cassa({x, g + 2.6f, 6.0f}, {1.9f, 2.2f, 0.25f}, 0.05f), METALLO), s.u(s.asta({x, g + 5.0f, 7.4f}, {x, g + 10.6f, 7.4f}, 0.22f), METALLO), s.u(s.anelloz({x, g + 9.8f, 7.5f}, 1.2f, 0.28f), RAME_);
         s.abete({-37.0f, g, 0.0f}, 11.0f), s.abete({36.5f, g, 3.0f}, 9.5f), s.abete({-21.0f, g, -7.0f}, 14.0f);
+    } else if (quale == 4) {
+        // la stazione: il fabbricato con la torre dell'orologio, la grande tettoia di ferro e vetro, un treno che sbuffa sul binario davanti
+        s.u(s.cassa({-22.0f, g + 5.0f, -1.0f}, {12.0f, 5.6f, 4.6f}, 0.1f), MATTONE_), s.u(s.cassa({-22.0f, g + 10.8f, -1.0f}, {12.7f, 0.5f, 5.2f}, 0.1f), SASSO); { const float y = p.y - g - 11.2f; s.u(std::max(std::max(std::abs(p.z + 1.0f) * 0.62f + y * 0.78f - 3.3f, -y), std::abs(p.x + 22.0f) - 12.0f), TEGOLA); }
+        for (int i = 0; i < 5; ++i) { const float x = -31.6f + 4.0f * static_cast<float>(i) + (i > 2 ? 3.2f : 0.0f); for (float y : {3.4f, 8.0f}) s.u(s.cassa({x, g + y, 3.6f}, {0.95f, 1.35f, 0.35f}, 0.05f), VETRO), s.u(s.cassa({x, g + y - 1.7f, 3.8f}, {1.3f, 0.25f, 0.5f}, 0.05f), SASSO), s.u(s.cassa({x, g + y, 3.95f}, {0.12f, 1.3f, 0.12f}, 0.02f), SCURO); }
+        s.u(s.cassa({-19.4f, g + 11.0f, 1.0f}, {3.5f, 11.6f, 3.5f}, 0.1f), MATTONE_), s.u(s.cassa({-19.4f, g + 22.8f, 1.0f}, {4.2f, 0.6f, 4.2f}, 0.1f), SASSO), s.u(s.cassa({-19.4f, g + 13.4f, 1.0f}, {3.9f, 0.4f, 3.9f}, 0.1f), SASSO); { const V q = p - V{-19.4f, g + 23.4f, 1.0f}; s.u(std::max((std::max(std::abs(q.x), std::abs(q.z)) + q.y * 0.42f - 3.9f) * 0.85f, -q.y), TEGOLA); }
+        s.u(s.asta({-19.4f, g + 32.0f, 1.0f}, {-19.4f, g + 36.0f, 1.0f}, 0.18f), METALLO), s.u(s.palla({-19.4f, g + 33.2f, 1.0f}, 0.5f), RAME_);
+        s.u(s.cilz({-19.4f, g + 18.4f, 4.5f}, 0.3f, 2.5f, 0.05f), SMALTO), s.u(s.anelloz({-19.4f, g + 18.4f, 4.8f}, 2.6f, 0.32f), RAME_), s.u(s.asta({-19.4f, g + 18.4f, 4.95f}, {-20.2f, g + 20.1f, 4.95f}, 0.20f), SCURO), s.u(s.asta({-19.4f, g + 18.4f, 4.95f}, {-19.4f, g + 19.7f, 4.95f}, 0.24f), SCURO);
+        s.u(s.cassa({-19.4f, g + 2.8f, 4.6f}, {1.6f, 3.0f, 0.4f}, 0.05f), PORTA);
+        { const V c{8.0f, g + 1.6f, -2.0f}; const float r = std::hypot(p.x - c.x, (p.y - c.y) * 1.18f), arco = std::abs(std::remainder(p.z, 3.4f));      // la tettoia: un arco di vetri fra costole di ferro, aperta davanti
+          s.u(std::max(std::max(std::abs(r - 16.0f) - 0.35f, std::abs(p.z + 2.0f) - 7.0f), c.y - p.y) * 0.8f, std::abs(std::remainder(std::atan2(p.y - c.y, p.x - c.x), 0.26f)) * 16.0f < 0.30f || arco < 0.3f ? METALLO : ACQUA_);
+          for (float z : {-9.0f, 5.0f}) s.u(std::max(std::max(std::abs(r - 16.0f) - 0.7f, std::abs(p.z - z) - 0.4f), c.y - p.y) * 0.8f, METALLO);
+          s.u(std::max(std::max(r - 15.6f, std::abs(p.z + 8.6f) - 0.25f), c.y + 5.0f - p.y) * 0.8f, std::abs(std::remainder(p.x, 2.6f)) < 0.18f || std::abs(std::remainder(p.y, 2.4f)) < 0.15f ? SCURO : VETRO);      // il finestrone in fondo, illuminato
+          for (float x : {-8.0f, 24.0f}) s.u(s.cassa({x, g + 1.4f, -2.0f}, {0.9f, 2.2f, 7.2f}, 0.1f), SASSO);
+          for (int i = 0; i < 5; ++i) { const float a = 0.52f + 0.52f * static_cast<float>(i); s.u(s.asta({c.x, c.y + 5.0f, 5.0f}, {c.x + 15.8f * std::cos(a), c.y + 13.3f * std::sin(a), 5.0f}, 0.18f), METALLO); } s.u(s.asta({c.x - 14.6f, c.y + 5.0f, 5.0f}, {c.x + 14.6f, c.y + 5.0f, 5.0f}, 0.24f), METALLO); }
+        s.u(s.cassa({10.0f, g + 0.4f, 1.0f}, {24.0f, 1.0f, 2.6f}, 0.1f), SASSO); for (float z : {6.4f, 9.8f}) s.u(s.cassa({0.0f, g + 0.7f, z}, {60.0f, 0.2f, 0.2f}, 0.05f), METALLO); s.u(s.cassa({std::round(p.x / 2.2f) * 2.2f, g + 0.3f, 8.1f}, {0.5f, 0.3f, 2.7f}, 0.05f), LEGNO);
+        trenino(s, {4.0f, g + 0.9f, 8.1f}, 1.0f); carrozza(s, {17.0f, g + 0.9f, 8.1f}, 1.0f); carrozza(s, {29.0f, g + 0.9f, 8.1f}, 1.0f);
+        for (int i = 0; i < 6; ++i) { const float k = static_cast<float>(i); s.u((s.palla({0.4f + 1.3f * k + 0.5f * std::sin(k * 2.0f), g + 10.4f + 1.9f * k, 8.1f - 0.4f * k}, 0.8f + 0.34f * k) - 0.5f * (rumore(p * 0.9f) - 0.5f)) * 0.8f, NEVE); }
+        s.u(s.asta({-9.4f, g, 9.0f}, {-9.4f, g + 11.0f, 9.0f}, 0.25f), METALLO), s.u(s.cassa({-9.4f, g + 11.0f, 9.0f}, {0.9f, 1.7f, 0.4f}, 0.2f), SCURO), s.u(s.palla({-9.4f, g + 10.2f, 9.3f}, 0.55f), FUSO);
+        s.abete({-37.0f, g, -1.0f}, 12.0f), s.abete({38.0f, g, -3.0f}, 13.0f), s.abete({33.5f, g, -7.0f}, 10.0f);
     } else {
         for (int k = 0; k < 4; ++k) {                                               // capannone a shed: il lato vetrato e' acceso
             const float x = -28.0f + 7.4f * static_cast<float>(k), y = p.y - g - 11.0f, q = p.x - x;
@@ -217,7 +263,7 @@ static void riga(int quale, int y, std::vector<std::uint8_t>& out) {
             int m = c.m; bool caldo = false; const bool dentro = sala(p, quale); float buio = 0, v;
             for (int i = 1; i <= 4; ++i) { const float q = 0.45f * static_cast<float>(i * i); buio += std::max(0.0f, q - f(p + n * q)) / q * (0.42f / static_cast<float>(i)); }
             if (dentro) {                                                           // sotto terra la luce viene dalle lampade, o dal metallo fuso
-                static constexpr float LAMPADE[4][4] = {{-21, 9, 17, 26.5f}, {-19, -9, 16, 26}, {13, 24, -18, -23}, {-24, -16, 16.5f, 29}}; float l = 0;
+                static constexpr float LAMPADE[5][4] = {{-21, 9, 17, 26.5f}, {-19, -9, 16, 26}, {13, 24, -18, -23}, {-24, -16, 16.5f, 29}, {-24.5f, -15.5f, 12, 29}}; float l = 0;
                 for (int i = 0; i < 4; ++i) { const float lx = LAMPADE[quale][i]; const V q{lx, quale == 2 && i > 1 ? 5.5f : 13.4f, 5}; const V d = q - p; const float r = len(d); l += (0.35f + 0.65f * std::max(0.0f, dot(n, d * (1.0f / std::max(0.1f, r))))) * 1.0f / (1.0f + r * r * 0.018f); }
                 v = 0.10f + 0.62f * l, caldo = true;
             } else {
@@ -288,7 +334,7 @@ static void riga_insegne(int y, std::vector<std::uint8_t>& out) {
     }
 }
 int main(int n, char** v) {
-    if (n < 4) return 2; const int quale = std::atoi(v[3]), righe = quale == 4 ? TARGA * TARGHE : A; std::vector<std::uint8_t> out(static_cast<std::size_t>((quale == 4 ? TARGA : L) * righe * 2)); std::atomic<int> k{0}; std::vector<std::thread> th;
-    for (int i = 0; i < std::atoi(v[2]); ++i) th.emplace_back([&] { for (int y; (y = k++) < righe;) if (quale == 4) riga_insegne(y, out); else riga(quale, y, out); }); for (auto& t : th) t.join();
+    if (n < 4) return 2; const int quale = std::atoi(v[3]), righe = quale == 5 ? TARGA * TARGHE : A; std::vector<std::uint8_t> out(static_cast<std::size_t>((quale == 5 ? TARGA : L) * righe * 2)); std::atomic<int> k{0}; std::vector<std::thread> th;
+    for (int i = 0; i < std::atoi(v[2]); ++i) th.emplace_back([&] { for (int y; (y = k++) < righe;) if (quale == 5) riga_insegne(y, out); else riga(quale, y, out); }); for (auto& t : th) t.join();
     FILE* f = std::fopen(v[1], "wb"); if (!f) return 1; std::fwrite(out.data(), 1, out.size(), f); return std::fclose(f) ? 1 : 0;
 }

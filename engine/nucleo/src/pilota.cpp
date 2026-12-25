@@ -360,6 +360,15 @@ Comandi Pilota::decidi(const Mondo& m) {
         if (d < q.raggio + 0.18f) c.avanti = std::cos(a), c.lato = std::sin(a), c.corri = true, c.abbassati = false;
         else if (c.avanti * std::cos(a) + c.lato * std::sin(a) < -0.35f) c.avanti = c.lato = 0, fermo_ = 0;
     }
+    // dai binari ci si toglie alla campana; con il treno in arrivo si aspetta sul marciapiede
+    for (const Mondo::Linea& l : m.linee) {
+        if (l.stato == Mondo::Linea::attesa) continue;
+        const float f = l.fuori(g.p), u = l.su(g.p), via = f < 0 ? -1.0f : 1.0f;
+        if (std::abs(f) > 1.3f || u < l.da - 0.2f || u > l.a + 0.2f || std::abs(g.p.z - l.z) > 0.9f) continue;
+        const float a = giro((l.lungo_x ? via * PI / 2 : via > 0 ? 0.0f : PI) - g.ang), verso_ = c.avanti * std::cos(a) + c.lato * std::sin(a);       // a: dalla parte di fuori
+        if (std::abs(f) < 0.78f && (l.stato == Mondo::Linea::corre || l.tempo > 35)) c.avanti = std::cos(a), c.lato = std::sin(a), c.corri = true, c.abbassati = false;
+        else if (m.pericolo(l.punto(u)) && verso_ < 0) c.avanti -= std::cos(a) * verso_, c.lato -= std::sin(a) * verso_, fermo_ = 0;
+    }
     // via dalle granate degli altri
     for (const Bomba& q : m.bombe)
         if (const float dx = g.p.x - q.p.x, dy = g.p.y - q.p.y, d = std::hypot(dx, dy); d < 3.4f && q.da > 20 && !q.fiala && mappa.vede(g.occhio(), {q.p.x, q.p.y, q.p.z + 0.1f})) {

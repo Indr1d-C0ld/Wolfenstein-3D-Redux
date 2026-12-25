@@ -101,7 +101,7 @@ void Scena::fascicolo(Tela& t, const Carriera& c, int foglio, int voce, bool con
         if (!n) a_capo(t, "Ancora niente. Ogni livello dà un punto, e i punti si spendono in perizie: restano anche quando una notte va male. Pure una serie intera di reperti dà un vantaggio che non si perde.", x0, 262, 520, ui_[osso]);
         const int pezzi = static_cast<int>(std::count_if(c.pezzi.begin(), c.pezzi.end(), [](int k) { return k > 0; }));
         targa(t, 32, 386, 896, 88);
-        const std::array<std::pair<const char*, std::string>, 5> righe{{{"NOTTI VINTE", migliaia(c.conto(Conto::vinte)) + " su " + migliaia(c.conto(Conto::notti))}, {"PIANI SUPERATI", migliaia(c.conto(Conto::piani))}, {"NEMICI A TERRA", migliaia(c.conto(Conto::guardie) + c.conto(Conto::scelti) + c.conto(Conto::ufficiali) + c.conto(Conto::mutanti) + c.conto(Conto::cani) + c.conto(Conto::castellano) + c.conto(Conto::primario) + c.conto(Conto::fonditore) + c.conto(Conto::palombaro))},
+        const std::array<std::pair<const char*, std::string>, 5> righe{{{"NOTTI VINTE", migliaia(c.conto(Conto::vinte)) + " su " + migliaia(c.conto(Conto::notti))}, {"PIANI SUPERATI", migliaia(c.conto(Conto::piani))}, {"NEMICI A TERRA", migliaia(c.conto(Conto::guardie) + c.conto(Conto::scelti) + c.conto(Conto::ufficiali) + c.conto(Conto::mutanti) + c.conto(Conto::cani) + c.conto(Conto::castellano) + c.conto(Conto::primario) + c.conto(Conto::fonditore) + c.conto(Conto::palombaro) + c.conto(Conto::capostazione))},
                                                                   {"RACCOLTA", std::to_string(pezzi) + " su " + std::to_string(REPERTI)}, {"RIGORE VINTO", c.rigore_vinto < 0 ? "nessuno" : std::to_string(c.rigore_vinto) + ", " + rigore(c.rigore_vinto).nome}}};
         for (std::size_t k = 0; k < righe.size(); ++k) piccolo.disegna(t, 50 + static_cast<int>(k) * 176, 406, righe[k].first, ui_[grigio]), medio.disegna(t, 50 + static_cast<int>(k) * 176, 426, righe[k].second, ui_[bianco], Allinea::sinistra, ui_[nero]);
     } else if (foglio == fg_perizie) {
@@ -163,13 +163,13 @@ void Scena::fascicolo(Tela& t, const Carriera& c, int foglio, int voce, bool con
         a_capo(t, n ? q.testo : "I reperti stanno dietro le pareti che cedono, nei caveau e addosso a chi comanda. Entrano nella raccolta se esci vivo dal piano.", 32, 468, 860, ui_[osso]);
         tasti = "FRECCE  guarda   " + tasti;
     } else if (foglio == fg_registro) {
-        constexpr int QUANTI = static_cast<int>(Conto::QUANTI), RIGHE = (QUANTI + 2) / 3;
+        constexpr int QUANTI = static_cast<int>(Conto::QUANTI), RIGHE = (QUANTI + 3) / 4;
         for (int k = 0; k < QUANTI; ++k) {
             const auto q = static_cast<Conto>(k);
-            const int px = 32 + k / RIGHE * 304, py = 60 + k % RIGHE * 19;
+            const int px = 32 + k / RIGHE * 226, py = 60 + k % RIGHE * 22;
             const std::int64_t v = c.conto(q);
-            if (k % RIGHE % 2 == 0) vela(t, px, py - 3, 288, 19), t.rettangolo_pieno(px, py - 3, 288, 19, ui_[nero]);
-            piccolo.disegna(t, px + 8, py + 2, nome(q), ui_[v ? osso : grigio]), medio.disegna(t, px + 280, py - 2, valore(q, v), ui_[v ? bianco : fumo], Allinea::destra, ui_[nero]);
+            if (k % RIGHE % 2 == 0) vela(t, px, py - 4, 218, 22), t.rettangolo_pieno(px, py - 4, 218, 22, ui_[nero]);
+            piccolo.disegna(t, px + 8, py + 2, nome(q), ui_[v ? osso : grigio]), medio.disegna(t, px + 212, py - 2, valore(q, v), ui_[v ? bianco : fumo], Allinea::destra, ui_[nero]);
         }
         const std::int64_t s = c.conto(Conto::sparati);
         std::snprintf(r, sizeof r, "Mira di una vita: %lld%%", static_cast<long long>(s ? 100 * c.conto(Conto::a_segno) / s : 0));

@@ -8,13 +8,14 @@
 #include <sstream>
 
 #include "nucleo/mondo.hpp"
+#include "nucleo/spedizione.hpp"
 
 namespace officina {
 
 namespace {
 constexpr int DX[] = {-1, 1, 0, 0}, DY[] = {0, 0, -1, 1};
 constexpr float PI = 3.14159265358979f;
-bool comando(Sup s) { return s == Sup::leva || s == Sup::quadro || s == Sup::uscita; }
+bool comando(Sup s) { return s == Sup::leva || s == Sup::quadro || s == Sup::uscita || s == Sup::pompa || s == Sup::segnale; }
 const std::vector<const char*> NOMI_STRUMENTI{"Seleziona", "Sala", "Muro", "Passaggi", "Comandi", "Superfici", "Quote", "Oggetti", "Nemici", "Luci", "Partenza"};
 }  // namespace
 
@@ -55,7 +56,7 @@ void Editor::comincia(Mappa m, const std::string& file) {
     q_ = larga_ * 32 <= CW && alta_ * 32 <= CH ? 32 : 16;
     centra(static_cast<float>(larga_) / 2, static_cast<float>(alta_) / 2);
     mira_ = b_.mappa().partenza;
-    for (int k = 0; k < 4; ++k) if (b_.mappa().palette == nome(static_cast<Quartiere>(k))) rich_.quartiere = riemp_.quartiere = k;
+    for (int k = 0; k < Spedizione::QUARTIERI; ++k) if (b_.mappa().palette == nome(static_cast<Quartiere>(k))) rich_.quartiere = riemp_.quartiere = k;
 }
 
 bool Editor::apri(const std::string& file) {
@@ -142,7 +143,7 @@ void Editor::scorciatoie(const Ingresso& in) {
             case 'n': strumento(nemici); break;
             case 'l': strumento(luci); break;
             case 'b': strumento(partenza); break;
-            case '1': case '2': case '3': case '4': case '5': case '6': if (strumento_ == oggetti) gruppo_ = k - '1'; break;      // le famiglie degli oggetti
+            case '1': case '2': case '3': case '4': case '5': case '6': case '7': if (strumento_ == oggetti) gruppo_ = k - '1'; break;      // le famiglie degli oggetti
             case 'g': nomi_ = !nomi_; break;
             case 'r':
                 if (incolla_) appunti_ = Bozza::ruota(appunti_);
@@ -284,7 +285,7 @@ void Editor::lavora(const Ingresso& in) {
             if (q) { const Punto p = b_.punto(q); dx_ = p.x - mx_, dy_ = p.y - my_, area_ = {}; } else area_ = {cx_, cy_, 0, 0};
         }
         if (strumento_ == passaggi) { b_.gesto("passaggio"); constexpr Serra S[] = {Serra::nessuna, Serra::oro, Serra::argento, Serra::magnete}; if (!b_.passaggio(cx_, cy_, passaggio_ < 4 ? Passaggio::porta : static_cast<Passaggio>(passaggio_ - 3), passaggio_ < 4 ? S[passaggio_] : Serra::nessuna)) avvisa(b_.perche()); }
-        if (strumento_ == comandi) { b_.gesto("comando"); constexpr Uso U[] = {Uso::leva, Uso::quadro, Uso::uscita, Uso::pompa}; if (!b_.comando(cx_, cy_, U[comando_], faccia_)) avvisa(b_.perche()); }
+        if (strumento_ == comandi) { b_.gesto("comando"); constexpr Uso U[] = {Uso::leva, Uso::quadro, Uso::uscita, Uso::pompa, Uso::segnale}; if (!b_.comando(cx_, cy_, U[comando_], faccia_)) avvisa(b_.perche()); }
         if (strumento_ == quote && forma_ == 3) { b_.gesto("colonna"); if (!b_.colonna(cx_, cy_)) avvisa(b_.perche()); }
         if (strumento_ == quote && forma_ == 4) { b_.gesto("ringhiera"); if (!b_.ringhiera(cx_, cy_, faccia_)) avvisa(b_.perche()); }
         if (strumento_ == luci) { b_.gesto("luce"); Luce l = luce_; l.p.x = mx_, l.p.y = my_; if (!m.at(cx_, cy_).muro) l.p.z = std::min(l.p.z + m.at(cx_, cy_).piede(), m.at(cx_, cy_).sopra(mx_, my_) - 0.1f); if (b_.luce(l) < 0) avvisa(b_.perche()); }
@@ -361,7 +362,7 @@ void Editor::cella(int x, int y, int x0, int y0) {
             const int bx = f == 1 ? x0 + q_ - g : x0, by = f == 3 ? y0 + q_ - g : y0;
             if (f < 2) tessera(bx, y0, g, q_, im, NEUTRA, 46, q_ / 4);
             else tessera(x0, by, q_, g, im, NEUTRA, 46, 0, q_ / 4);
-            const std::uint8_t filo = p == Sup::uscita ? c(Scena::verde) : p == Sup::leva ? c(Scena::bianco) : p == Sup::quadro ? c(Scena::rosso) : p == Sup::pompa ? c(Scena::ciano) : c(Scena::nero);
+            const std::uint8_t filo = p == Sup::uscita ? c(Scena::verde) : p == Sup::leva ? c(Scena::bianco) : p == Sup::quadro ? c(Scena::rosso) : p == Sup::pompa ? c(Scena::ciano) : p == Sup::segnale ? c(Scena::ambra) : c(Scena::nero);
             const int n = comando(p) ? std::max(2, q_ / 8) : 1;
             if (f == 0) t_->rettangolo_pieno(x0, y0, n, q_, filo);
             else if (f == 1) t_->rettangolo_pieno(x0 + q_ - n, y0, n, q_, filo);
@@ -429,7 +430,7 @@ void Editor::soldato(const Posto& p, bool scelto) {
     }
     freccia(cx + static_cast<int>(std::cos(p.ang) * static_cast<float>(r) * 0.9f), cy + static_cast<int>(std::sin(p.ang) * static_cast<float>(r) * 0.9f), p.ang, std::max(3, r / 2), c(k));
     if (q_ >= 32) {
-        const std::string n = p.tipo == Tipo::cane ? "oggetto.cane_fermo.0" : std::string("n.") + nome(p.tipo) + ".fermo.0";
+        const std::string n = p.tipo == Tipo::cane ? "oggetto.cane_fermo.0" : figura(p.tipo) + ".fermo.0";
         s_->icona(*t_, n, cx, cy, q_ - 2, q_ - 2);
     } else {
         for (int j = -r / 2; j <= r / 2; ++j) t_->linea_orizzontale(cx - r / 2 + (std::abs(j) == r / 2), cx + r / 2 - (std::abs(j) == r / 2), cy + j, c(k));

@@ -544,6 +544,8 @@ static void dipingi(const Ossa& k, int tipo, Pezzo z, V p, V n, Mat& m, float& v
 }
 #ifdef PALOMBARO
 #include "palombaro056.hpp"
+#elif defined CAPOSTAZIONE
+#include "capostazione057.hpp"
 #elif defined CAPI
 #include "capi050.hpp"
 #else

@@ -127,7 +127,7 @@ TEST_SUITE("spedizione") {
         for (auto& f : v) CHECK(f.get() == "");
     }
     TEST_CASE("finché chi comanda è vivo il montacarichi non parte; caduto lui, si esce") {
-        for (const Tipo t : {Tipo::castellano, Tipo::primario, Tipo::fonditore, Tipo::palombaro}) {
+        for (const Tipo t : {Tipo::castellano, Tipo::primario, Tipo::fonditore, Tipo::palombaro, Tipo::capostazione}) {
             Mondo m = sala({{t, {5.5f, 1.5f, 0}, 0}}, 3);
             REQUIRE(m.comandante() == 0);
             m.invulnerabile = true, m.g.p = {18.4f, 3.5f, 0}, m.g.ang = 0;
@@ -163,10 +163,10 @@ TEST_SUITE("spedizione") {
     }
     TEST_CASE("chi comanda ha una figura per ogni gesto e per ogni lato, e sulla mappa ogni quartiere ha la sua palette") {
         Risorse r;
-        r.leggi(std::string(DATI) + "/serie/soldati.pak"), r.leggi(std::string(DATI) + "/serie/capi.pak"), r.leggi(std::string(DATI) + "/serie/cisterne.pak");
+        r.leggi(std::string(DATI) + "/serie/soldati.pak"), r.leggi(std::string(DATI) + "/serie/capi.pak"), r.leggi(std::string(DATI) + "/serie/cisterne.pak"), r.leggi(std::string(DATI) + "/serie/scalo.pak");
         r.colora(Palette::carica(std::string(DATI) + "/palette/fonderia.pal"));
         std::set<std::string> fatte;
-        for (const Tipo t : {Tipo::castellano, Tipo::primario, Tipo::fonditore, Tipo::palombaro})
+        for (const Tipo t : {Tipo::castellano, Tipo::primario, Tipo::fonditore, Tipo::palombaro, Tipo::capostazione})
             for (int f = 0; f <= static_cast<int>(Fase::morto); ++f)
                 for (int casi = 0; casi < 12; ++casi)
                     for (const int tempo : {0, 6, 14, 30, 60, 200}) {
@@ -218,7 +218,7 @@ TEST_SUITE("spedizione") {
             }
             CAPTURE(nome(static_cast<Brano>(b)));
             CHECK(assalto > 1.0);                           // si sente
-            if (b >= static_cast<int>(Brano::castello) && b <= static_cast<int>(Brano::cisterne)) CHECK(assalto > calma);
+            if (b >= static_cast<int>(Brano::castello) && b <= static_cast<int>(Brano::scalo)) CHECK(assalto > calma);
         }
     }
 }

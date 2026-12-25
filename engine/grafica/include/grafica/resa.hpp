@@ -35,6 +35,7 @@ struct Stato {                          // ciò che cambia l'aspetto delle super
     int tempo = 0;
     float acqua = -9;                   // il pelo dell'acqua: tutto ciò che ha il pavimento più in basso è allagato
     bool pompe = true;
+    bool linea = true;                  // il segnale dà via libera ai treni
 };
 
 class Resa {

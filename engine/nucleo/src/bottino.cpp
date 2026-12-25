@@ -47,7 +47,7 @@ void Mondo::merita(Merito::Tipo t, int punti) { meriti.push_back({t, punti}), ++
 
 // Un nemico vale quello che costa; il modo in cui cade aggiunge il resto
 void Mondo::vanta(const Guardia& a, bool testa, bool sorpreso, bool zitto, float d) {
-    constexpr int VALE[] = {10, 18, 25, 22, 8, 500, 500, 500, 500};
+    constexpr int VALE[] = {10, 18, 25, 22, 8, 500, 500, 500, 500, 500};
     static_assert(std::size(VALE) == static_cast<std::size_t>(Tipo::QUANTI));
     ++g.per_tipo[static_cast<std::size_t>(a.tipo)], ++g.per_causa[static_cast<std::size_t>(causa_)];
     if (capo(a.tipo)) return merita(Merito::comandante, VALE[static_cast<std::size_t>(a.tipo)] + 60 * a.grado);
@@ -61,6 +61,7 @@ void Mondo::vanta(const Guardia& a, bool testa, bool sorpreso, bool zitto, float
     if (causa_ < Causa::lama && d > 12.0f) merita(Merito::lontano, 6);
     fila_ = tempo - ultimo_caduto_ < 4 * TIC ? fila_ + 1 : 1, ultimo_caduto_ = tempo;
     if (fila_ > 1) merita(Merito::fila, 4 * std::min(5, fila_));
+    if (sorpreso && !zitto && causa_ < Causa::lama && fragore(g.p) > 0.35f) ++g.coperti;
 }
 
 Cosa Mondo::crea(const std::string& tipo, const Punto& p, float ang) {
@@ -123,7 +124,7 @@ void Mondo::lascia(Cosa c, const Punto& p, float ang, float quanto) {
 void Mondo::bottino(Guardia& a) {
     // qualcuno indossa di meglio dell'uniforme, qualcuno ha rubato prima di te; chi ha un nome, sempre
     const bool grande = capo(a.tipo), noto = !a.chi.empty();
-    constexpr float VESTE[] = {0.03f, 0.07f, 0.13f, 0.02f, 0, 1, 1, 1, 1}, PREZIOSO[] = {0.005f, 0.012f, 0.04f, 0.012f, 0, 1, 1, 1, 1};
+    constexpr float VESTE[] = {0.03f, 0.07f, 0.13f, 0.02f, 0, 1, 1, 1, 1, 1}, PREZIOSO[] = {0.005f, 0.012f, 0.04f, 0.012f, 0, 1, 1, 1, 1, 1};
     static_assert(std::size(VESTE) == static_cast<std::size_t>(Tipo::QUANTI) && std::size(PREZIOSO) == std::size(VESTE));
     const float buona = g.doti.piu(Vantaggio::fortuna);
     std::vector<Cosa> piu;

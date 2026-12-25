@@ -247,21 +247,22 @@ TEST_SUITE("cisterne") {
             if (k % 350 == 0) REQUIRE(a.firma() == b.firma());
         }
     }
-    TEST_CASE("la notte tocca tre luoghi su quattro; una cominciata prima delle Cisterne resta com'era") {
-        std::array<int, 4> volte{};
+    TEST_CASE("la notte tocca tre luoghi su cinque; una cominciata prima delle Cisterne, o dello Scalo, resta com'era") {
+        std::array<int, 5> volte{};
         for (std::uint32_t s = 1; s <= 400; ++s) {
-            const Spedizione n(s), vecchia(s, 0, 3);
+            const Spedizione n(s), vecchia(s, 0, 3), prima(s, 0, 4);
             std::set<Quartiere> v;
             for (int d = 0; d < 3; ++d) {
                 v.insert(n.distretto(3 * d)), ++volte[static_cast<std::size_t>(n.distretto(3 * d))];
                 CHECK(vecchia.distretto(3 * d) != Quartiere::cisterne);
+                CHECK(prima.distretto(3 * d) != Quartiere::scalo);
             }
             CHECK(v.size() == 3);
         }
-        for (int q : volte) CHECK(q > 250);
+        for (int q : volte) CHECK(q > 180);
         Spedizione s(12, 2, 3);
         std::string t = s.scrivi();
-        t.replace(t.find("spedizione 3"), 12, "spedizione 2");
+        t.replace(t.find("spedizione 4"), 12, "spedizione 2");
         t.replace(t.find("seme 12 2 3"), 11, "seme 12 2");
         t.replace(t.find("corredo"), 0, "tentativo 0 0 1 65 60 5 9 0 20 10 0 80 13 0 0 0 0 0 0 0 0 0 0 0 0\n");
         const auto r = Spedizione::leggi(t);

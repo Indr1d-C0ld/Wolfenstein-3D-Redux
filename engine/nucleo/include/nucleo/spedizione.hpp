@@ -56,7 +56,7 @@ struct Spedizione {
     enum class Stato : std::uint8_t { mappa, dentro, finita };
 
     explicit Spedizione(std::uint32_t seme = 1, int rigore = 0, int quartieri = QUARTIERI);
-    static constexpr int QUARTIERI = 4;                     // la notte ne tocca tre; quelle cominciate prima delle Cisterne ne avevano tre in tutto
+    static constexpr int QUARTIERI = 5;                     // la notte ne tocca tre; quelle cominciate prima delle Cisterne ne avevano tre in tutto, prima dello Scalo quattro
 
     // --- la mappa, sempre uguale per lo stesso seme
     std::uint32_t seme = 1;

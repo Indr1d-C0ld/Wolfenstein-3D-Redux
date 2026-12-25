@@ -18,11 +18,13 @@ enum class Sup : std::uint8_t {
     porta, porta_oro, porta_arg, porta_mag, stipite,
     // le Cisterne: data/serie/cisterne.pak
     piastrella, calcare, vasca, fondo, condotta, manometri, oblo, pompa,
+    // lo Scalo: data/serie/scalo.pak. Le rotaie sono un pavimento: da lì i treni sanno dove passare
+    fuliggine, maiolica, banchina, rotaie_x, rotaie_y, galleria, orologio, tabellone, segnale,
     QUANTE
 };
 const char* nome(Sup s);
 
-enum class Uso : std::uint8_t { niente, leva, quadro, saracinesca, uscita, porta, segreto, pompa };
+enum class Uso : std::uint8_t { niente, leva, quadro, saracinesca, uscita, porta, segreto, pompa, segnale };
 // Che cosa apre una porta: niente, una chiave, oppure la corrente staccata al quadro
 enum class Serra : std::uint8_t { nessuna, oro, argento, magnete };
 
@@ -47,9 +49,11 @@ struct Cella {
     bool soletta() const { return s1 > s0; }
     bool chiusa() const { return porta != piana && varco < 0.9f; }
     float fondo() const { return uso == Uso::segreto ? 0.0f : f; }       // il pavimento di una parete segreta, una volta scesa
+    // la bocca di una galleria poggia sui binari, che stanno un gradino sotto; quel che ha sopra resta in fila coi muri accanto
+    float scarto_di(int faccia, float z) const { return pelle[static_cast<std::size_t>(faccia)] == Sup::galleria && scarto == 0.0f && z < 0.75f ? -0.25f : scarto; }
     Sup fascia(float z, int faccia) const {
         const auto k = static_cast<std::size_t>(faccia);
-        if (z - scarto < 1.0f) return pelle[k] != Sup::niente ? pelle[k] : lato;
+        if (z - scarto < (pelle[k] == Sup::galleria && scarto == 0.0f ? 0.75f : 1.0f)) return pelle[k] != Sup::niente ? pelle[k] : lato;
         return pelle_alta[k] != Sup::niente ? pelle_alta[k] : z - scarto < 2.0f || cima == Sup::niente ? alto : cima;
     }
     float piede() const { return soletta() ? s1 : f; }     // dove poggiano le ringhiere
@@ -65,8 +69,10 @@ struct Luce { Punto p; float r = 1, g = 1, b = 1, raggio = 5; Gruppo gruppo = Gr
 struct Oggetto { std::string tipo; Punto p; float ang = 0; };
 
 // Chi abita la mappa
-enum class Tipo : std::uint8_t { guardia, ss, ufficiale, mutante, cane, castellano, primario, fonditore, palombaro, QUANTI };      // gli ultimi quattro comandano un distretto
+enum class Tipo : std::uint8_t { guardia, ss, ufficiale, mutante, cane, castellano, primario, fonditore, palombaro, capostazione, QUANTI };      // gli ultimi cinque comandano un distretto
 const char* nome(Tipo t);
+// l'inizio del nome delle sue figure: nei pacchetti un nome non passa i ventiquattro caratteri
+inline std::string figura(Tipo t) { return std::string("n.") + (t == Tipo::capostazione ? "capostaz" : nome(t)); }
 inline bool capo(Tipo t) { return t >= Tipo::castellano; }
 // Il lavoro facoltativo di un piano. Non sta scritto nella mappa: lo dicono gli oggetti che ci sono (incarichi.hpp)
 enum class Incarico : std::uint8_t { nessuno, radio, carte, deposito, prigioniero, dispaccio, centrale, colture, QUANTI };
@@ -130,6 +136,9 @@ public:
     float acqua_bassa = 0, acqua_alta = 0;
     bool acqua_ferma = false;                             // si comincia con le pompe ferme e l'acqua alta
     bool allagabile() const { return acqua_bassa < acqua_alta; }
+    // Lo Scalo: ogni quanti secondi passa un treno (0: il solito), e se si comincia con la linea bloccata
+    int treni = 0;
+    bool linea_ferma = false;
     struct Vista { std::string nome; Punto p; float ang = 0, alzo = 0; bool corrente = true; };
     std::vector<Vista> viste;                             // punti di ripresa per il banco
 

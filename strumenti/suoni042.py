@@ -1,5 +1,5 @@
 """Suoni della stanza campione: spari CC0 gia' scelti per Ironward, il resto sintetizzato qui. Mono, 32 kHz, 16 bit.
-Uso: python3 strumenti/suoni042.py [nuovi | incarichi | obiettivi | riposo | arsenale]"""
+Uso: python3 strumenti/suoni042.py [nuovi | incarichi | obiettivi | riposo | arsenale | cisterne | scalo]"""
 from pathlib import Path
 import shutil,wave
 import numpy as np
@@ -218,13 +218,27 @@ def cisterne():
     d=2.4;q=t(d);sale=np.clip(q/1.1,0,1)**1.4;ph=np.cumsum(14+34*sale)/F
     x=(np.sin(2*np.pi*ph*2)+.6*np.sin(2*np.pi*ph*4.02)+.3*np.sin(2*np.pi*ph*9))*.5+filtro(bianco(d,1180),120,700)*(.6+.4*np.sin(2*np.pi*ph))*sale*1.3+filtro(bianco(d,1181),800,2600)*.22*sale
     salva('idrovora',x*np.minimum(1,q/.05)*np.clip((d-q)/.9,0,1),.55)
+def scalo():
+    """Tappa 11. La campana che avvisa, il treno che passa (sbuffi, ruote sui giunti, ferro), il fischio a vapore quando esce dalla galleria."""
+    d=2.0;x=np.zeros(int(F*d))
+    for k,v in ((0,1.),(.42,.9),(.84,1.)):
+        n=d-k-.02;c=sum(tono(f,n,z,.3*i)*a for i,(f,z,a) in enumerate(((392,2.6,.5),(784,3.4,1.),(941,4.0,.55),(1176,4.8,.6),(1568,6.5,.35),(2093,9.,.22),(3140,15.,.12))));metti(x,c+.5*filtro(bianco(n,1201),2500,6000)*cade(n,120),k,v)
+    salva('campana',x,.6)
+    d=.72;q=t(d);x=filtro(bianco(d,1210),30,160)*2.6*np.minimum(1,q/.03);x+=.35*np.sin(2*np.pi*46*q+1.5*np.sin(2*np.pi*7*q))
+    for k in (0,.29):metti(x,filtro(bianco(.26,1211+int(k*10)),350,2600)*cade(.26,13,.012)*1.5,k,1.)               # due sbuffi
+    for k in (.10,.17,.42,.49):metti(x,(metallo([180,410,770,1330],.16,42,1215)+filtro(bianco(.16,1216),200,1400)*cade(.16,50))*1.0,k,.9)       # ta-tan sui giunti
+    salva('treno',np.tanh(x*np.minimum(1,(d-q)/.12)*.8),.74)
+    d=1.5;q=t(d);s_=np.clip(q/.09,0,1);f=1+.035*(s_-1)-.03*np.clip((q-1.15)/.35,0,1);ph=np.cumsum(f)/F;e=np.minimum(1,q/.06)*np.clip((d-q)/.32,0,1)
+    x=sum(np.sin(2*np.pi*h*ph+.25*np.sin(2*np.pi*5.5*q))*a for h,a in ((523,1.),(659,.85),(784,.75),(1046,.35),(1568,.2)))*.4+filtro(bianco(d,1230),1500,6500)*.45
+    salva('fischio',x*e,.6)
 if __name__=='__main__':
     import sys
     if sys.argv[1:2]==['arsenale']:arsenale();sys.exit()
     if sys.argv[1:2]==['cisterne']:cisterne();sys.exit()
+    if sys.argv[1:2]==['scalo']:scalo();sys.exit()
     if sys.argv[1:2]==['obiettivi']:obiettivi()
     elif sys.argv[1:2]==['riposo']:riposo()
     elif sys.argv[1:2]==['incarichi']:incarichi()
     else:
         if sys.argv[1:2]!=['nuovi']:main()
-        nuovi();incarichi();obiettivi();riposo();arsenale();cisterne()
+        nuovi();incarichi();obiettivi();riposo();arsenale();cisterne();scalo()

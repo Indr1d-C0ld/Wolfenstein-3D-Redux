@@ -13,7 +13,7 @@ import palette042 as pa
 from guardia043 import rampa as R
 qui=Path(__file__).resolve().parent;build=qui.parent/'engine/build'
 L,A,T,N=320,400,40,7;CIELO=235
-NOMI=('castello','bunker','officine','cisterne');INSEGNE=('guarnigione','arsenale','corsia','caveau','buio','comando','bottega')
+NOMI=('castello','bunker','officine','cisterne','scalo');INSEGNE=('guarnigione','arsenale','corsia','caveau','buio','comando','bottega')
 RAMPE=[None,R((12,14,28),(30,34,56),(56,62,88),(88,96,122),(128,138,162),(176,184,204)),R((10,12,24),(26,30,48),(48,54,76),(76,84,106),(112,120,142),(156,164,184)),R((12,10,16),(32,26,30),(56,46,44),(86,70,60),(118,98,82),(150,130,108)),
  R((14,18,28),(38,44,58),(68,76,90),(104,114,126),(146,156,166),(190,200,206)),R((18,10,18),(48,22,30),(86,38,40),(126,58,54),(164,88,78),(204,132,114)),R((10,12,26),(28,32,56),(50,56,88),(78,86,122),(112,122,158),(158,168,200)),
  R((8,12,20),(26,34,46),(48,60,76),(80,96,114),(126,144,160),(202,218,226)),R((14,10,12),(38,26,24),(68,46,36),(102,72,52),(138,104,74),(180,144,106)),R((34,42,78),(64,76,118),(100,114,156),(142,158,194),(186,200,226),(232,240,250)),
@@ -46,10 +46,10 @@ def luna(n=46):
     return np.dstack([np.clip(c,0,255),np.where(r<=R0,255,0)]).astype('uint8')
 def tutto():
     e=compila();o={}
-    pr=[subprocess.Popen([e,build/f'notte050-{k}.raw','5',str(k)]) for k in range(5)]
+    pr=[subprocess.Popen([e,build/f'notte050-{k}.raw','5',str(k)]) for k in range(6)]
     assert not any(p.wait() for p in pr)
     for k,n in enumerate(NOMI):o['notte.'+n]=colora(np.fromfile(build/f'notte050-{k}.raw','uint8').reshape(A,L,2))
-    q=colora(np.fromfile(build/'notte050-4.raw','uint8').reshape(T*N,T,2))
+    q=colora(np.fromfile(build/'notte050-5.raw','uint8').reshape(T*N,T,2))
     for k,n in enumerate(INSEGNE):o['insegna.'+n]=q[k*T:k*T+T]
     o['notte.luna']=luna();return o
 def ritratti():
@@ -64,7 +64,8 @@ def ritratti():
             if k==f and v==1:
                 im=so.colora(q,r);im=im[:112];c=x;im=np.pad(im,((0,0),(60,60),(0,0)))[:,c+60-52:c+60+52];o['ritratto.'+n]=im
     import cisterne056 as ci
-    ci.ritratto(o);return o
+    import scalo057 as sc
+    ci.ritratto(o);sc.ritratto(o);return o
 def palette(o,voci=CIELO):
     c,p=[],[]
     for n,im in o.items():
@@ -84,12 +85,12 @@ if __name__=='__main__':
     o={**tutto(),**ritratti()};p=palette(o)
     if sys.argv[1:2]==['foglio']:
         from PIL import Image
-        s=Image.new('RGB',(1280,560),(10,14,34));x=0
+        s=Image.new('RGB',(1600,560),(10,14,34));x=0
         for k,n in enumerate(NOMI):im=Image.fromarray(o['notte.'+n]);s.paste(im,(k*320,0),im)
         for n,im in o.items():
             if n.startswith('notte.') and n!='notte.luna':continue
             im=Image.fromarray(im);s.paste(im,(x,410),im);x+=im.width+6
-        s=s.resize((2560,1120),0);s.save(sys.argv[2])
+        s=s.resize((3200,1120),0);s.save(sys.argv[2])
     else:
         import serie042
         q=serie042.Pacco()

@@ -18,7 +18,11 @@ Materia materia(Sup s) {
         case Sup::legno: case Sup::cassa: case Sup::cassa_bassa: return Materia::legno;
         case Sup::lamiera: case Sup::rivetti: case Sup::pav_lamiera: case Sup::grata: case Sup::trave: case Sup::tubi: case Sup::ventola: case Sup::leva: case Sup::saracinesca: case Sup::uscita: case Sup::quadro:
         case Sup::acciaio: case Sup::divieto: case Sup::porta_acciaio: case Sup::binario: case Sup::porta: case Sup::porta_oro: case Sup::porta_arg: case Sup::porta_mag: case Sup::stipite: return Materia::ferro;
-        case Sup::condotta: case Sup::pompa: return Materia::ferro;
+        case Sup::maiolica: return Materia::coccio;
+        case Sup::fuliggine: return Materia::mattone;
+        case Sup::rotaie_x: case Sup::rotaie_y: return Materia::terra;
+        case Sup::orologio: case Sup::tabellone: return Materia::vetro;
+        case Sup::condotta: case Sup::pompa: case Sup::segnale: return Materia::ferro;
         case Sup::manometri: case Sup::oblo: case Sup::neon: return Materia::vetro;
         case Sup::carta: return Materia::stoffa;
         case Sup::roccia: case Sup::muschio: case Sup::selciato: return Materia::terra;
@@ -53,6 +57,12 @@ const Fibra* fibra(const std::string& n) {
         {"barca", M::legno, 120, 0, 0.36f, 0.34f, 0.7f, false, "cartucce"}, {"cima", M::stoffa, 0, 0, 0.18f, 0.20f, 1.0f, false, nullptr},
         {"boa", M::ferro, 0, 0, 0.90f, 0.20f, 0.7f, false, nullptr},        {"cavo", M::ferro, 45, 0, 0.62f, 0.17f, 0.8f, false, nullptr},
         {"remi", M::legno, 70, 0, 1.10f, 0.24f, 0.9f, false, nullptr},
+        {"panca", M::legno, 110, 0, 0.52f, 0.36f, 0.8f, false, "pasto"},    {"carrello", M::ferro, 0, 0, 0.60f, 0.32f, 0.6f, false, nullptr},
+        {"valigie", M::stoffa, 60, 0, 0.55f, 0.26f, 0.8f, false, "cartucce"}, {"semaforo", M::ferro, 0, 0, 1.15f, 0.12f, 0.8f, false, nullptr},
+        {"respingente", M::ferro, 0, 0, 0.55f, 0.36f, 0.3f, false, nullptr}, {"gru_idrica", M::ferro, 0, 0, 1.15f, 0.20f, 0.6f, false, nullptr},
+        {"lampione", M::vetro, 40, 0, 1.18f, 0.13f, 0.9f, true, nullptr},   {"campana", M::ferro, 0, 0, 1.05f, 0.14f, 0.8f, false, nullptr},
+        {"locomotiva", M::ferro, 0, 0, 1.05f, 0.42f, 0.0f, false, nullptr}, {"vagone", M::legno, 0, 0, 1.05f, 0.42f, 0.0f, false, nullptr},
+        {"pianale", M::ferro, 0, 0, 0.62f, 0.42f, 0.0f, false, nullptr},
         {"macerie", M::terra, 0, 0, 0.12f, 0.26f, 1.0f, false, nullptr}};
     const auto k = std::find_if(std::begin(v), std::end(v), [&n](const Fibra& f) { return n == f.nome; });
     return k == std::end(v) ? nullptr : &*k;

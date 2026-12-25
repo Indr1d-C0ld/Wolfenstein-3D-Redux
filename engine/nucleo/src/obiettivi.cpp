@@ -23,10 +23,10 @@ template <Conto C> N somma(const F& f) { return f.di(C); }
 bool pieno(const F& f) { return f.superato() && static_cast<int>(f.mondo->guardie.size()) > POCHI; }
 N nemici(const F& f) {
     N n = 0;
-    for (int k = static_cast<int>(Conto::guardie); k <= static_cast<int>(Conto::palombaro); ++k) n += f.di(static_cast<Conto>(k));
+    for (int k = static_cast<int>(Conto::guardie); k <= static_cast<int>(Conto::capostazione); ++k) n += f.di(static_cast<Conto>(k));
     return n;
 }
-N comandanti(const F& f) { return f.di(Conto::castellano) + f.di(Conto::primario) + f.di(Conto::fonditore) + f.di(Conto::palombaro); }
+N comandanti(const F& f) { return f.di(Conto::castellano) + f.di(Conto::primario) + f.di(Conto::fonditore) + f.di(Conto::palombaro) + f.di(Conto::capostazione); }
 template <int R> N vinto(const F& f) { return f.carriera.rigore_vinto >= R; }
 N serie_finite(const F& f) {
     N n = 0;
@@ -42,6 +42,7 @@ bool svolto(const F& f, Incarico i) { return f.mondo && f.mondo->impegno.quale =
 bool disegnata_bene(const F& f) { return f.bozza && f.bozza->buona(); }
 
 bool allagato(const F& f) { return f.superato() && f.mondo->mappa().allagabile(); }
+bool ferrato(const F& f) { return f.superato() && !f.mondo->linee.empty(); }
 bool di_sund(const F& f) { return allagato(f) && std::any_of(f.mondo->guardie.begin(), f.mondo->guardie.end(), [](const Guardia& a) { return a.tipo == Tipo::palombaro; }); }
 
 constexpr std::array<Obiettivo, OBIETTIVI> TAVOLA{{
@@ -216,6 +217,15 @@ constexpr std::array<Obiettivo, OBIETTIVI> TAVOLA{{
     {"bagnino", "Nessun bagnino", "Venticinque nemici fulminati nell'acqua.", ARGENTO, IN_VISTA, 25, somma<Conto::fulminati>},
     {"acqua_in_bocca", "Acqua in bocca", "Supera un piano allagato senza che nessuno si accorga di te.", ORO, IN_VISTA, 1, [](const F& f) -> N { return allagato(f) && pieno(f) && !f.mondo->notato; }},
     {"alta_marea", "Alta marea", "Esci da un piano allagato con le pompe ferme e l'acqua al massimo.", BRONZO, NASCOSTO, 1, [](const F& f) -> N { return allagato(f) && !f.mondo->aspira() && f.mondo->livello > f.mondo->mappa().acqua_alta - 0.01f; }},
+    // --- scalo
+    {"scambista", "Mano alla leva", "Muovi il comando del segnale.", FERRO, IN_VISTA, 1, somma<Conto::segnalati>},
+    {"capolinea", "Capolinea", "Abbatti il capostazione Kehr.", BRONZO, IN_VISTA, 1, somma<Conto::capostazione>},
+    {"in_orario", "In perfetto orario", "Lascia che un treno travolga un nemico.", BRONZO, IN_VISTA, 1, somma<Conto::travolti>},
+    {"coincidenza", "Coincidenza", "Tre nemici sotto i treni in un piano solo.", ARGENTO, IN_VISTA, 3, [](const F& f) -> N { return f.mondo ? f.mondo->g.travolti : 0; }},
+    {"fragore", "Coperto dal fragore", "Dieci nemici presi di sorpresa mentre un treno copre i tuoi spari.", ARGENTO, IN_VISTA, 10, somma<Conto::coperti>},
+    {"fischiato", "L'ha chiamato lui", "Supera il piano del Capostazione dopo che un treno ha travolto proprio lui.", ARGENTO, IN_VISTA, 1, [](const F& f) -> N { return ferrato(f) && f.mondo->g.capo_travolto > 0; }},
+    {"clandestino", "Viaggio clandestino", "Supera un piano dello Scalo senza che nessuno si accorga di te.", ORO, IN_VISTA, 1, [](const F& f) -> N { return ferrato(f) && pieno(f) && !f.mondo->notato; }},
+    {"biglietto", "Senza biglietto", "Fatti investire da un treno e supera il piano lo stesso.", BRONZO, NASCOSTO, 1, [](const F& f) -> N { return ferrato(f) && f.mondo->g.sfiorato > 0; }},
     // --- editor
     {"geometra", "Geometra", "Salva nell'editor una mappa che si può finire.", FERRO, IN_VISTA, 1, [](const F& f) -> N { return disegnata_bene(f); }},
     {"fabbro", "Fabbro", "Disegna una mappa con tre tipi di serratura.", BRONZO, IN_VISTA, 3, [](const F& f) -> N { return disegnata_bene(f) ? f.bozza->serrature : 0; }},
@@ -227,9 +237,9 @@ constexpr std::array<Obiettivo, OBIETTIVI> TAVOLA{{
     {"collana", "La collana", "Cinque mappe tue nella cartella.", ARGENTO, IN_VISTA, 5, [](const F& f) -> N { return f.mappe; }},
     {"assemblea", "Assemblea generale", "Disegna una mappa con tre comandanti, e che si possa finire lo stesso.", BRONZO, NASCOSTO, 3, [](const F& f) -> N { return disegnata_bene(f) ? f.bozza->capi : 0; }},
 }};
-constexpr const char* CAPITOLI[] = {"La notte", "I comandanti", "Ombra", "Assalto", "Armi", "Materia", "Segreti e tesori", "Raccolta", "Guardaroba", "Rigori", "Mestiere", "Incarichi", "Arsenale", "Cisterne", "Editor"};
+constexpr const char* CAPITOLI[] = {"La notte", "I comandanti", "Ombra", "Assalto", "Armi", "Materia", "Segreti e tesori", "Raccolta", "Guardaroba", "Rigori", "Mestiere", "Incarichi", "Arsenale", "Cisterne", "Scalo", "Editor"};
 constexpr const char* METALLI[] = {"Ferro", "Bronzo", "Argento", "Oro"};
-static_assert(static_cast<std::size_t>(Conto::QUANTI) <= 72);
+static_assert(static_cast<std::size_t>(Conto::QUANTI) <= 80);
 }  // namespace
 
 const char* nome(Capitolo c) { return CAPITOLI[static_cast<std::size_t>(c)]; }

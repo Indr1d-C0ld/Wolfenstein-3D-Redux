@@ -9,7 +9,7 @@ namespace {
 constexpr int DX[] = {-1, 1, 0, 0}, DY[] = {0, 0, -1, 1};
 constexpr float APPESO = 1.21f, PIANO = 0.47f, PI = 3.14159265358979f;
 constexpr float BASSO = -1.0f, ALTO = 5.0f;                 // fin dove possono andare pavimenti e soffitti
-bool comanda(Uso u) { return u == Uso::leva || u == Uso::quadro || u == Uso::uscita || u == Uso::pompa; }
+bool comanda(Uso u) { return u == Uso::leva || u == Uso::quadro || u == Uso::uscita || u == Uso::pompa || u == Uso::segnale; }
 bool di_porta(Sup s) { return s == Sup::porta || s == Sup::porta_oro || s == Sup::porta_arg || s == Sup::porta_mag || s == Sup::stipite || s == Sup::saracinesca; }
 Sup battente_di(Serra s) { return s == Serra::oro ? Sup::porta_oro : s == Serra::argento ? Sup::porta_arg : s == Serra::magnete ? Sup::porta_mag : Sup::porta; }
 Cella roccia() {
@@ -220,13 +220,14 @@ bool Bozza::comando(int x, int y, Uso che, int faccia) {
     pulisci(x, y);
     Cella& c = m_.at(x, y);
     c.uso = che, c.scarto = d.piede();
-    c.pelle[static_cast<std::size_t>(faccia)] = che == Uso::leva ? Sup::leva : che == Uso::quadro ? Sup::quadro : che == Uso::pompa ? Sup::pompa : Sup::uscita;
+    c.pelle[static_cast<std::size_t>(faccia)] = che == Uso::leva ? Sup::leva : che == Uso::quadro ? Sup::quadro : che == Uso::pompa ? Sup::pompa : che == Uso::segnale ? Sup::segnale : Sup::uscita;
     c.pelle_alta[static_cast<std::size_t>(faccia)] = d.alto;
     Luce l;
     l.p = {static_cast<float>(x) + 0.5f + 0.7f * static_cast<float>(DX[faccia]), static_cast<float>(y) + 0.5f + 0.7f * static_cast<float>(DY[faccia]), d.piede() + 0.85f}, l.raggio = 2.4f;
     if (che == Uso::leva) l.r = 1.5f, l.g = 1.0f, l.b = 0.6f;
     else if (che == Uso::quadro) l.r = 0.9f, l.g = 1.05f, l.b = 1.2f;
     else if (che == Uso::pompa) l.r = 0.55f, l.g = 1.0f, l.b = 0.95f;
+    else if (che == Uso::segnale) l.r = 1.15f, l.g = 0.8f, l.b = 0.5f;
     else l.r = 0.62f, l.g = 0.98f, l.b = 0.70f;
     m_.luci.push_back(l);
     return true;
@@ -382,7 +383,7 @@ bool Bozza::ridimensiona(int w, int h, int dx, int dy) {
     Mappa n(w, h, roccia());
     for (int y = 0; y < h; ++y) for (int x = 0; x < w; ++x) if (m_.dentro(x - dx, y - dy)) n.at(x, y) = m_.at(x - dx, y - dy);
     n.titolo = m_.titolo, n.palette = m_.palette, n.presidio = m_.presidio, n.luna = m_.luna, n.luna_colore = m_.luna_colore, n.ambiente = m_.ambiente;
-    n.acqua_bassa = m_.acqua_bassa, n.acqua_alta = m_.acqua_alta, n.acqua_ferma = m_.acqua_ferma;
+    n.acqua_bassa = m_.acqua_bassa, n.acqua_alta = m_.acqua_alta, n.acqua_ferma = m_.acqua_ferma, n.treni = m_.treni, n.linea_ferma = m_.linea_ferma;
     n.partenza = m_.partenza, n.partenza_ang = m_.partenza_ang, n.luci = m_.luci, n.oggetti = m_.oggetti, n.posti = m_.posti, n.sale = m_.sale, n.viste = m_.viste;
     const float fx = static_cast<float>(dx), fy = static_cast<float>(dy);
     auto muovi = [&](Punto& p) { p.x += fx, p.y += fy; };

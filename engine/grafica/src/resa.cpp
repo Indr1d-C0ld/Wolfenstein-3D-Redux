@@ -471,8 +471,9 @@ void Resa::colonna(int x, Colonna& c) {
                 int fine = std::min(b, std::max(y + 1, riga(static_cast<float>(strato - 1), t)));
                 if (strato == 0) fine = b;
                 // le fasce della cella possono essere spostate rispetto agli strati della luce
-                const float zf = z - pelle.scarto, base = std::floor(zf);
-                if (pelle.scarto != 0.0f) fine = std::min(fine, std::max(y + 1, riga(base + pelle.scarto, t)));
+                const float scarto = pelle.scarto_di(faccia, z), zf = z - scarto, base = std::floor(zf);
+                if (scarto != 0.0f) fine = std::min(fine, std::max(y + 1, riga(base + scarto, t)));
+                else if (z >= 0.75f && z < 1.0f && pelle.pelle[static_cast<std::size_t>(faccia)] == Sup::galleria) fine = std::min(fine, std::max(y + 1, riga(0.75f, t)));
                 const Pezza& pz = pezze_[static_cast<std::size_t>(pelle.fascia(z, faccia))];
                 const int bl = luci_.blocco(cella, faccia, strato);
                 const Lume* lu = bl >= 0 ? luci_.mappa(bl, corrente) + static_cast<int>(u * 32.0f) * 32 : nullptr;
@@ -480,7 +481,7 @@ void Resa::colonna(int x, Colonna& c) {
                 const std::uint8_t* seg = fo >= 0 ? segni_[static_cast<std::size_t>(fo)].data() + static_cast<int>(u * 128.0f) * 128 : nullptr;
                 const std::uint8_t* tr = trama(*pz.im[static_cast<std::size_t>(cella * 7 + cella / 5 + strato * 2 + faccia) % 3], rid) + static_cast<int>(ut * static_cast<float>(lato)) * lato;
                 float v = (static_cast<float>(strato) - z) * 128.0f;
-                const int sposta = static_cast<int>((slitta + pelle.scarto) * 128.0f) + 1280;
+                const int sposta = static_cast<int>((slitta + scarto) * 128.0f) + 1280;
                 for (; y < fine; ++y, v += passo) {
                     const int iv = std::clamp(static_cast<int>(v), 0, 127);
                     const Lume l = lu ? lu[iv >> 2] : Lume{10, 0, 0, 0};
@@ -801,6 +802,9 @@ void Resa::disegna(Tela& tela, const Mappa& m, const Camera& cam, const Stato& s
         else if (q == Sup::colata) n += "." + std::to_string((s.tempo / 7) % 16);
         else if (q == Sup::quadro) n += s.corrente ? ".0" : ".1";
         else if (q == Sup::pompa) n += s.pompe && s.corrente ? ".0" : ".1";
+        else if (q == Sup::segnale) n += s.linea ? ".0" : ".1";
+        else if (q == Sup::orologio) n += "." + std::to_string((s.tempo / 9) % 8);
+        else if (q == Sup::tabellone) n += "." + std::to_string(s.corrente ? (s.tempo / 12) % 8 : 8);       // senza corrente le lampadine sono spente
         else if (q == Sup::oblo) n += "." + std::to_string((s.tempo / 8) % 8);
         else if (q == Sup::leva) n += s.leva ? ".1" : ".0";
         const Immagine* im = ris_->trova(n);

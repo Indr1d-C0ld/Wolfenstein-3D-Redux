@@ -171,6 +171,10 @@ const std::map<std::string, Strada>& strade() {
         {"rubinetto", conto(Conto::pompate, 1)}, {"palombaro", conto(Conto::palombaro, 1)}, {"contraria", conto(Conto::fulminati, 1)}, {"bagnino", conto(Conto::fulminati, 25)},
         {"asciutte", [](Banco& b, bool si) { allaga(b), b.m.g.guadi = !si, b.esce(); }}, {"acqua_in_bocca", [](Banco& b, bool si) { allaga(b), b.m.notato = !si, b.esce(); }},
         {"secca", [](Banco& b, bool si) { allaga(b), b.nemici(1, Tipo::palombaro), b.m.livello = si ? -0.42f : -0.30f, b.esce(); }}, {"alta_marea", [](Banco& b, bool si) { allaga(b), b.m.livello = -0.06f, b.m.pompe = !si, b.esce(); }},
+        // scalo
+        {"scambista", conto(Conto::segnalati, 1)}, {"capolinea", conto(Conto::capostazione, 1)}, {"in_orario", conto(Conto::travolti, 1)}, {"fragore", conto(Conto::coperti, 10)},
+        {"coincidenza", [](Banco& b, bool si) { b.m.g.travolti = 2 + si, b.passo(); }}, {"fischiato", [](Banco& b, bool si) { b.m.linee.emplace_back(), b.m.g.capo_travolto = si, b.esce(); }},
+        {"clandestino", [](Banco& b, bool si) { b.m.linee.emplace_back(), b.m.notato = !si, b.esce(); }}, {"biglietto", [](Banco& b, bool si) { b.m.linee.emplace_back(), b.m.g.sfiorato = si, b.esce(); }},
         // editor
         {"geometra", esame([](Rapporto& r, bool si) { if (!si) r.difetti = {"manca l'uscita"}; })}, {"fabbro", esame([](Rapporto& r, bool si) { r.serrature = 2 + si; })}, {"doppi_fondi", esame([](Rapporto& r, bool si) { r.segreti = 2 + si; })},
         {"affollata", esame([](Rapporto& r, bool si) { r.nemici = 29 + si; })}, {"arredatore", esame([](Rapporto& r, bool si) { r.tipi = 24 + si; })}, {"assemblea", esame([](Rapporto& r, bool si) { r.capi = 2 + si; })},
@@ -225,10 +229,10 @@ TEST_SUITE("obiettivi") {
             const Carriera vuota;
             CHECK_MESSAGE(avanzamento(k, Fatti{vuota}) < o.quanto, o.sigla);       // chi comincia non ne ha nessuno
         }
-        CHECK(sigle.size() == 120);
-        CHECK(nomi.size() == 120);
-        CHECK(testi.size() == 120);
-        CHECK(capitoli.size() == 15);
+        CHECK(sigle.size() == 128);
+        CHECK(nomi.size() == 128);
+        CHECK(testi.size() == 128);
+        CHECK(capitoli.size() == 16);
         CHECK(obiettivo_di("inventato") == -1);
         for (const int n : metalli) CHECK(n >= 8);
         CHECK(nascosti >= 10);
@@ -447,7 +451,7 @@ TEST_SUITE("obiettivi") {
         CHECK(static_cast<int>(chi.nuovi.size()) == vita.raggiunti());
         CHECK(std::set<int>(chi.nuovi.begin(), chi.nuovi.end()).size() == chi.nuovi.size());
         for (const char* n : {"si_sale", "aria"}) CHECK_MESSAGE(vita.obiettivi[indice(n)] == OGGI, n);
-        for (int d = 0; d < 3; ++d) { constexpr const char* CHI[] = {"castellano", "primario", "fonditore", "palombaro"}; CHECK(vita.obiettivi[indice(CHI[static_cast<std::size_t>(s.distretto(3 * d))])] == OGGI); }
+        for (int d = 0; d < 3; ++d) { constexpr const char* CHI[] = {"castellano", "primario", "fonditore", "palombaro", "capolinea"}; CHECK(vita.obiettivi[indice(CHI[static_cast<std::size_t>(s.distretto(3 * d))])] == OGGI); }
         const auto riletta = Carriera::leggi(vita.scrivi());
         REQUIRE(riletta.has_value());
         CHECK(*riletta == vita);

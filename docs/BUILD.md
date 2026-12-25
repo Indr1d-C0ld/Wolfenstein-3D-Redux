@@ -2,9 +2,9 @@
 
 [Italian project overview](../README.md) · [Download](#download) · [Building](#building) · [The game](#the-game) · [Officina 041 for ECWolf](#officina-041-for-ecwolf) · [License](../LICENSE) · [ECWolf notices](ECWolf-NOTICES.txt)
 
-![Colonel Varn, one of the four commanders](images/050-castellano.png)
+![Colonel Varn, one of the five commanders](images/050-castellano.png)
 
-**Officina** is a single-player procedural first-person shooter with its own engine. One night, nine floors, three commanders: you go in at 22:00, and castle, bunker, workshops and cisterns grow from a seed, with their own keys, secrets and a garrison of people who differ from one another. Slip through the dark with a knife or sweep the corridors with the rotary gun: the garrison learns how you play. Dawn is at six.
+**Officina** is a single-player procedural first-person shooter with its own engine. One night, nine floors, three commanders: you go in at 22:00, and castle, bunker, workshops, cisterns and rail yard grow from a seed, with their own keys, secrets and a garrison of people who differ from one another. Slip through the dark with a knife or sweep the corridors with the rotary gun: the garrison learns how you play. Dawn is at six.
 
 It is an independent, unofficial tribute to VGA games for DOS, and to Wolfenstein 3D above all. **You do not need the original game to play**: engine, figures, weapons, levels, sounds and music are in this repository. The in-game text is Italian.
 
@@ -37,7 +37,7 @@ engine/build/officina data
 Tests and timings run from the same folder.
 
 ~~~sh
-engine/build/prove                 # 142 tests: rules, weapons, generator, cisterns, simulated games, tasks, training, editor, achievements, 256 colours
+engine/build/prove                 # 157 tests: rules, weapons, generator, cisterns, trains, simulated games, tasks, training, editor, achievements, 256 colours
 engine/build/officina-banco data tempi 8
 ~~~
 
@@ -73,7 +73,7 @@ New players find **La prima notte** (The first night) at the top of the menu: a 
 
 ![The night map: three districts, branching routes and a commander at the end of each](images/050-notte.png)
 
-You go in at 22:00 and dawn breaks at 06:00. In between lie nine floors in three districts, drawn from four: castle, bunker, workshops and cisterns. Branching routes join them. Before choosing a floor you see its character, size, garrison strength, likely finds and the task that awaits you.
+You go in at 22:00 and dawn breaks at 06:00. In between lie nine floors in three districts, drawn from five: castle, bunker, workshops, cisterns and rail yard. Branching routes join them. Before choosing a floor you see its character, size, garrison strength, likely finds and the task that awaits you.
 
 - **Six kinds of floor.** Garrison, arsenal, ward, vault, blackout and command differ in enemies, loot and light.
 - **The clock.** A small floor costs half an hour, a large one more than an hour. Resting restores health and costs 45 minutes. After dawn the garrison goes up a rank.
@@ -97,11 +97,16 @@ At the end of each district the goods lift only moves once the commander is down
 | ![The Founder among the foundry vents](images/050-fonditore.png) | ![The Diver in his flooded basin](images/056-palombaro.png) |
 | Lobs grenades. Up close he slams a hammer, which you avoid by jumping. | Fires harpoons and, once wounded, opens the sluices. He drives his harpoon into the water and the discharge hits anyone standing in it. The helmet deflects shots, the air tanks on his back do not. |
 
+| Kehr, the Stationmaster |
+|---|
+| ![The Stationmaster with his lantern while the train crosses the hall](images/057-capostazione.png) |
+| Shoots, throws lanterns that set fires, and blows his whistle: the train comes at once. The rails are just as dangerous to him, and if the train hits him he stays exposed for a long time. |
+
 ### The Cisterns
 
 ![A flooded cistern with its walkway, buoy and boat](images/056-cisterna.png)
 
-Three nights out of four, one of the districts is the Cisterns: basins among pillars, walkways, pump rooms and channels along the corridors.
+More than one night in two, one of the districts is the Cisterns: basins among pillars, walkways, pump rooms and channels along the corridors.
 
 - **The water rises and falls.** There is a single level for the whole floor. A red handwheel stops or restarts the pumps, and the water takes about half a minute to follow. Cut the power and the pumps stop, so it rises anyway.
 - **Being in it.** You move slowly and make noise. Crouching makes you harder to see, and nobody finds a body lying under water. Fire goes out, boats and buoys float.
@@ -110,6 +115,21 @@ Three nights out of four, one of the districts is the Cisterns: basins among pil
 | Pumps running: the bottom almost dry | The pump room and its handwheel |
 |---|---|
 | ![The basin at low water](images/056-asciutta.png) | ![The pump handwheel and a pump](images/056-pompe.png) |
+
+### The Rail Yard
+
+![A train crosses the station between the platforms](images/057-treno.png)
+
+Three nights out of four, one of the districts is the Rail Yard (Scalo): stations with platforms, engine sheds, tunnels into the dark, clocks stuck just before midnight and departure boards.
+
+- **Trains run on their own.** The signal turns red, the bell rings and three seconds later the train arrives. It runs over anyone on the rails, you included, and sweeps away whatever you left there.
+- **The garrison knows them.** Anyone awake steps aside. Sleepers and mutants do not. Anyone taking aim is slower to react.
+- **While it passes.** It blocks the view, stops bullets and covers noise: the moment to shoot unheard or to cross the hall.
+- **The signal.** A wall lever closes the line or opens it again. Opening it calls the train.
+
+| The engine comes out of the tunnel | The signal lever |
+|---|---|
+| ![The engine with its lamps lit](images/057-arrivo.png) | ![The signal lever in an engine shed](images/057-segnale.png) |
 
 ### Tasks
 
@@ -171,7 +191,7 @@ Every enemy gets a **temperament** and seven traits from the seed: courage, fury
 
 ![Four rooms from generated levels, repository assets only](images/046-livelli.png)
 
-The same seed always gives the same level, on Linux and on Windows alike. Choose a size (small, medium, large) and a district: **Castello** (castle), **Bunker**, **Officine** (works) or **Cisterne** (cisterns), each with its own materials, typical rooms and palette.
+The same seed always gives the same level, on Linux and on Windows alike. Choose a size (small, medium, large) and a district: **Castello** (castle), **Bunker**, **Officine** (works), **Cisterne** (cisterns) or **Scalo** (rail yard), each with its own materials, typical rooms and palette.
 
 - **Mission.** Two to four locks per level: gold key, silver key, portcullis with a lever, magnetic door with an electrical panel. None can be bypassed. Loops, shortcuts and secret passages keep the route from being a single line.
 - **Rooms with a purpose.** Eighteen kinds, from refectory to pump room, with vaults, columns, pits, galleries and courtyards. Furniture comes in recognisable groups.
@@ -185,7 +205,7 @@ The same seed always gives the same level, on Linux and on Windows alike. Choose
 |---|---|
 | 1,420 seeds checked (300 small, 1,000 medium, 120 large) | all valid, 1.3–1.4 attempts on average |
 | Average medium level | 39 rooms and corridors, 468 objects of 46 kinds, 42 enemies, 4 crates |
-| A further 500 Cisterns seeds (100 small, 300 medium, 100 large) | all valid, 1.3–1.4 attempts on average |
+| A further 500 Cisterns seeds and 500 Rail Yard seeds (100 small, 300 medium, 100 large) | all valid, 1.3–1.4 attempts on average |
 | 704 games by a simulated player | 583 won, 121 lost, none stuck |
 
 The simulated player is there to find dead stops. Pace and difficulty still need manual play.
@@ -280,12 +300,12 @@ Every floor ends with a grade from D to S, weighing discovery, craft, skin and t
 
 ### Achievements
 
-![The achievements page: four of eight reached in the Cisterne (cisterns) chapter](images/052-obiettivi.png)
+![The achievements page: four of eight reached in the Scalo (rail yard) chapter](images/052-obiettivi.png)
 
-One hundred and twenty achievements in fifteen chapters: the night, the commanders, shadow, assault, weapons, materials, secrets and treasure, collection, wardrobe, rigour, craft, tasks, arsenal, cisterns and editor. You can finish a floor without firing a shot, blow up four barrels, drag a body into the dark or dress in nothing but heirlooms.
+One hundred and twenty-eight achievements in sixteen chapters: the night, the commanders, shadow, assault, weapons, materials, secrets and treasure, collection, wardrobe, rigour, craft, tasks, arsenal, cisterns, rail yard and editor. You can finish a floor without firing a shot, blow up four barrels, drag a body into the dark or dress in nothing but heirlooms.
 
-- **Four metals.** Iron, bronze, silver and gold show how hard each one is, and each metal has its own frame. Thirteen are iron and come almost at once, twenty-one are gold.
-- **Sixteen are hidden.** The page shows a padlock until you reach them.
+- **Four metals.** Iron, bronze, silver and gold show how hard each one is, and each metal has its own frame. Fourteen are iron and come almost at once, twenty-two are gold.
+- **Seventeen are hidden.** The page shows a padlock until you reach them.
 - **Notice.** It slides in from the side, away from the crosshair and the messages, with its own sound; the gold one is longer. When several arrive together they appear one at a time.
 - **Page.** Open the dossier and go to «Obiettivi»; up and down choose the chapter. It shows date, metal and progress.
 - **What counts.** The night and generated levels with normal doses. Tests started from the editor, levels with altered doses, the Foundry and the Districts do not count. A map you drew, played from «Un livello solo», counts only towards the editor chapter.
@@ -293,9 +313,9 @@ One hundred and twenty achievements in fifteen chapters: the night, the commande
 
 ![The notice of an achievement during a fight](images/052-avviso.png)
 
-![The icons of the one hundred and four visible achievements and the padlock of the hidden ones](images/052-icone.png)
+![The icons of the one hundred and eleven visible achievements and the padlock of the hidden ones](images/052-icone.png)
 
-Nine careers of the simulated player, nine nights each: 24 to 31 achievements after the first night, 63 to 69 after the ninth, 79 different ones in all. The others ask for stealth, secrets, rigours or the editor, which it does not use: for each of the one hundred and twenty an automatic test builds the situation that earns it and the one that just misses.
+Nine careers of the simulated player, nine nights each: 23 to 31 achievements after the first night, 64 to 71 after the ninth, 82 different ones in all. The others ask for stealth, secrets, rigours or the editor, which it does not use: for each of the one hundred and twenty-eight an automatic test builds the situation that earns it and the one that just misses.
 
 ### The map editor
 
@@ -307,6 +327,7 @@ It opens from the title screen and works on the same maps the generator writes. 
 - **Copy and turn.** An area can be copied, turned by a quarter, mirrored and pasted with everything inside.
 - **Fill.** Draw the walls and leave furniture, lights, enemies and loot to the generator, in one room or the whole map.
 - **Water.** Switch it on in the «Mappa» panel and set its two levels; the controls include the pumps, the objects include boats, buoys and cables.
+- **Rails.** A rail floor from wall to wall, at least four cells long, is already a line with trains on it. The «Mappa» panel sets how often they run; the controls include the signal, the objects include signal lights, bells and buffers.
 - **Check.** It tells you whether the map can be finished, what is missing and where.
 - **Try.** `F5` plays it at once, `Shift F5` starts from under the mouse, `F6` walks through it without enemies. Then you return to the editor.
 
@@ -344,7 +365,7 @@ The weapon you carry decides how you play. With a silenced P38 you move through 
 |---|---|---|
 | ![Knife behind a guard](images/048-coltello.png) | ![Stick grenade thrown at two enemies](images/048-granata.png) | ![Active reload bar and nearby grenade marker](images/048-ricarica.png) |
 
-One hundred and eighty nights given to the simulated player, Cisterns included: 179 finished, 173 of them before dawn, 129 without a fall. In one the simulated player got wedged among the furniture of a Bunker floor; 24 others all finished that same floor.
+One hundred and eighty nights given to the simulated player, Cisterns and Rail Yard included: all finished, 173 of them before dawn, 112 without a fall.
 
 The same player tackles the same levels in two ways. Averages over games won, 80 medium levels per style:
 
@@ -380,9 +401,11 @@ If you own Wolfenstein 3D, `cast` and `pareti` do for the other enemies and for 
 
 **Commanders, effects, relics and the night view** are original too: `capi050.py`, `effetti050.py`, `reperti051.py` and `notte050.py` in `strumenti/` each rewrite their own pack in `data/serie/`.
 
+**Cisterns and Rail Yard.** Each new district has its own pack with surfaces, furnishings, commander and palette: `cisterne056.py` and `scalo057.py` in `strumenti/`. Trains, signals and bells are models captured from 16 angles like the other furnishings; `python3 strumenti/scalo057.py foglio test.png` draws their sheet.
+
 **Task objects.** Radio, strongbox, depot, prisoner, generator, cylinder, charge, dispatch and combination, 21 figures counting states and movement, from 16 angles, live in `strumenti/incarichi053.hpp`. `python3 strumenti/incarichi053.py` rewrites `data/serie/incarichi.pak`, `python3 strumenti/suoni042.py incarichi` the eight sounds.
 
-**Achievement icons.** One hundred and twelve emblems and a padlock, modelled in `strumenti/obiettivi052.hpp` and rendered twice: at 48 pixels for the notice and at 96 for the page. `python3 strumenti/obiettivi052.py` rewrites `data/serie/obiettivi.pak`; `python3 strumenti/obiettivi052.py foglio test.png 96 0 1 2` draws only the listed icons. `python3 strumenti/suoni042.py obiettivi` rebuilds the two notice sounds; `riposo` rebuilds the one for resting on the night map.
+**Achievement icons.** One hundred and twenty-eight emblems and a padlock, modelled in `strumenti/obiettivi052.hpp` and rendered twice: at 48 pixels for the notice and at 96 for the page. `python3 strumenti/obiettivi052.py` rewrites `data/serie/obiettivi.pak`; `python3 strumenti/obiettivi052.py foglio test.png 96 0 1 2` draws only the listed icons. `python3 strumenti/suoni042.py obiettivi` rebuilds the two notice sounds; `riposo` rebuilds the one for resting on the night map.
 
 The first four weapons, the knife and the grenade are original models rendered by `strumenti/arma043.cpp`. The four new ones, and the attachments on all eight, live in `strumenti/arsenale054.hpp`, the objects on the floor in `terra054.hpp`, flashes, flames and finishes in `fuoco054.py`. `python3 strumenti/arsenale054.py` renders whatever has changed and rewrites `data/serie/arsenale.pak`; `python3 strumenti/suoni042.py arsenale` rebuilds the seven sounds. A full rebuild of the weapons takes several minutes. If you own Wolfenstein 3D, `python3 strumenti/serie042.py classica` redraws the 1992 guard at four times the resolution from your own `VSWAP.WL6` (in `pre_assets/Wolf3D/WOLF3D/WOLF3D/`) and writes it to `data/locale/`, which is never committed. It needs Python with NumPy, SciPy and Pillow, plus the game palette in `.re/run/lab/gamepal.dac`.
 

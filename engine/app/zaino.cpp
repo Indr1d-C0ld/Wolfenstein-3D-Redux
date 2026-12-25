@@ -337,7 +337,7 @@ void Scena::indole(Tela& t, const Mondo& m) const {
 void Scena::bottega(Tela& t, const Corredo& c, const std::vector<Offerta>& v, int voce, int livello, const std::string& avanti) const {
     vela(t, 0, 0, W, H);
     grande.disegna(t, 48, 34, "BOTTEGA", ui_[bianco], Allinea::sinistra, ui_[nero]);
-    medio.disegna(t, 48, 66, avanti == "Livello seguente" ? "I tesori pagano il livello " + std::to_string(livello) : "Prima del piano " + std::to_string(livello), ui_[osso], Allinea::sinistra, ui_[nero]);
+    medio.disegna(t, 48, 66, avanti == "Livello seguente" ? "Dopo il livello " + std::to_string(livello) : "Prima del piano " + std::to_string(livello), ui_[osso], Allinea::sinistra, ui_[nero]);
     grande.disegna(t, W - 48, 34, migliaia(c.monete), ui_[ambra], Allinea::destra, ui_[nero]);
     const auto libere = std::count_if(c.tasche.begin(), c.tasche.end(), [](const Tasca& q) { return q.tipo == Tasca::vuota; });
     piccolo.disegna(t, W - 48, 70, "Salute " + std::to_string(c.salute) + "    " + scorte(c, false) + "    Granate " + std::to_string(c.granate) + " su " + std::to_string(c.granate_massime()) + "    Tasche libere " + std::to_string(libere), ui_[osso], Allinea::destra);

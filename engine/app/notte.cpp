@@ -15,10 +15,10 @@ constexpr int W = LARGHEZZA_TELA, H = ALTEZZA_TELA;
 constexpr int CIELO = 235, FASCE = 18, STELLE = CIELO + FASCE;      // stesse voci di strumenti/notte050.py
 constexpr int BARRA = 24, FONDO = BARRA + 400;              // sopra l'ora, in mezzo il complesso, sotto la scheda
 constexpr int NODO_W = 46, NODO_H = 30, NODI_Y = BARRA + 344;
-constexpr std::array<const char*, 4> LUOGO{"castello", "bunker", "officine", "cisterne"};
+constexpr std::array<const char*, 5> LUOGO{"castello", "bunker", "officine", "cisterne", "scalo"};
 constexpr std::array<const char*, 3> MISURA{"piccolo", "medio", "grande"};
 constexpr std::array<const char*, 6> INSEGNA{"insegna.guarnigione", "insegna.arsenale", "insegna.corsia", "insegna.caveau", "insegna.buio", "insegna.comando"};
-constexpr std::array<const char*, 4> RITRATTO{"ritratto.castellano", "ritratto.primario", "ritratto.fonditore", "ritratto.palombaro"};
+constexpr std::array<const char*, 5> RITRATTO{"ritratto.castellano", "ritratto.primario", "ritratto.fonditore", "ritratto.palombaro", "ritratto.capostazione"};
 constexpr int BAYER[4][4] = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
 
 std::uint32_t mischia(std::uint32_t a) { a ^= a >> 15, a *= 0x2c1b3c6du, a ^= a >> 12, a *= 0x297a2d39u, a ^= a >> 15; return a; }
@@ -181,7 +181,7 @@ void Notte::panorama(Tela& t, const Spedizione& s, double ora) {
                 }
         imm(t, std::string("notte.") + LUOGO[static_cast<std::size_t>(q)], x0, BARRA);
         if (q == Quartiere::bunker && std::fmod(ora, 1.6) < 0.5) for (int a = -2; a <= 2; ++a) t.pixel(x0 + 130 + a, BARRA + 7, rosso_), t.pixel(x0 + 130, BARRA + 7 + a, rosso_);
-        const std::string n = q == Quartiere::castello ? "IL CASTELLO" : q == Quartiere::bunker ? "IL BUNKER" : q == Quartiere::cisterne ? "LE CISTERNE" : "LE OFFICINE";
+        const std::string n = q == Quartiere::castello ? "IL CASTELLO" : q == Quartiere::bunker ? "IL BUNKER" : q == Quartiere::cisterne ? "LE CISTERNE" : q == Quartiere::scalo ? "LO SCALO" : "LE OFFICINE";
         piccolo_.disegna(t, x0 + 12, BARRA + 200, n, osso_, Allinea::sinistra, nero_);
     }
     for (std::uint32_t k = 0; k < 90; ++k) {                // nevica piano, e solo fuori
@@ -247,7 +247,7 @@ void Notte::mappa(Tela& t, const Spedizione& s, int colonna, double ora, const s
     else imm(t, INSEGNA[static_cast<std::size_t>(p.carattere)], 26, FONDO + 18, 2);
     t.togli_ritaglio();
     const int x = 134;
-    const std::string dove = p.quartiere == Quartiere::castello ? "nel castello" : p.quartiere == Quartiere::bunker ? "nel bunker" : p.quartiere == Quartiere::cisterne ? "nelle cisterne" : "nelle officine";
+    const std::string dove = p.quartiere == Quartiere::castello ? "nel castello" : p.quartiere == Quartiere::bunker ? "nel bunker" : p.quartiere == Quartiere::cisterne ? "nelle cisterne" : p.quartiere == Quartiere::scalo ? "nello scalo" : "nelle officine";
     int fine = grande_.disegna(t, x, FONDO + 8, p.capo() ? capo.nome : titolo(p.carattere), bianco_, Allinea::sinistra, nero_);
     fine = medio_.disegna(t, fine + 12, FONDO + 13, p.capo() ? capo.titolo : dove, p.capo() ? ambra_ : osso_, Allinea::sinistra, nero_);
     // quanto dura sta accanto al titolo se ci sta; le righe sotto si stringono solo quando sono tante

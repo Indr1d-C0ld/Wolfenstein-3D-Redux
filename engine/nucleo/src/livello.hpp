@@ -24,7 +24,7 @@ struct Dado : Caso {
 struct Rett { int x = 0, y = 0, w = 0, h = 0; int area() const { return w * h; } };
 struct Casella { int x = 0, y = 0; bool operator==(const Casella&) const = default; };
 
-enum class Ruolo : std::uint8_t { corridoio, ingresso, montacarichi, refettorio, cucina, studio, caserma, celle, laboratorio, infermeria, armeria, magazzino, caldaia, cripta, cortile, tesoreria, cabina, arena, cisterna, pompe, QUANTI };
+enum class Ruolo : std::uint8_t { corridoio, ingresso, montacarichi, refettorio, cucina, studio, caserma, celle, laboratorio, infermeria, armeria, magazzino, caldaia, cripta, cortile, tesoreria, cabina, arena, cisterna, pompe, stazione, rimessa, QUANTI };
 const char* nome(Ruolo r);
 
 struct Pelle { Sup lato = Sup::pietra, alto = Sup::pietra_alta, pav = Sup::pavimento, sof = Sup::soffitto; std::vector<Sup> accenti; };
@@ -52,8 +52,8 @@ struct Lato {
 };
 
 Pelle pelle_di(Ruolo r, Quartiere q, Dado& d);
-struct Mestiere { Ruolo r; std::array<int, 4> peso; int min, max, lato; float c; };       // quanto è frequente nei quattro quartieri, e in che misure sta
-extern const std::array<Mestiere, 15> MESTIERI;
+struct Mestiere { Ruolo r; std::array<int, 5> peso; int min, max, lato; float c; };       // quanto è frequente nei cinque quartieri, e in che misure sta
+extern const std::array<Mestiere, 17> MESTIERI;
 
 class Livello {
 public:
@@ -82,6 +82,10 @@ private:
     void posa_varchi();
     void pelli();
     bool comando(int i, Uso u, Sup s, std::array<float, 3> colore, Dado& d);        // su quale parete di una sala sta un comando
+    bool rotaie(int i, int s);                              // un binario lungo tutta la sala, a s celle dal lato: nasce e finisce in una galleria
+    struct Bocca { Casella muro; int faccia, nodo; };       // la faccia è quella che guarda la sala
+    std::vector<Bocca> bocche_;
+    void segnaletica(int i, Dado& d);                       // semafori e campane accanto alle gallerie
     bool mura(const Nodo& n, const std::vector<Casella>& v);
     // allestimento.cpp
     void arreda();
