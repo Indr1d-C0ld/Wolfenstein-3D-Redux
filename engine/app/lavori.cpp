@@ -98,7 +98,7 @@ void Scena::lezione(Tela& t) const {
         if (k >= 0 && fatta < 0) {
             int tx = x;
             std::istringstream s(col_pad ? officina::lezione(k).pad : officina::lezione(k).tasti);
-            for (std::string q; s >> q;) tasto(v, q, tx, y);
+            for (std::string q; s >> q;) tasto(v, (col_pad ? legenda.segno_pad(q) : legenda.segno(q, false)), tx, y);
             y += 24;
         }
         for (int i = 0; i < LEZIONI; ++i) {                 // una tacca per lezione
@@ -125,7 +125,7 @@ void Scena::quaderno(Tela& t, const Istruttore& i, int x, int y) const {
         std::istringstream s(col_pad ? officina::lezione(k).pad : officina::lezione(k).tasti);       // chi l'ha saltata vede almeno il tasto
         std::vector<std::string> v;
         int w = 0;
-        for (std::string q; s >> q;) { std::string p = q; std::replace(p.begin(), p.end(), '_', ' '), w += std::max(15, piccolo.misura(p) + 9) + 5, v.push_back(q); }
+        for (std::string q; s >> q;) { q = (col_pad ? legenda.segno_pad(q) : legenda.segno(q, false)); std::string p = q; std::replace(p.begin(), p.end(), '_', ' '), w += std::max(15, piccolo.misura(p) + 9) + 5, v.push_back(q); }
         int tx = x + 368 - w + 5;
         for (const std::string& q : v) tasto(t, q, tx, y - 3);
     }
@@ -157,7 +157,7 @@ void Scena::conto_alla_rovescia(Tela& t, const Mondo& m) const {
 void Scena::gesto_lungo(Tela& t, const Mondo& m) const {
     const Impegno& q = m.impegno;
     const bool senza = q.quale == Incarico::deposito && !q.carica, svelto = q.quale == Incarico::carte && q.combinazione, lavora = q.mani >= 0 && q.mani == m.vicina() && q.gesto > 0;
-    const std::string s = senza ? "Serve una carica" : std::string("E  ") + (svelto ? "Componi la combinazione" : mansione(q.quale).gesto);
+    const std::string s = senza ? "Serve una carica" : legenda.frase("E  ", col_pad) + (svelto ? "Componi la combinazione" : mansione(q.quale).gesto);
     const char* sotto = senza ? "Cercala sul piano. O una granata, da lontano" : "Tieni premuto";
     const int w = std::max({medio.misura(s), piccolo.misura(sotto), 150}) + 24, x = W / 2 - w / 2, y = H / 2 + 60;
     targa(t, x, y, w, 40);

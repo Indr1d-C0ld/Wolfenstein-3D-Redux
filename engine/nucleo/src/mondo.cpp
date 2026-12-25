@@ -352,7 +352,7 @@ void Mondo::muovi_giocatore(const Comandi& c) {
 
     float ax = c.avanti, ay = c.lato;
     if (const float n = norma(ax, ay); n > 1.0f) ax /= n, ay /= n;
-    float passo = (c.corri ? 6.2f : 3.6f) / TIC;                      // celle al secondo
+    float passo = (c.corri && g.ottica <= 0 ? 6.2f : 3.6f) / TIC * (1.0f - 0.45f * g.ottica);      // celle al secondo; con l'occhio alla lente si va piano
     if (g.basso) passo = 1.9f / TIC;
     if (g.ricarica > 0) passo *= 0.85f;
     if (g.trascina >= 0) passo *= 0.62f;
@@ -449,8 +449,29 @@ void Mondo::impugna(int k) {
     suona(Suono::impugna, g.p);
 }
 
+// Si prende la mira solo con il fucile. Con il cannocchiale la vista oscilla col respiro: abbassarsi e trattenere il fiato la fermano
+void Mondo::mira(const Comandi& c) {
+    const bool puo = c.mira && g.arma().modello == Modello::fucile && g.cambio == 0 && g.ricarica == 0 && g.trascina < 0 && g.lama == 0 && g.lancio == 0 && g.a_terra && g.salute > 0;
+    g.ottica = puo ? std::min(1.0f, g.ottica + 1.0f / 13.0f) : std::max(0.0f, g.ottica - 1.0f / 9.0f);
+    if (puo && c.lente != 0 && g.lenti() > 1) {
+        const int era = g.lente;
+        g.lente = std::clamp(g.lente + c.lente, 0, g.lenti() - 1);
+        if (g.lente != era) suona(Suono::scatto, g.p, 0.35f);
+    }
+    const bool trattiene = puo && c.trattiene && g.cannocchiale() && !g.affanno && g.fiato > 0;
+    if (trattiene) { if (--g.fiato == 0) g.affanno = true; }
+    else if (g.fiato < Giocatore::FIATO && tempo % 2 == 0) { if (++g.fiato > Giocatore::FIATO * 2 / 5) g.affanno = false; }
+    const float moto = std::min(1.0f, norma(g.vx, g.vy) * TIC / 3.0f);
+    const float larga = g.cannocchiale() ? 0.0052f * (g.basso ? 0.5f : 1.0f) * (1.0f + 1.6f * moto) * (g.affanno ? 1.7f : 1.0f) * (g.siero > 0 ? 0.5f : 1.0f) * (trattiene ? 0.07f : 1.0f) * g.ottica : 0.0f;
+    const float u = static_cast<float>(tempo) / TIC;
+    const float x = larga * (0.70f * std::sin(u * 1.13f) + 0.30f * std::sin(u * 2.71f + 1.0f)), y = larga * (0.75f * std::sin(u * 1.69f + 0.6f) + 0.25f * std::sin(u * 3.37f));
+    g.onda_x += (x - g.onda_x) * 0.12f, g.onda_y += (y - g.onda_y) * 0.12f;
+    if (g.ottica <= 0) g.onda_x = g.onda_y = 0;
+}
+
 void Mondo::arma(const Comandi& c) {
     ++g.da_sparo;
+    mira(c);
     if (g.trascina >= 0) {                                  // con un caduto in spalla le mani sono occupate: il grilletto lo lascia andare
         if (c.spara && !spara_prima_) g.trascina = -1, suona(Suono::trascina, g.p, 0.6f);
         return;
@@ -484,7 +505,7 @@ void Mondo::arma(const Comandi& c) {
         }
         return;
     }
-    const bool vuole = (c.ricarica && !ricarica_prima_ && a.colpi < s.caricatore) || (a.colpi == 0 && g.da_sparo > std::max(14, s.cadenza));
+    const bool vuole = (c.ricarica && !ricarica_prima_ && a.colpi < s.caricatore) || (ricarica_sola && a.colpi == 0 && g.da_sparo > std::max(14, s.cadenza));
     if (vuole && g.riserva() > 0) {
         g.ricarica = s.ricarica / (a.ha(Tratto::lesta) && a.colpi > 0 ? 2 : 1);
         if (g.siero > 0) g.ricarica = g.ricarica * 7 / 10;
@@ -559,9 +580,9 @@ void Mondo::sparo_giocatore(const Scheda& s, bool ultimo) {
     const bool freddo = g.arma().ha(Tratto::freddo) && g.salute < 40;
     // contano arma, movimento e rinculo; abbassarsi aiuta
     const float vel = norma(g.vx, g.vy) * TIC;
-    const float cono = (s.cono + s.apre * g.rinculo * g.rinculo + s.moto * vel + (g.a_terra ? 0.0f : 0.05f)) * (g.basso ? 0.6f : 1.0f) * (freddo || g.siero > 0 ? 0.6f : 1.0f);
+    const float cono = (s.cono + s.apre * g.rinculo * g.rinculo + s.moto * vel + (g.a_terra ? 0.0f : 0.05f)) * (g.basso ? 0.6f : 1.0f) * (freddo || g.siero > 0 ? 0.6f : 1.0f) * g.ferma();
     const float a = caso_.fra(0, 2 * PI), r = cono * std::sqrt(caso_.uno());
-    const float ang = g.ang + r * std::cos(a), alzo = g.alzo + r * std::sin(a);
+    const float ang = g.ang + g.onda_x + r * std::cos(a), alzo = g.alzo + g.onda_y + r * std::sin(a);
     Punto d{std::cos(ang), std::sin(ang), alzo};
     const float n = std::sqrt(1.0f + alzo * alzo);
     d.x /= n, d.y /= n, d.z /= n;

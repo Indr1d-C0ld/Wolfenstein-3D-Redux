@@ -26,7 +26,7 @@ const char* immagine(Modello m) { constexpr const char* n[] = {"", "pistola", "m
 const char* nome(Calibro c) { constexpr const char* n[] = {"Colpi corti", "Colpi lunghi", "Pallettoni", "Dardi", "Razzi", "Miscela"}; return n[static_cast<std::size_t>(c)]; }
 const char* immagine(Calibro c) { constexpr const char* n[] = {"caricatore", "cartucce", "pallettoni", "dardi", "razzi", "tanica"}; return n[static_cast<std::size_t>(c)]; }
 const char* spiega(Modulo m) {
-    constexpr const char* n[] = {"", "metà colpi in più nel caricatore", "il rinculo cala di un terzo", "tiro più stretto da fermi", "lo sparo si sente da vicino soltanto", "più danno, anche da lontano", "ricarica più rapida di un quarto"};
+    constexpr const char* n[] = {"", "metà colpi in più nel caricatore", "il rinculo cala di un terzo", "tiro più stretto; sul fucile è un cannocchiale", "lo sparo si sente da vicino soltanto", "più danno, anche da lontano", "ricarica più rapida di un quarto"};
     return n[static_cast<std::size_t>(m)];
 }
 const char* spiega(Tratto t) {

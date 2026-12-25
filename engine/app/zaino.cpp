@@ -172,7 +172,7 @@ void Scena::targhetta(Tela& t, const Mondo& m) const {
         t.rettangolo_pieno(x, y, 3, h, colore(c.pezzo.rarita));
         carta(t, c.pezzo, &mia, x + 12, y + 10, w - 24);
         t.linea_orizzontale(x + 12, x + w - 13, y + h - 24, ui_[fumo]);
-        piccolo.disegna(t, x + 12, y + h - 16, mia.c_e() ? "E  Prendi, lascia " + nome(mia) : "E  Prendi", ui_[bianco]);
+        piccolo.disegna(t, x + 12, y + h - 16, legenda.frase(mia.c_e() ? "E  Prendi, lascia " + nome(mia) : "E  Prendi", col_pad), ui_[bianco]);
         return;
     }
     if (c.tipo == Cosa::modulo) {
@@ -180,7 +180,7 @@ void Scena::targhetta(Tela& t, const Mondo& m) const {
         t.rettangolo_pieno(x, y, 3, 72, ui_[verde]);
         medio.disegna(t, x + 12, y + 10, nome(c.quale), ui_[verde], Allinea::sinistra, ui_[nero]);
         a_capo(t, spiega(c.quale), x + 12, y + 32, w - 24, ui_[osso]);
-        piccolo.disegna(t, x + 12, y + 56, "E  Prendi", ui_[bianco]);
+        piccolo.disegna(t, x + 12, y + 56, legenda.frase("E  Prendi", col_pad), ui_[bianco]);
         return;
     }
     if (c.tipo == Cosa::veste) {
@@ -191,11 +191,12 @@ void Scena::targhetta(Tela& t, const Mondo& m) const {
         t.rettangolo_pieno(x, y, 3, h, colore(c.capo.rarita));
         panno(t, c.capo, &mio, x + 12, y + 10, w - 24);
         t.linea_orizzontale(x + 12, x + w - 13, y + h - 24, ui_[fumo]);
-        piccolo.disegna(t, x + 12, y + h - 16, mio.c_e() ? "E  Indossa, lascia l'altro" : "E  Indossa", ui_[bianco]);
+        piccolo.disegna(t, x + 12, y + h - 16, legenda.frase(mio.c_e() ? "E  Indossa, lascia l'altro" : "E  Indossa", col_pad), ui_[bianco]);
         return;
     }
     if (c.tipo == Cosa::lavoro) return gesto_lungo(t, m);
-    const char* s = c.quanto >= 3 ? "E  Apri la cassa sigillata" : c.quanto == 2 ? "E  Apri la cassa d'ordinanza" : "E  Apri la cassa";
+    if (!imp.inviti) return;
+    const std::string s = legenda.frase(c.quanto >= 3 ? "E  Apri la cassa sigillata" : c.quanto == 2 ? "E  Apri la cassa d'ordinanza" : "E  Apri la cassa", col_pad);
     const int l = medio.misura(s) + 24;
     targa(t, W / 2 - l / 2, H / 2 + 60, l, 28);
     medio.disegna(t, W / 2, H / 2 + 67, s, ui_[bianco], Allinea::centro, ui_[nero]);
@@ -310,7 +311,7 @@ void Scena::zaino(Tela& t, const Mondo& m, int voce) const {
     }
     medio.disegna(t, 32, 480, sotto, ui_[bianco], Allinea::sinistra, ui_[nero]);
     piccolo.disegna(t, 32, 502, poi, ui_[verde]);
-    piccolo.disegna(t, 32, H - 20, tasti + "I  torna al gioco", ui_[osso]);
+    piccolo.disegna(t, 32, H - 20, tasti + legenda.frase("I  torna al gioco", false), ui_[osso]);
 }
 
 // Chi si guarda per un momento si lascia capire: nome, mestiere e carattere. In mezzo allo scontro resta una riga sola

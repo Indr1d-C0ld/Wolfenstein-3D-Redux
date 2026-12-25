@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+#include "impostazioni.hpp"
 #include "grafica/caratteri.hpp"
 #include "grafica/palette.hpp"
 #include "grafica/resa.hpp"
@@ -79,6 +80,13 @@ public:
     std::uint8_t colore(Metallo m) const { constexpr Colore v[] = {grigio, rame, osso, ambra}; return ui_[v[static_cast<std::size_t>(m)]]; }
     void bottega(Tela& t, const Corredo& c, const std::vector<Offerta>& v, int voce, int livello, const std::string& avanti = "Livello seguente") const;
 
+    // impostazioni.cpp: la schermata, e che cosa c'è sotto il mouse
+    static constexpr int RIGA_I = 22, RIGHE_I = 16;
+    struct Punto_i { int capitolo = -1, voce = -1, posto = 0; };       // posto: nei comandi la colonna, altrove -1 o 1 se si è sulle frecce
+    int voci_i(int capitolo) const;
+    Punto_i sotto_i(const Impostazioni& i, int capitolo, int scorre, int x, int y) const;
+    void impostazioni(Tela& t, const Impostazioni& i, int capitolo, int voce, int posto, int scorre, bool attende, const std::string& detto, const std::function<std::string(int)>& lettera) const;
+
     enum Colore { nero, bianco, osso, grigio, fumo, inchiostro, rosso, ambra, verde, ciano, azzurro, rame, COLORI };
     std::uint8_t colore(Colore c) const { return ui_[c]; }
     std::uint8_t colore(Rarita r) const { constexpr Colore v[] = {osso, verde, azzurro, ambra, rosso}; return ui_[v[static_cast<std::size_t>(r)]]; }
@@ -92,6 +100,9 @@ public:
 
 private:
     void arma(Tela& t, const Mondo& m, float fra);
+    void lente(Tela& t, const Mondo& m) const;              // ciò che si vede con l'occhio al cannocchiale
+    void segno_mirino(Tela& t, const Impostazioni& i, int cx, int cy, int apre, std::uint8_t c) const;
+    std::uint8_t tinta_mirino(const Impostazioni& i) const { constexpr Colore v[] = {bianco, verde, ciano, ambra, rosso, nero}; return ui_[v[i.mirino_colore % 6]]; }
     int finitura(const Arma& a) const { return a.rarita == Rarita::unico ? FINITURE - 1 : finiture[static_cast<std::size_t>(a.modello)]; }       // le uniche sono sempre in parata
     void targa(Tela& t, int x, int y, int w, int h, int veli = 1) const;
     int carta(Tela& t, const Arma& a, const Arma* contro, int x, int y, int w) const;       // nome, rarità, misure, moduli e tratti; restituisce l'altezza
@@ -115,12 +126,14 @@ private:
     std::string dati_;
 
 public:
-    float fov = 82.0f, dondolio = 1.0f;
+    Impostazioni imp;                                       // ciò che chi gioca ha scelto di vedere
+    Legenda legenda;                                        // i tasti da scrivere negli inviti
     Incarico dono = Incarico::nessuno;                      // ciò che il piano di sotto ha lasciato a questo
     const Istruttore* scuola = nullptr;                     // la prima notte: chi insegna
     bool col_pad = false;                                   // quali tasti disegnare
     bool segue = true;                                      // dopo questo piano ce n'è un altro
     std::array<std::uint8_t, MODELLI + 1> finiture{};       // per ogni arma, quella scelta sul fascicolo
+    float campo(const Giocatore& g) const;                  // il campo visivo di adesso, ingrandimento compreso
     float gira = 0, alza = 0;                               // mouse già mosso ma non ancora entrato in un passo
 
 private:
@@ -133,6 +146,7 @@ private:
     Resa resa_;
     std::uint8_t ui_[COLORI] = {};
     std::uint8_t grani_[10] = {};
+    std::array<std::uint8_t, 8> acciaio_{};                 // dal più scuro al riflesso, per il tubo del cannocchiale
     std::vector<Figura> figure_;
     std::vector<Lampo> lampi_;
     struct Scoppio { Punto p; int da; };

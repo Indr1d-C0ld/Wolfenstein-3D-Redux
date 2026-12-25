@@ -78,7 +78,7 @@ constexpr int SEME_MASSIMO = 999999999;
 
 struct Opzioni {
     Scelta scelta;
-    int aspetto = 0, nemici = 7, mouse = 10, volume = 8, musica = 6, fov = 82;
+    Impostazioni imp;
     std::string file;
     void leggi() {
         std::ifstream f(file);
@@ -86,12 +86,7 @@ struct Opzioni {
             if (n == "mia") { std::getline(f >> std::ws, scelta.mappa), scelta.mappa = cartella() + "/" + scelta.mappa + ".map"; continue; }
             int v = 0;
             f >> v;
-            if (n == "aspetto") aspetto = std::clamp(v, 0, 9);
-            if (n == "nemici") nemici = std::clamp(v, 3, 10);
-            if (n == "mouse") mouse = std::clamp(v, 1, 30);
-            if (n == "volume") volume = std::clamp(v, 0, 10);
-            if (n == "musica") musica = std::clamp(v, 0, 10);
-            if (n == "fov") fov = std::clamp(v, 66, 106);
+            if (imp.leggi(n, v)) continue;
             if (n == "luogo") scelta.mappa = LUOGHI[static_cast<std::size_t>(std::clamp(v, 0, 2))];
             if (n == "seme") scelta.seme = std::clamp(v, 1, SEME_MASSIMO);
             if (n == "grandezza") scelta.grandezza = std::clamp(v, 1, 3);
@@ -104,7 +99,7 @@ struct Opzioni {
     int luogo() const { return static_cast<int>(std::find(LUOGHI.begin(), LUOGHI.end(), scelta.mappa) - LUOGHI.begin()) % 3; }
     void scrivi() const {
         std::ofstream f(file);
-        f << "aspetto " << aspetto << "\nnemici " << nemici << "\nmouse " << mouse << "\nvolume " << volume << "\nmusica " << musica << "\nfov " << fov << "\nluogo " << luogo() << "\nseme " << scelta.seme << "\ngrandezza " << scelta.grandezza << "\nquartiere " << scelta.quartiere << "\nincarico " << scelta.incarico << "\n";
+        imp.scrivi(f), f << "luogo " << luogo() << "\nseme " << scelta.seme << "\ngrandezza " << scelta.grandezza << "\nquartiere " << scelta.quartiere << "\nincarico " << scelta.incarico << "\n";
         for (std::size_t k = 0; k < DOSI.size(); ++k) f << "d" << k << " " << scelta.dosi.*DOSI[k].quale << "\n";
         if (scelta.mia()) f << "mia " << std::filesystem::path(scelta.mappa).stem().string() << "\n";
     }
@@ -137,15 +132,31 @@ std::string trova_dati(int n, char** a) {
     return "data";
 }
 
+// Come si chiama un tasto su questa tastiera: la stessa posizione è una Q o una A secondo il paese
+std::string lettera(int codice) {
+    const SDL_Keycode k = SDL_GetKeyFromScancode(static_cast<SDL_Scancode>(codice), SDL_KMOD_NONE, false);
+    if (k <= 32 || k >= 0x250 || k == 127 || (codice >= 84 && codice <= 99)) return "";
+    return SDL_GetKeyName(k);
+}
+Schermo schermo(const Impostazioni& i) {
+    Schermo s;
+    s.intero = i.intero != 0, s.sincrono = i.sincrono != 0, s.monitor = i.monitor, s.grandezza = i.grandezza, s.riempi = i.riempi, s.pixel = i.pixel, s.righe = i.righe, s.limite = i.limite;
+    s.luce = i.luce, s.contrasto = i.contrasto, s.colore = i.colore, s.gamma = i.gamma;
+    return s;
+}
+
 class Gioco {
 public:
     Gioco(const std::string& dati, Opzioni& o, Audio& a, int fili) : opz(o), scelta(o.scelta), mappa(scelta.prepara(dati)), scena(dati, mappa, fili), audio(a), mondo(mappa, 1, 7) {}
 
     void applica() {
-        opz.aspetto = std::clamp(opz.aspetto, 0, static_cast<int>(scena.aspetti().size()) - 1);
-        scena.aspetto(opz.aspetto);
-        scena.fov = static_cast<float>(opz.fov);
-        audio.generale(static_cast<float>(opz.volume) / 10.0f, 0.075f * static_cast<float>(opz.musica));
+        Impostazioni& i = opz.imp;
+        i.aspetto = std::clamp(i.aspetto, 0, static_cast<int>(scena.aspetti().size()) - 1);
+        if (scena.aspetto() != i.aspetto) scena.aspetto(i.aspetto);
+        scena.imp = i, scena.legenda.aggiorna(i, lettera);
+        auto cento = [](int v) { return static_cast<float>(v) / 100.0f; };
+        audio.livelli({cento(i.tutto), 0.75f * cento(i.musica), cento(i.effetti), cento(i.ambiente), cento(i.menu), cento(i.larghezza)});
+        mondo.ricarica_sola = i.sola != 0;
     }
     // Lo sfondo del menu: la sala più caratteristica, inquadrata con calma
     Mappa::Vista vetrina() const {
@@ -157,7 +168,7 @@ public:
     void riparti(const Corredo& corredo, const Spedizione* notte = nullptr) {      // con ciò che si aveva entrando, e con ciò che la notte ricorda
         seme = seme * 1664525u + 1013904223u;
         if (scelta.scuola) scuola.emplace(), mondo = scuola->riprende(mappa, seme);
-        else mondo = Mondo(mappa, seme, opz.nemici, corredo);
+        else mondo = Mondo(mappa, seme, opz.imp.nemici, corredo);
         da_capo(notte);
     }
     void riprendi() {                                       // la prima notte, dalla stanza in cui si è caduti
@@ -165,6 +176,7 @@ public:
         mondo = scuola->riprende(mappa, seme), da_capo(nullptr);
     }
     void da_capo(const Spedizione* notte) {
+        mondo.ricarica_sola = opz.imp.sola != 0;
         if (notte) notte->prepara(mondo);
         else if (!scelta.scuola && scelta.mappa.empty() && !scelta.disegno && scelta.dono != Incarico::nessuno) mondo.frutta(scelta.dono);
         scena.dono = notte ? notte->dono() : scelta.dono, scena.segue = notte || (scelta.mappa.empty() && !scelta.disegno);
@@ -198,7 +210,7 @@ public:
                 case Suono::vuoto: case Suono::ricarica: case Suono::vittoria: case Suono::otturatore: case Suono::cassa: case Suono::raro0: case Suono::raro1: case Suono::raro2: case Suono::raro3: case Suono::raro4: case Suono::incarico: case Suono::mancato: case Suono::innesco: tono = 1; break;
                 default: break;
             }
-            audio.suona(n, v, lato, coperto ? 0.85f : std::min(0.6f, d / 40.0f), tono);
+            audio.nel_mondo(n, v, lato, coperto ? 0.85f : std::min(0.6f, d / 40.0f), tono);
         }
         // rumori continui: il più vicino di ogni specie
         float forno = 99, pioggia = 99, vent = 99;
@@ -247,7 +259,7 @@ public:
     int passi = 0, teso = 0, da_teso = 0;
 };
 
-enum class Quadro { titolo, gioco, pausa, zaino, fine, bottega, mappa, finale, fascicolo, editor };
+enum class Quadro { titolo, gioco, pausa, zaino, fine, bottega, mappa, finale, fascicolo, editor, impostazioni };
 
 // Mentre il livello si prepara: disegno, collaudo e luce di ogni parete prendono qualche secondo
 class Attesa {
@@ -319,6 +331,7 @@ int main(int n, char** a) try {
     Opzioni opz;
     if (char* p = SDL_GetPrefPath("Officina", "stanza042")) opz.file = std::string(p) + "opzioni.txt", SDL_free(p);
     opz.leggi();
+    finestra.regola(schermo(opz.imp));
     const int fili = std::clamp(SDL_GetNumLogicalCPUCores() / 2, 2, 12);
     const std::string dati = trova_dati(n, a);
     if (!std::filesystem::exists(dati + "/mappe/fonderia.map")) throw std::runtime_error("Non trovo la cartella «data», che deve stare accanto al programma. Se il gioco viene da uno zip, va estratto tutto.");
@@ -465,9 +478,10 @@ int main(int n, char** a) try {
     bool rilascio = false;                                  // nell'editor: il tasto del mouse è stato lasciato
     Pilota chi_guida(1);
     bool scrive = false;                                    // si sta battendo un seme: la prima cifra lo ricomincia
-    bool vivo = true, statistiche = false, basso_fisso = false, pianta = mostra == "pianta";
+    bool vivo = true, basso_fisso = false, pianta = mostra == "pianta";
     float mx = 0, my = 0;
-    double prima = Finestra::secondi(), resto = 0, ms_disegno = 0, ms_giro = 0;
+    const double avvio = Finestra::secondi();
+    double prima = avvio, resto = 0, ms_disegno = 0, ms_giro = 0;
     Comandi tasti;                                          // le pressioni brevi restano finché un passo non le legge
     bool tiene = false;                                     // E è ancora giù da quando lo si è premuto giocando: gli incarichi vogliono un gesto lungo
     SDL_Gamepad* pad = nullptr;
@@ -476,8 +490,15 @@ int main(int n, char** a) try {
     int rigore_scelto = std::clamp(carriera.rigore_vinto + 1, 0, carriera.aperti() - 1), seme_scelto = 0;       // seme 0: a sorte
     int pagina = Scena::fg_grado, scelto = 0;               // del fascicolo
     bool conferma = false;
-    Quadro ritorno = Quadro::titolo;
-    auto passa = [&](Quadro q) { quadro = q, voce = 0, foglio = 0, sovrascrive = false, cattura(q == Quadro::gioco), mx = my = 0, tiene = false; if (q != Quadro::gioco && !prova) opz.scrivi(); };
+    Quadro ritorno = Quadro::titolo, ritorno_i = Quadro::titolo;
+    int capitolo = 0, scorre = 0, posto = 0;                // delle impostazioni: la pagina, la prima riga in vista, la colonna dei tasti
+    bool attende = false;                                   // si aspetta il tasto nuovo
+    std::string detto;                                      // e che cosa è successo, al posto della spiegazione
+    std::array<bool, static_cast<std::size_t>(AZIONI)> tenuti{};       // ciò che è tenuto premuto, da qualunque parte venga
+    bool mira_ferma = false, da_pad = false;
+    double coltello_da = -1;                                // «breve o lungo»: da quando è giù il tasto del coltello
+    int grilletti = 0;
+    auto passa = [&](Quadro q) { quadro = q, voce = 0, foglio = 0, sovrascrive = false, cattura(q == Quadro::gioco), mx = my = 0, tiene = false, coltello_da = -1; if (q != Quadro::gioco) tenuti.fill(false), mira_ferma = false; if (q != Quadro::gioco && !prova) opz.scrivi(); };
     if (prova) cattura(false);
     const bool a_mano = prova && !premi.empty();            // con --tasti comanda chi scrive: niente passeggiata da soli, e la E resta giù
 
@@ -519,13 +540,6 @@ int main(int n, char** a) try {
             v.push_back({"Ricomincia", ""}), v.push_back({"Torna al titolo", ""}), v.push_back({"Esci", ""});
             return v;
         }
-        if (foglio == 2) {
-            v.push_back({"Aspetto", partita->scena.aspetti()[static_cast<std::size_t>(opz.aspetto)].nome});
-            v.push_back({"Guardie", std::to_string(opz.nemici)}), v.push_back({"Velocità del mouse", std::to_string(opz.mouse)});
-            v.push_back({"Volume", std::to_string(opz.volume)}), v.push_back({"Musica", std::to_string(opz.musica)});
-            v.push_back({"Campo visivo", std::to_string(opz.fov) + "°"}), v.push_back({"Indietro", ""});
-            return v;
-        }
         if (foglio == 3) {
             v.push_back({"Comincia", sovrascrive ? "perdi quella salvata: INVIO" : ""});
             v.push_back({"Rigore", std::to_string(rigore_scelto) + ", " + rigore(rigore_scelto).nome});
@@ -556,25 +570,18 @@ int main(int n, char** a) try {
             if (!nuovo) v.push_back({"La prima notte", "per imparare"});
             v.push_back({"Un livello solo", ""}), v.push_back({"Editor di mappe", editor && editor->bozza().cambiata() ? "aperto" : ""}), v.push_back(fascicolo_voce());
         }
-        v.push_back({"Opzioni", ""});
+        v.push_back({"Impostazioni", ""});
         if (quadro == Quadro::pausa && !in_editor) v.push_back({"Torna al titolo", ""});
         v.push_back({"Esci", ""});
         return v;
     };
     auto cambia = [&](int d) {
         const std::string q = voci()[static_cast<std::size_t>(voce)].nome;
-        const int k = static_cast<int>(partita->scena.aspetti().size());
         if (foglio == 4) {
             for (const Dose& p : DOSI) if (q == p.nome) { int& dose = opz.scelta.dosi.*p.quale; dose = p.quale == &Dosi::serrature ? (dose + d + 5) % 5 : std::clamp(dose + 25 * d, 0, Dosi::MASSIMO), audio.suona("scatto", 0.6f); }
             return;
         }
-        if (q == "Aspetto") opz.aspetto = (opz.aspetto + d + k) % k;
-        else if (q == "Guardie") opz.nemici = std::clamp(opz.nemici + d, 3, 10);
-        else if (q == "Velocità del mouse") opz.mouse = std::clamp(opz.mouse + d, 1, 30);
-        else if (q == "Volume") opz.volume = std::clamp(opz.volume + d, 0, 10);
-        else if (q == "Musica") opz.musica = std::clamp(opz.musica + d, 0, 10);
-        else if (q == "Campo visivo") opz.fov = std::clamp(opz.fov + 4 * d, 66, 106);
-        else if (q == "Luogo") { const int quanti = static_cast<int>(luoghi.size()); opz.scelta.mappa = luoghi[static_cast<std::size_t>((luogo() + d + quanti) % quanti)].first; }
+        if (q == "Luogo") { const int quanti = static_cast<int>(luoghi.size()); opz.scelta.mappa = luoghi[static_cast<std::size_t>((luogo() + d + quanti) % quanti)].first; }
         else if (q == "Seme") opz.scelta.seme = std::clamp(opz.scelta.seme + d, 1, SEME_MASSIMO);
         else if (q == "Rigore") rigore_scelto = std::clamp(rigore_scelto + d, 0, carriera.aperti() - 1), sovrascrive = false;
         else if (q == "Seme della notte") seme_scelto = std::clamp(seme_scelto + d, 0, SEME_MASSIMO), sovrascrive = false;
@@ -632,6 +639,10 @@ int main(int n, char** a) try {
         banco = bottega(cliente, partita->seme), passa(Quadro::bottega);
     };
     auto riparte = [&] { rifornisci(cliente), viaggio = cliente, opz.scelta = partita->scelta, opz.scelta.dono = partita->mondo.compiuto() ? partita->mondo.impegno.quale : Incarico::nessuno, opz.scelta.seme = opz.scelta.seme % SEME_MASSIMO + 1, gioca(); };
+    if (mostra == "fucile") {                               // per le prove: il K98 con il cannocchiale già in mano
+        Giocatore& g = partita->mondo.g;
+        g.armi[1] = Arma{Modello::fucile, Rarita::scelto, {Modulo::mirino}, {}, 5}, g.scorta[1] = 20, g.mano = g.prossima = 1;
+    }
     if (mostra == "bottega") in_bottega();
     if (mostra == "fine") conto();
     if (mostra == "fascicolo") quadro = Quadro::fascicolo;
@@ -655,6 +666,7 @@ int main(int n, char** a) try {
         else if (const std::string f = file_notte.empty() ? "" : file_notte.substr(0, file_notte.size() - 9) + "riepilogo.txt"; !f.empty() && scrivi_sicuro(f, testo).empty()) avviso = "Riepilogo scritto in " + f;
         else avviso = "Non riesco a copiare il riepilogo.";
     };
+    auto alle_impostazioni = [&] { ritorno_i = quadro, passa(Quadro::impostazioni), scorre = posto = 0, attende = false, detto.clear(); };
     auto al_fascicolo = [&] { ritorno = quadro, passa(Quadro::fascicolo), pagina = carriera.liberi() > 0 ? Scena::fg_perizie : Scena::fg_grado, scelto = 0, conferma = false; };
     // --- l'editor: usa la scena della partita in corso, che si rifà solo se cambia la palette
     auto scena_editor = [&] {
@@ -694,6 +706,37 @@ int main(int n, char** a) try {
         opz.scelta.disegno.reset(), a_zonzo = false, passa(Quadro::editor);
     };
     if (mostra == "editor") all_editor();
+    // --- le impostazioni: ogni cambiamento vale subito
+    auto vale = [&] { partita->applica(), finestra.regola(schermo(opz.imp)); };
+    auto in_vista = [&] { const int righe = capitolo == static_cast<int>(Capitolo_i::comandi) ? Scena::RIGHE_I - 1 : Scena::RIGHE_I; scorre = std::clamp(scorre, std::max(0, voce - righe + 1), voce); };
+    auto scorri = [&](int d) { const int k = partita->scena.voci_i(capitolo); voce = (voce + d + k) % k, in_vista(), detto.clear(), audio.suona("scatto", 0.5f); };
+    auto pagina_i = [&](int k) { capitolo = k, voce = scorre = 0, detto.clear(), audio.suona("scatto", 0.7f); };
+    auto regola_i = [&](int d) {
+        const auto v = regole(static_cast<Capitolo_i>(capitolo));
+        if (voce >= static_cast<int>(v.size())) return;
+        const Regola& q = *v[static_cast<std::size_t>(voce)];
+        if (q.quale == &Impostazioni::aspetto) { const int k = static_cast<int>(partita->scena.aspetti().size()); opz.imp.aspetto = (opz.imp.aspetto + d + k) % k; }
+        else if (q.quale == &Impostazioni::monitor) { const int k = Finestra::monitor() + 1; opz.imp.monitor = (std::min(opz.imp.monitor, k - 1) + d + k) % k; }
+        else officina::cambia(q, opz.imp, d);
+        detto.clear(), vale(), audio.suona("scatto", 0.6f);
+    };
+    auto serie_i = [&] {                                    // una voce sola torna di serie; per un tasto, si toglie
+        const auto v = regole(static_cast<Capitolo_i>(capitolo));
+        if (voce == partita->scena.voci_i(capitolo) - 1) return;
+        if (capitolo == static_cast<int>(Capitolo_i::comandi)) opz.imp.tasti[static_cast<std::size_t>(voce)].at(posto) = 0;
+        else opz.imp.*v[static_cast<std::size_t>(voce)]->quale = Impostazioni{}.*v[static_cast<std::size_t>(voce)]->quale;
+        detto.clear(), vale(), audio.suona("chiusa", 0.4f);
+    };
+    auto conferma_i = [&] {
+        if (voce == partita->scena.voci_i(capitolo) - 1) {
+            const Impostazioni serie;
+            if (capitolo == static_cast<int>(Capitolo_i::comandi)) opz.imp.tasti = serie.tasti;
+            for (const Regola* q : regole(static_cast<Capitolo_i>(capitolo))) opz.imp.*q->quale = serie.*q->quale;
+            detto = "Fatto: questa pagina è come di serie.", vale(), audio.suona("monta", 0.6f);
+        } else if (capitolo == static_cast<int>(Capitolo_i::comandi)) attende = true, detto.clear(), audio.suona("leva", 0.4f);
+        else regola_i(1);
+    };
+    if (mostra.starts_with("impostazioni")) alle_impostazioni(), capitolo = mostra.size() > 12 ? std::clamp(mostra[12] - '0', 0, 6) : 0;
     auto scegli = [&] {
         const std::string q = voci()[static_cast<std::size_t>(voce)].nome;
         audio.suona("scatto", 0.8f);
@@ -715,7 +758,7 @@ int main(int n, char** a) try {
         else if (q == "Come sempre") opz.scelta.dosi = {};
         else if (q == "Editor di mappe") all_editor();
         else if (q == "Torna all'editor") torna_all_editor();
-        else if (q == "Opzioni") foglio = 2, voce = 0;
+        else if (q == "Impostazioni") alle_impostazioni();
         else if (q == "Indietro") { if (foglio == 4) foglio = 1, voce = 6; else foglio = 0, voce = 0; }
         else if (q == "Gioca") viaggio = Corredo{}, opz.scelta.dono = Incarico::nessuno, in_notte = false, opz.scelta.piano.reset(), gioca();
         else if (q == "Ritirati alla sosta") conto(), alla_mappa();
@@ -737,6 +780,14 @@ int main(int n, char** a) try {
             SDL_Event e{};
             e.type = SDL_EVENT_KEY_DOWN;
             if (const auto k = SEGNI.find(premi.front()); k != std::string_view::npos) e.key.scancode = TASTI[k], SDL_PushEvent(&e);
+            // il mouse e i tasti tenuti: Z e S mira giù e su, A e B tasto destro giù e su, W e V rotella
+            if (const auto k = std::string_view("ZSABWV").find(premi.front()); k != std::string_view::npos) {
+                SDL_Event m{};
+                if (k < 2) m.type = k == 0 ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP, m.key.scancode = SDL_SCANCODE_Z;
+                else if (k < 4) m.type = k == 2 ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP, m.button.button = SDL_BUTTON_RIGHT;
+                else m.type = SDL_EVENT_MOUSE_WHEEL, m.wheel.y = k == 4 ? 1.0f : -1.0f;
+                SDL_PushEvent(&m);
+            }
             premi.erase(0, 1);
         }
         if (prova && da_solo && (in_menu = quadro == Quadro::gioco ? 0 : in_menu + 1) > 6000) {
@@ -781,42 +832,115 @@ int main(int n, char** a) try {
             }
             if (e.type == SDL_EVENT_GAMEPAD_ADDED && !pad) pad = SDL_OpenGamepad(e.gdevice.which);
             if (e.type == SDL_EVENT_GAMEPAD_REMOVED && pad) SDL_CloseGamepad(pad), pad = nullptr;
-            if (e.type == SDL_EVENT_WINDOW_FOCUS_LOST && quadro == Quadro::gioco && !prova) passa(Quadro::pausa);
+            if (e.type == SDL_EVENT_WINDOW_FOCUS_LOST && quadro == Quadro::gioco && !prova && opz.imp.pausa) passa(Quadro::pausa);
+            if (e.type == SDL_EVENT_WINDOW_FOCUS_LOST) tenuti.fill(false), audio.sordina(opz.imp.sordina && !prova);
+            if (e.type == SDL_EVENT_WINDOW_FOCUS_GAINED) audio.sordina(false);
             if (e.type == SDL_EVENT_MOUSE_MOTION && quadro == Quadro::gioco) mx += e.motion.xrel, my += e.motion.yrel;
-            if (e.type == SDL_EVENT_MOUSE_BUTTON_DOWN && quadro == Quadro::gioco && e.button.button == SDL_BUTTON_LEFT) tasti.spara = true;
-            if (e.type == SDL_EVENT_MOUSE_BUTTON_DOWN && quadro == Quadro::gioco && e.button.button == SDL_BUTTON_RIGHT) tasti.coltello = true;
-            if (e.type == SDL_EVENT_MOUSE_BUTTON_DOWN && quadro == Quadro::gioco && e.button.button == SDL_BUTTON_MIDDLE) tasti.granata = true;
-            if (e.type == SDL_EVENT_MOUSE_WHEEL && quadro == Quadro::gioco && e.wheel.y != 0) tasti.impugna = partita->mondo.g.seguente(e.wheel.y > 0 ? -1 : 1);
+            // ogni comando fisico diventa un numero, e il numero un'azione: quella che chi gioca gli ha dato
+            int codice = 0;
+            bool premuto = false, col_pad = false;
+            if ((e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat) || e.type == SDL_EVENT_KEY_UP) codice = static_cast<int>(e.key.scancode), premuto = e.type == SDL_EVENT_KEY_DOWN;
+            if (e.type == SDL_EVENT_MOUSE_BUTTON_DOWN || e.type == SDL_EVENT_MOUSE_BUTTON_UP) codice = tasto::MOUSE + e.button.button, premuto = e.type == SDL_EVENT_MOUSE_BUTTON_DOWN;
+            if (e.type == SDL_EVENT_MOUSE_WHEEL && e.wheel.y != 0) codice = e.wheel.y > 0 ? tasto::ROTELLA_SU : tasto::ROTELLA_GIU, premuto = true;
+            if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN || e.type == SDL_EVENT_GAMEPAD_BUTTON_UP) codice = 1 + e.gbutton.button, premuto = e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN, col_pad = true;
+            if (e.type == SDL_EVENT_GAMEPAD_AXIS_MOTION && (e.gaxis.axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER || e.gaxis.axis == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER)) {      // un grilletto è un tasto: scatta a un terzo, torna su più in alto
+                const int quale = e.gaxis.axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER ? 1 : 2;
+                const bool era = (grilletti & quale) != 0, ora_giu = e.gaxis.value > (era ? 6000 : 10000);
+                if (ora_giu != era) grilletti ^= quale, codice = quale == 1 ? tasto::GRILLETTO_S : tasto::GRILLETTO_D, premuto = ora_giu, col_pad = true;
+            }
+            if (quadro == Quadro::impostazioni && attende && codice && premuto) {       // il tasto nuovo
+                if (codice == SDL_SCANCODE_ESCAPE || (col_pad && codice == 1 + SDL_GAMEPAD_BUTTON_START)) attende = false, detto.clear();
+                else if ((posto == 2) != col_pad) detto = posto == 2 ? "In questa colonna va un pulsante del gamepad." : "In questa colonna va un tasto della tastiera o del mouse.";
+                else if (!col_pad && ((codice >= SDL_SCANCODE_F1 && codice <= SDL_SCANCODE_F12) || codice == SDL_SCANCODE_LGUI || codice == SDL_SCANCODE_RGUI)) detto = "I tasti funzione servono al programma: scegline un altro.";
+                else {
+                    const int di = opz.imp.di_chi(codice, col_pad), io = voce;
+                    opz.imp.assegna(static_cast<Azione>(io), posto, codice), attende = false, partita->applica(), audio.suona("monta", 0.6f);
+                    detto = di >= 0 && di != io ? std::string("Era di «") + nome(static_cast<Azione>(di)) + "»: adesso è qui." : "";
+                    if (const int s = opz.imp.senza(); s >= 0) detto += std::string(detto.empty() ? "" : " ") + "«" + nome(static_cast<Azione>(s)) + "» è rimasta senza tasto.";
+                }
+                continue;
+            }
+            if (const int az = codice ? opz.imp.di_chi(codice, col_pad) : -1; az >= 0 && (quadro == Quadro::gioco || !premuto)) {
+                using A = Azione;
+                const auto che = static_cast<A>(az);
+                const bool rotella = codice == tasto::ROTELLA_SU || codice == tasto::ROTELLA_GIU;
+                tenuti[static_cast<std::size_t>(az)] = premuto && !rotella;
+                if (quadro == Quadro::gioco) {
+                    const Giocatore& g = partita->mondo.g;
+                    if (che == A::coltello && opz.imp.destro && g.arma().modello == Modello::fucile && !rotella) {
+                        if (premuto) coltello_da = ora;
+                        else if (coltello_da >= 0) { if (ora - coltello_da < 0.18) tasti.coltello = true; coltello_da = -1; }
+                    } else if (premuto) switch (che) {
+                        case A::spara: tasti.spara = true; break;
+                        case A::mira: if (opz.imp.mira) mira_ferma = !mira_ferma; if (g.arma().modello != Modello::fucile) partita->scena.messaggio("Si prende la mira solo con il fucile"); break;
+                        case A::coltello: tasti.coltello = true; break;
+                        case A::granata: tasti.granata = true; break;
+                        case A::ricarica: tasti.ricarica = true; break;
+                        case A::usa: tasti.usa = tiene = true; break;
+                        case A::salta: tasti.salta = true; break;
+                        case A::alterna: basso_fisso = !basso_fisso; break;
+                        case A::cura: tasti.cura = true; break;
+                        case A::trascina: tasti.trascina = true; break;
+                        case A::arma1: case A::arma2: case A::arma3: tasti.impugna = az - static_cast<int>(A::arma1); break;
+                        case A::precedente: case A::seguente: {          // con l'occhio alla lente cambiano l'ingrandimento, non l'arma
+                            const int verso = che == A::seguente ? 1 : -1;
+                            if (g.ottica > 0.5f && g.lenti() > 1) tasti.lente = -verso; else tasti.impugna = g.seguente(verso);
+                            break;
+                        }
+                        case A::pianta: pianta = !pianta; if (partita->scuola) partita->scuola->gesto(Istruttore::pianta); break;
+                        case A::zaino:
+                            if (partita->mondo.esito != Esito::in_corso) break;
+                            if (partita->scuola) partita->scuola->gesto(Istruttore::zaino);
+                            audio.suona("impugna", 0.5f), passa(Quadro::zaino), voce = partita->mondo.g.mano;
+                            break;
+                        default: break;
+                    }
+                    if (premuto) partita->scena.col_pad = da_pad = col_pad;
+                    if (codice != SDL_SCANCODE_ESCAPE) continue;
+                }
+            }
+            if (quadro == Quadro::impostazioni && (e.type == SDL_EVENT_MOUSE_BUTTON_DOWN || e.type == SDL_EVENT_MOUSE_WHEEL)) {
+                float x = 0, y = 0;
+                finestra.mouse(x, y);
+                const Scena::Punto_i q = partita->scena.sotto_i(opz.imp, capitolo, scorre, static_cast<int>(x), static_cast<int>(y));
+                if (e.type == SDL_EVENT_MOUSE_WHEEL) { scorri(e.wheel.y > 0 ? -1 : 1); continue; }
+                if (q.capitolo >= 0) pagina_i(q.capitolo);
+                else if (q.voce >= 0) {
+                    voce = q.voce, detto.clear();
+                    if (capitolo == static_cast<int>(Capitolo_i::comandi)) { if (q.posto >= 0) posto = q.posto, conferma_i(); else if (voce == partita->scena.voci_i(capitolo) - 1) conferma_i(); }
+                    else if (voce == partita->scena.voci_i(capitolo) - 1) conferma_i();
+                    else if (q.posto) regola_i(e.button.button == SDL_BUTTON_RIGHT ? -q.posto : q.posto);
+                }
+                continue;
+            }
             SDL_Scancode t = SDL_SCANCODE_UNKNOWN;
             if (e.type == SDL_EVENT_KEY_DOWN) t = e.key.scancode;
             if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN) {
-                const bool dentro = quadro == Quadro::gioco;
-                switch (e.gbutton.button) {                  // la croce guida il menu; nel gioco cambia arma, cura e apre la pianta
-                    case SDL_GAMEPAD_BUTTON_DPAD_UP: t = dentro ? SDL_SCANCODE_H : SDL_SCANCODE_UP; break;
-                    case SDL_GAMEPAD_BUTTON_DPAD_DOWN: t = dentro ? SDL_SCANCODE_TAB : SDL_SCANCODE_DOWN; break;
-                    case SDL_GAMEPAD_BUTTON_DPAD_LEFT: t = dentro ? SDL_SCANCODE_PAGEUP : SDL_SCANCODE_LEFT; break;
-                    case SDL_GAMEPAD_BUTTON_DPAD_RIGHT: t = dentro ? SDL_SCANCODE_PAGEDOWN : SDL_SCANCODE_RIGHT; break;
+                switch (e.gbutton.button) {                  // nei menu; giocando i pulsanti sono già diventati azioni
+                    case SDL_GAMEPAD_BUTTON_DPAD_UP: t = SDL_SCANCODE_UP; break;
+                    case SDL_GAMEPAD_BUTTON_DPAD_DOWN: t = SDL_SCANCODE_DOWN; break;
+                    case SDL_GAMEPAD_BUTTON_DPAD_LEFT: t = SDL_SCANCODE_LEFT; break;
+                    case SDL_GAMEPAD_BUTTON_DPAD_RIGHT: t = SDL_SCANCODE_RIGHT; break;
                     case SDL_GAMEPAD_BUTTON_BACK: t = SDL_SCANCODE_I; break;
                     case SDL_GAMEPAD_BUTTON_START: t = SDL_SCANCODE_ESCAPE; break;
-                    case SDL_GAMEPAD_BUTTON_SOUTH: t = quadro == Quadro::gioco ? SDL_SCANCODE_SPACE : SDL_SCANCODE_RETURN; break;
-                    case SDL_GAMEPAD_BUTTON_WEST: t = dentro ? SDL_SCANCODE_R : SDL_SCANCODE_DELETE; break;
+                    case SDL_GAMEPAD_BUTTON_SOUTH: t = SDL_SCANCODE_RETURN; break;
+                    case SDL_GAMEPAD_BUTTON_WEST: t = SDL_SCANCODE_DELETE; break;
                     case SDL_GAMEPAD_BUTTON_NORTH: t = SDL_SCANCODE_E; break;
-                    case SDL_GAMEPAD_BUTTON_LEFT_SHOULDER: t = dentro ? SDL_SCANCODE_V : SDL_SCANCODE_PAGEUP; break;
-                    case SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER: t = dentro ? SDL_SCANCODE_G : SDL_SCANCODE_PAGEDOWN; break;
-                    case SDL_GAMEPAD_BUTTON_RIGHT_STICK: if (dentro) t = SDL_SCANCODE_X; break;
-                    case SDL_GAMEPAD_BUTTON_EAST: if (dentro) basso_fisso = !basso_fisso; else t = SDL_SCANCODE_ESCAPE; break;
+                    case SDL_GAMEPAD_BUTTON_LEFT_SHOULDER: t = SDL_SCANCODE_PAGEUP; break;
+                    case SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER: t = SDL_SCANCODE_PAGEDOWN; break;
+                    case SDL_GAMEPAD_BUTTON_EAST: t = SDL_SCANCODE_ESCAPE; break;
                     default: break;
                 }
             }
             if (t == SDL_SCANCODE_E && e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && quadro == Quadro::fascicolo) t = SDL_SCANCODE_DELETE;
             if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN || e.type == SDL_EVENT_KEY_DOWN) partita->scena.col_pad = e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN;
             if (t == SDL_SCANCODE_UNKNOWN) continue;
-            if (t == SDL_SCANCODE_F11 || (t == SDL_SCANCODE_RETURN && (e.type == SDL_EVENT_KEY_DOWN && (e.key.mod & SDL_KMOD_ALT)))) { finestra.schermo_intero(); continue; }
+            if (t == SDL_SCANCODE_F11 || (t == SDL_SCANCODE_RETURN && (e.type == SDL_EVENT_KEY_DOWN && (e.key.mod & SDL_KMOD_ALT)))) { opz.imp.intero = !opz.imp.intero, finestra.regola(schermo(opz.imp)); continue; }
             if (t == SDL_SCANCODE_F2) {                       // confronto immediato delle palette e delle serie
-                opz.aspetto = (opz.aspetto + 1) % static_cast<int>(partita->scena.aspetti().size()), partita->applica();
-                partita->scena.messaggio(partita->scena.aspetti()[static_cast<std::size_t>(opz.aspetto)].nome);
+                opz.imp.aspetto = (opz.imp.aspetto + 1) % static_cast<int>(partita->scena.aspetti().size()), partita->applica();
+                partita->scena.messaggio(partita->scena.aspetti()[static_cast<std::size_t>(opz.imp.aspetto)].nome);
             }
-            if (t == SDL_SCANCODE_F3) statistiche = !statistiche;
+            if (t == SDL_SCANCODE_F3) opz.imp.misure = !opz.imp.misure;
             if (t == SDL_SCANCODE_F12) {
                 const std::string f = "officina-" + std::to_string(std::time(nullptr)) + ".bmp";
                 const Palette& tinte = quadro == Quadro::mappa || quadro == Quadro::finale || (quadro == Quadro::titolo && foglio == 0) ? cartina.palette() : partita->scena.palette();
@@ -826,21 +950,6 @@ int main(int n, char** a) try {
             if (quadro == Quadro::gioco) {
                 if (a_zonzo && (t == SDL_SCANCODE_ESCAPE || t == SDL_SCANCODE_F6)) { torna_all_editor(); continue; }
                 if (t == SDL_SCANCODE_ESCAPE) passa(Quadro::pausa);
-                if (t == SDL_SCANCODE_TAB) { pianta = !pianta; if (partita->scuola) partita->scuola->gesto(Istruttore::pianta); }
-                if (t == SDL_SCANCODE_SPACE) tasti.salta = true;
-                if (t == SDL_SCANCODE_R) tasti.ricarica = true;
-                if (t == SDL_SCANCODE_E || t == SDL_SCANCODE_F) tasti.usa = tiene = true;
-                if (t == SDL_SCANCODE_C) basso_fisso = !basso_fisso;
-                if (t >= SDL_SCANCODE_1 && t <= SDL_SCANCODE_3) tasti.impugna = t - SDL_SCANCODE_1;
-                if (t == SDL_SCANCODE_PAGEUP || t == SDL_SCANCODE_PAGEDOWN || t == SDL_SCANCODE_Q) tasti.impugna = partita->mondo.g.seguente(t == SDL_SCANCODE_PAGEUP ? -1 : 1);
-                if (t == SDL_SCANCODE_H) tasti.cura = true;
-                if (t == SDL_SCANCODE_V) tasti.coltello = true;
-                if (t == SDL_SCANCODE_G) tasti.granata = true;
-                if (t == SDL_SCANCODE_X) tasti.trascina = true;
-                if (t == SDL_SCANCODE_I && partita->mondo.esito == Esito::in_corso) {
-                    if (partita->scuola) partita->scuola->gesto(Istruttore::zaino);
-                    audio.suona("impugna", 0.5f), passa(Quadro::zaino), voce = partita->mondo.g.mano;
-                }
             } else if (quadro == Quadro::zaino) {            // tre armi sopra, sei tasche sotto; nel secondo foglio, quattro abiti
                 Mondo& m = partita->mondo;
                 const int era = voce;
@@ -857,7 +966,7 @@ int main(int n, char** a) try {
                     else if (m.g.armi[static_cast<std::size_t>(voce)].c_e()) tasti.impugna = voce, passa(Quadro::gioco);
                 }
                 if (t == SDL_SCANCODE_DELETE || t == SDL_SCANCODE_BACKSPACE) partita->gesto([&] { if (voce >= 9) m.lascia_veste(voce - 9); else if (voce >= 3) m.lascia_tasca(voce - 3); else m.lascia_arma(voce); });
-                if (t == SDL_SCANCODE_ESCAPE || t == SDL_SCANCODE_I) passa(Quadro::gioco);
+                if (t == SDL_SCANCODE_ESCAPE || (premuto && (codice == opz.imp.tasti[static_cast<std::size_t>(Azione::zaino)].at(col_pad ? 2 : 0) || codice == opz.imp.tasti[static_cast<std::size_t>(Azione::zaino)].at(col_pad ? 2 : 1)))) passa(Quadro::gioco);
             } else if (quadro == Quadro::fascicolo) {
                 const int era = pagina * 100 + scelto, righe = pagina == Scena::fg_perizie ? 5 : 6, capitoli = static_cast<int>(Capitolo::QUANTI);
                 const bool su = t == SDL_SCANCODE_UP || t == SDL_SCANCODE_W, giu = t == SDL_SCANCODE_DOWN || t == SDL_SCANCODE_S, sx = t == SDL_SCANCODE_LEFT || t == SDL_SCANCODE_A, dx = t == SDL_SCANCODE_RIGHT || t == SDL_SCANCODE_D;
@@ -906,6 +1015,18 @@ int main(int n, char** a) try {
                     else audio.suona("chiusa", 0.5f), avviso = "Sei già in piedi: non ti serve riposo.";
                 } else if (t == SDL_SCANCODE_ESCAPE) lascia_notte(), viaggio = Corredo{}, passa(Quadro::titolo);
                 if (!vivo) break;
+            } else if (quadro == Quadro::impostazioni) {
+                const bool comandi = capitolo == static_cast<int>(Capitolo_i::comandi);
+                const int k = static_cast<int>(Capitolo_i::QUANTI);
+                if (t == SDL_SCANCODE_UP || t == SDL_SCANCODE_W) scorri(-1);
+                if (t == SDL_SCANCODE_DOWN || t == SDL_SCANCODE_S) scorri(1);
+                if (t == SDL_SCANCODE_LEFT || t == SDL_SCANCODE_A) { if (comandi) posto = (posto + 2) % 3, audio.suona("scatto", 0.4f); else regola_i(-1); }
+                if (t == SDL_SCANCODE_RIGHT || t == SDL_SCANCODE_D) { if (comandi) posto = (posto + 1) % 3, audio.suona("scatto", 0.4f); else regola_i(1); }
+                if (t == SDL_SCANCODE_PAGEUP || (t == SDL_SCANCODE_TAB && (e.key.mod & SDL_KMOD_SHIFT))) pagina_i((capitolo + k - 1) % k);
+                else if (t == SDL_SCANCODE_PAGEDOWN || t == SDL_SCANCODE_TAB) pagina_i((capitolo + 1) % k);
+                if (t == SDL_SCANCODE_RETURN || t == SDL_SCANCODE_KP_ENTER || t == SDL_SCANCODE_SPACE) conferma_i();
+                if (t == SDL_SCANCODE_DELETE || t == SDL_SCANCODE_BACKSPACE) serie_i();
+                if (t == SDL_SCANCODE_ESCAPE) passa(ritorno_i);
             } else if (quadro == Quadro::editor) {          // ha già avuto i suoi tasti
             } else if (quadro == Quadro::finale) {
                 if (t == SDL_SCANCODE_UP || t == SDL_SCANCODE_W) voce = (voce + 2) % 3, audio.suona("scatto", 0.5f);
@@ -953,25 +1074,39 @@ int main(int n, char** a) try {
 
         // --- comandi tenuti premuti
         Comandi c = tasti;
-        const bool* k = SDL_GetKeyboardState(nullptr);
         if (quadro == Quadro::gioco) {
-            c.avanti = static_cast<float>(k[SDL_SCANCODE_W] || k[SDL_SCANCODE_UP]) - static_cast<float>(k[SDL_SCANCODE_S] || k[SDL_SCANCODE_DOWN]);
-            c.lato = static_cast<float>(k[SDL_SCANCODE_D]) - static_cast<float>(k[SDL_SCANCODE_A]);
-            c.corri = !k[SDL_SCANCODE_LSHIFT];               // si corre di norma, Maiusc per camminare in silenzio
-            c.abbassati = k[SDL_SCANCODE_LCTRL] || basso_fisso;
-            c.spara |= (SDL_GetMouseState(nullptr, nullptr) & SDL_BUTTON_LMASK) != 0;
-            tiene = tiene && (a_mano || k[SDL_SCANCODE_E] || k[SDL_SCANCODE_F] || (pad && SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_NORTH)));
+            using A = Azione;
+            const Impostazioni& i = opz.imp;
+            auto tenuto = [&](A q) { return tenuti[static_cast<std::size_t>(q)]; };
+            auto cento = [](int v) { return static_cast<float>(v) / 100.0f; };
+            const Giocatore& g = partita->mondo.g;
+            c.avanti = static_cast<float>(tenuto(A::avanti)) - static_cast<float>(tenuto(A::indietro));
+            c.lato = static_cast<float>(tenuto(A::destra)) - static_cast<float>(tenuto(A::sinistra));
+            c.corri = tenuto(A::cammina) == (i.corsa != 0);  // si corre di norma, Maiusc per camminare in silenzio; o il contrario
+            c.trattiene = tenuto(A::cammina);
+            c.abbassati = tenuto(A::abbassati) || basso_fisso;
+            c.spara |= tenuto(A::spara);
+            if (g.arma().modello != Modello::fucile || partita->mondo.esito != Esito::in_corso) mira_ferma = false, coltello_da = -1;
+            c.mira = i.mira ? mira_ferma : tenuto(A::mira);
+            c.mira |= coltello_da >= 0 && ora - coltello_da >= 0.18;
+            tiene = tiene && (a_mano || tenuto(A::usa));
             c.usa |= tiene;
-            const float freccia = (static_cast<float>(k[SDL_SCANCODE_RIGHT]) - static_cast<float>(k[SDL_SCANCODE_LEFT])) * 2.4f * static_cast<float>(dt), s = 0.00022f * static_cast<float>(opz.mouse);
-            partita->scena.gira += mx * s + freccia, partita->scena.alza -= my * s;
+            const float freccia = (static_cast<float>(tenuto(A::gira_destra)) - static_cast<float>(tenuto(A::gira_sinistra))) * 2.4f * static_cast<float>(dt), s = 0.0022f;
+            const float nella_lente = g.ottica > 0 ? (1.0f + (cento(i.mouse_lente) - 1.0f) * g.ottica) / g.zoom() : 1.0f;       // a schermo la vista scorre uguale a ogni ingrandimento
+            partita->scena.gira += (mx * s * cento(i.mouse_x) + freccia) * nella_lente, partita->scena.alza -= my * s * cento(i.mouse_y) * nella_lente * (i.mouse_giu ? -1.0f : 1.0f);
             mx = my = 0;
             if (pad) {
-                auto asse = [&](SDL_GamepadAxis q) { const float v = static_cast<float>(SDL_GetGamepadAxis(pad, q)) / 32767.0f; return std::abs(v) < 0.18f ? 0.0f : (v - std::copysign(0.18f, v)) / 0.82f; };
-                c.lato += asse(SDL_GAMEPAD_AXIS_LEFTX), c.avanti -= asse(SDL_GAMEPAD_AXIS_LEFTY);
-                const float rx = asse(SDL_GAMEPAD_AXIS_RIGHTX), ry = asse(SDL_GAMEPAD_AXIS_RIGHTY);
-                partita->scena.gira += rx * std::abs(rx) * 3.4f * static_cast<float>(dt), partita->scena.alza -= ry * std::abs(ry) * 1.8f * static_cast<float>(dt);
-                c.spara |= SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) > 9000;
-                if (SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) > 9000) c.corri = false;
+                const float morta = cento(i.pad_zona);
+                auto asse = [&](SDL_GamepadAxis q) { const float v = static_cast<float>(SDL_GetGamepadAxis(pad, q)) / 32767.0f; return std::abs(v) < morta ? 0.0f : (v - std::copysign(morta, v)) / (1.0f - morta); };
+                const bool sc = i.pad_scambia != 0;
+                c.lato = std::clamp(c.lato + asse(sc ? SDL_GAMEPAD_AXIS_RIGHTX : SDL_GAMEPAD_AXIS_LEFTX), -1.0f, 1.0f), c.avanti = std::clamp(c.avanti - asse(sc ? SDL_GAMEPAD_AXIS_RIGHTY : SDL_GAMEPAD_AXIS_LEFTY), -1.0f, 1.0f);
+                const float rx = asse(sc ? SDL_GAMEPAD_AXIS_LEFTX : SDL_GAMEPAD_AXIS_RIGHTX), ry = asse(sc ? SDL_GAMEPAD_AXIS_LEFTY : SDL_GAMEPAD_AXIS_RIGHTY) * (i.pad_giu ? -1.0f : 1.0f);
+                partita->scena.gira += rx * std::abs(rx) * 3.4f * cento(i.pad_x) * nella_lente * static_cast<float>(dt), partita->scena.alza -= ry * std::abs(ry) * 1.8f * cento(i.pad_y) * nella_lente * static_cast<float>(dt);
+                if (i.vibra && da_pad) {                     // il calcio dell'arma, la ferita, lo scoppio
+                    const auto forte = [&](float v) { return static_cast<Uint16>(65535.0f * v * cento(i.vibra)); };
+                    if (g.da_ferita < 3) SDL_RumbleGamepad(pad, forte(0.7f), forte(0.4f), 160);
+                    else if (g.da_sparo < 2) SDL_RumbleGamepad(pad, forte(std::min(0.6f, 0.12f * g.mia().calcio)), forte(0.35f), 70);
+                }
             }
         }
         if (prova && da_solo && quadro == Quadro::gioco) {
@@ -986,12 +1121,12 @@ int main(int n, char** a) try {
 
         // --- passi di simulazione
         if (quadro == Quadro::gioco) {
-            resto += dt * TIC;
+            resto += dt * TIC * opz.imp.velocita / 100.0;   // il tic resta quello: ne passano di più o di meno al secondo
             for (; resto >= 1.0; resto -= 1.0) {
                 c.gira = partita->scena.gira, c.alza = partita->scena.alza, partita->scena.gira = partita->scena.alza = 0;
                 passo(c);
                 c.salta = c.ricarica = c.usa = c.cura = c.coltello = c.granata = c.trascina = tasti.spara = tasti.salta = tasti.ricarica = tasti.usa = tasti.cura = tasti.coltello = tasti.granata = tasti.trascina = false;
-                c.impugna = c.tasca = tasti.impugna = tasti.tasca = -1, c.usa = tiene;
+                c.lente = tasti.lente = 0, c.impugna = c.tasca = tasti.impugna = tasti.tasca = -1, c.usa = tiene;
             }
             if (partita->mondo.esito != Esito::in_corso) { if (++da_fine > 110) da_fine = 0, conto(), passa(Quadro::fine); } else da_fine = 0;
         } else {
@@ -1023,7 +1158,8 @@ int main(int n, char** a) try {
         }
         partita->scena.finiture = carriera.finiture;
         const bool copertina = quadro == Quadro::titolo && foglio == 0, fuori = quadro == Quadro::mappa || quadro == Quadro::finale || copertina;
-        if (quadro == Quadro::titolo) audio.musica(Brano::titolo, 0);
+        const bool sfondo = quadro == Quadro::titolo || (quadro == Quadro::impostazioni && ritorno_i == Quadro::titolo);
+        if (sfondo) audio.musica(Brano::titolo, 0);
         else if (quadro == Quadro::editor) audio.musica(Brano::mappa, 0);
         else if (quadro == Quadro::finale || (quadro == Quadro::fine && partita->mondo.esito == Esito::vinta)) audio.musica(Brano::uscita, 0);
         else if (quadro == Quadro::mappa || quadro == Quadro::bottega || quadro == Quadro::fine || quadro == Quadro::fascicolo) audio.musica(Brano::mappa, 0);
@@ -1033,8 +1169,8 @@ int main(int n, char** a) try {
             static const Spedizione qualsiasi(1992);
             std::vector<std::pair<std::string, std::string>> v;
             for (const Voce& q : voci()) v.push_back({q.nome, q.valore});
-            cartina.copertina(tela, notte ? *notte : qualsiasi, ora, v, voce, {"W A S D  muovi   MOUSE  mira e spara   R  ricarica   E  usa", "V  coltello   G  granata   X  trascina   H  cura   I  inventario", "SPAZIO  salta   CTRL  abbassati   MAIUSC  cammina   TAB  pianta", "F2 aspetto   F3 misure   F11 schermo intero   F12 istantanea"}, avviso);
-        } else if (quadro == Quadro::titolo) {                      // dietro al titolo, una sala del livello
+            cartina.copertina(tela, notte ? *notte : qualsiasi, ora, v, voce, {"W A S D  muovi   MOUSE  mira e spara   R  ricarica   E  usa", "V  coltello   G  granata   X  trascina   H  cura   I  inventario", "SPAZIO  salta   CTRL  abbassati   MAIUSC  cammina   TAB  pianta", "F2 aspetto   F11 schermo intero   F12 istantanea   gli altri tasti: Impostazioni"}, avviso);
+        } else if (sfondo) {                      // dietro al titolo, una sala del livello
             const Giocatore vero = partita->mondo.g;
             const Mappa::Vista v = partita->vetrina();
             partita->mondo.g.p = v.p, partita->mondo.g.ang = v.ang + 0.20f * std::sin(static_cast<float>(ora) * 0.17f), partita->mondo.g.alzo = v.alzo, partita->mondo.g.da_sparo = 1000;
@@ -1049,7 +1185,11 @@ int main(int n, char** a) try {
         }
         using S = Scena;
         const S& s = partita->scena;
-        if (quadro == Quadro::fascicolo) {
+        if (quadro == Quadro::impostazioni) {
+            if (ritorno_i == Quadro::pausa) partita->scena.interfaccia(tela, partita->mondo, true);
+            s.impostazioni(tela, opz.imp, capitolo, voce, posto, scorre, attende, detto, lettera);
+        }
+        else if (quadro == Quadro::fascicolo) {
             const Fatti f = cronista.fatti(ritorno == Quadro::pausa && !pagella ? &partita->mondo : nullptr, notte ? &*notte : nullptr);
             s.fascicolo(tela, carriera, pagina, scelto, conferma, &f);
         }
@@ -1058,7 +1198,7 @@ int main(int n, char** a) try {
         else if (quadro == Quadro::bottega) in_notte ? s.bottega(tela, notte->corredo, banco, voce, notte->riga + 1, "Torna alla mappa") : s.bottega(tela, cliente, banco, voce, cliente.livello);
         else if (quadro != Quadro::gioco) {
             partita->scena.vela(tela, 0, 0, quadro == Quadro::titolo ? 480 : W, H);
-            const char* t = foglio == 2 ? "OPZIONI" : foglio == 3 ? "UNA NOTTE NUOVA" : foglio == 4 ? "DOSI" : quadro == Quadro::titolo ? "UN LIVELLO SOLO" : quadro == Quadro::pausa ? "PAUSA" : partita->mondo.esito == Esito::vinta ? partita->scelta.scuola ? "ADESSO SAI COME SI FA" : "SEI FUORI" : "SEI CADUTO";
+            const char* t = foglio == 3 ? "UNA NOTTE NUOVA" : foglio == 4 ? "DOSI" : quadro == Quadro::titolo ? "UN LIVELLO SOLO" : quadro == Quadro::pausa ? "PAUSA" : partita->mondo.esito == Esito::vinta ? partita->scelta.scuola ? "ADESSO SAI COME SI FA" : "SEI FUORI" : "SEI CADUTO";
             s.grande.disegna(tela, 48, 66, t, s.colore(quadro == Quadro::fine && partita->mondo.esito == Esito::persa ? S::rosso : S::bianco), Allinea::sinistra, s.colore(S::nero));
             s.medio.disegna(tela, 48, 98, foglio == 3 ? "Nove piani, tre comandanti, otto ore" : foglio == 4 ? "Cento è come sempre" : partita->mappa.titolo, s.colore(S::ambra), Allinea::sinistra, s.colore(S::nero));
             int y = quadro == Quadro::fine ? 226 : 140;
@@ -1104,7 +1244,7 @@ int main(int n, char** a) try {
         const bool in_fondo = quadro == Quadro::bottega || quadro == Quadro::fascicolo;
         if (a_vista) s.traguardo(tela, annunci, in_fondo ? W - 32 - Annunci::LARGO : quadro == Quadro::editor ? 48 : 16, in_fondo ? H - 66 : quadro == Quadro::editor ? 452 : quadro == Quadro::gioco ? 148 : 4);
         ms_disegno += ((Finestra::secondi() - d0) * 1000 - ms_disegno) * 0.05;
-        if (statistiche) {
+        if (opz.imp.misure) {
             char r[120];
             bool usati[256] = {};
             for (int i = 0; i < W * H; ++i) usati[tela.dati()[i]] = true;
@@ -1115,6 +1255,7 @@ int main(int n, char** a) try {
         finestra.presenta(tela, colori);
         if (prova && ++immagini >= prova) {
             std::printf("%s | ", partita->mappa.titolo.c_str());
+            if (mostra == "fucile") std::printf("fucile: ottica %.2f, ingrandimento %.1f, lama %d, arma %d, tic %d in %.1f s\n", partita->mondo.g.ottica, partita->mondo.g.zoom(), partita->mondo.g.lama, partita->mondo.g.mano, partita->passi, ora - avvio);
             std::printf("prova: %d immagini, giro %.1f ms, disegno %.1f ms, audio %s, %zu suoni\n", immagini, ms_giro, ms_disegno, audio.attivo() ? "attivo" : "assente", audio.quanti());
             tela.salva_bmp(istantanea, colori);
             vivo = false;

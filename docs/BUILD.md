@@ -12,12 +12,12 @@ It is an independent, unofficial tribute to VGA games for DOS, and to Wolfenstei
 
 ## Download
 
-Ready-made packages are on the [releases page](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases). The latest is [Officina 0.57.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases/tag/v0.57.0).
+Ready-made packages are on the [releases page](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases). The latest is [Officina 0.58.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases/tag/v0.58.0).
 
 | System | File | How to start |
 |---|---|---|
-| 64-bit Debian 13 | `officina_0.57.0_amd64.deb` | `sudo apt install ./officina_0.57.0_amd64.deb`, then "Officina" in the games menu |
-| 64-bit Windows 10 (1903 or later) and 11 | `Officina-0.57.0-windows-x64.zip` | extract everything and open `officina.exe` |
+| 64-bit Debian 13 | `officina_0.58.0_amd64.deb` | `sudo apt install ./officina_0.58.0_amd64.deb`, then "Officina" in the games menu |
+| 64-bit Windows 10 (1903 or later) and 11 | `Officina-0.58.0-windows-x64.zip` | extract everything and open `officina.exe` |
 
 Each file comes with its SHA-256 checksum. You need a processor from 2009 or later. The Windows program is not signed: if SmartScreen warns you, choose "More info", then "Run anyway". So far it has only been tested under Wine.
 
@@ -37,15 +37,15 @@ engine/build/officina data
 Tests and timings run from the same folder.
 
 ~~~sh
-engine/build/prove                 # 157 tests: rules, weapons, generator, cisterns, trains, simulated games, tasks, training, editor, achievements, 256 colours
+engine/build/prove                 # 167 tests: rules, settings, weapons, generator, cisterns, trains, simulated games, tasks, training, editor, achievements, 256 colours
 engine/build/officina-banco data tempi 8
 ~~~
 
 The packages are rebuilt from a clean git export. For Windows you need [llvm-mingw](https://github.com/mstorsjo/llvm-mingw/releases) and the MinGW archive of [SDL3](https://github.com/libsdl-org/SDL/releases).
 
 ~~~sh
-strumenti/pacchetti/prepara.sh deb v0.57.0
-LLVM_MINGW=… SDL3_MINGW=…/x86_64-w64-mingw32 strumenti/pacchetti/prepara.sh windows v0.57.0
+strumenti/pacchetti/prepara.sh deb v0.58.0
+LLVM_MINGW=… SDL3_MINGW=…/x86_64-w64-mingw32 strumenti/pacchetti/prepara.sh windows v0.58.0
 ~~~
 
 ## The game
@@ -54,7 +54,21 @@ LLVM_MINGW=… SDL3_MINGW=…/x86_64-w64-mingw32 strumenti/pacchetti/prepara.sh 
 
 Officina runs on an engine written from scratch in **C++20 and SDL3**, at **960 × 540** in **256 colours**. From the title screen you start a **night of nine floors**, play a single level or open the **map editor**. The in-game text is Italian.
 
-Controls: WASD and mouse, click to fire, `1` `2` `3` or the wheel to switch weapon, `R` reload, `E` use and take (hold it for a task), `V` or right button knife, `G` or middle button grenade, `X` drag a body, `H` heal, `I` inventory, `Space` jump, `Ctrl` crouch, `Shift` walk, `Tab` floor plan, `F2` change look, `F3` timings, `F11` full screen, `F12` screenshot.
+Controls: WASD and mouse, click to fire, `1` `2` `3` or the wheel to switch weapon, `R` reload, `E` use and take (hold it for a task), `V` or right button knife, `Z` or first side button aim the rifle, `G` or middle button grenade, `X` drag a body, `H` heal, `I` inventory, `Space` jump, `Ctrl` crouch, `Shift` walk, `Tab` floor plan, `F2` change look, `F3` timings, `F11` full screen, `F12` screenshot. Everything except `Esc` and the function keys can be changed in the settings.
+
+### Settings
+
+They open from the title and from the pause menu, and every change applies at once. Seven pages: screen, picture, interface, audio, mouse and gamepad, controls, game.
+
+![The screen page, with fill, pixels, monitor and colour](images/058-impostazioni.png)
+
+- **Screen.** The picture fills the window at any size. Keep 16:9, stretch it over the whole screen, or use whole multiples only. Pixels can be even, sharp or soft; there are scanlines, a frame limit, brightness, contrast, colour and shadows.
+- **Interface.** Full, minimal or hidden display; shape, colour and size of the crosshair; prompts, messages and enemy traits switch off one by one.
+- **Audio.** Separate volumes for music, effects, ambience and menus, and stereo width.
+- **Game.** Speed of the whole game from 50 to 200%, leaving the mouse untouched; walk or run by default, hold or toggle aim, automatic reload, pause in the background.
+- **Controls.** Twenty-five actions, each with two keyboard or mouse keys and one gamepad button. A key does one thing only: if it was taken it moves to the new action, and the game says which one was left without. Prompts and lessons show the keys you chose.
+
+![The controls page, with two keys and a gamepad button for each action](images/058-comandi.png)
 
 ### The first night
 
@@ -281,6 +295,14 @@ The four special weapons turn up in crates, on the floor and in the shop, always
 Each rank also opens a finish: blued, nickel-plated, trench or parade. They only change the look.
 
 ![The weapons page: the nickel-plated crossbow, its figures and its familiarity](images/054-foglio.png)
+
+#### The K98 scope
+
+With the "Mirino" part fitted, the rifle comes up to the eye: 2.5, 4 or 6 times magnification, changed with the wheel. Shots land much tighter, but your hands sway: `Shift` holds your breath for four seconds, then you are winded. Crouching and standing still help. Without the part you aim over the iron sights, with only slight magnification.
+
+The right button stays the knife even while aiming. If you would rather aim with it, choose "breve o lungo" (short or long) in the settings: a tap strikes, holding it takes aim.
+
+![A guard seen at four times magnification through the K98 scope](images/058-cannocchiale.png)
 
 ### Career, clothing and relics
 

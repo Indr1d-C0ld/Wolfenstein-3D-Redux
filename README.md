@@ -14,12 +14,12 @@ Una notte, nove piani, tre comandanti. Si entra alle 22 in un complesso che camb
 
 ## Scaricare
 
-I pacchetti pronti stanno fra le [release](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases). Il più recente è [Officina 0.57.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases/tag/v0.57.0).
+I pacchetti pronti stanno fra le [release](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases). Il più recente è [Officina 0.58.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases/tag/v0.58.0).
 
 | Sistema | File | Come si avvia |
 |---|---|---|
-| Debian 13 a 64 bit | `officina_0.57.0_amd64.deb` | `sudo apt install ./officina_0.57.0_amd64.deb`, poi «Officina» nel menu dei giochi |
-| Windows 10 (1903 o successiva) e 11 a 64 bit | `Officina-0.57.0-windows-x64.zip` | si estrae tutto e si apre `officina.exe` |
+| Debian 13 a 64 bit | `officina_0.58.0_amd64.deb` | `sudo apt install ./officina_0.58.0_amd64.deb`, poi «Officina» nel menu dei giochi |
+| Windows 10 (1903 o successiva) e 11 a 64 bit | `Officina-0.58.0-windows-x64.zip` | si estrae tutto e si apre `officina.exe` |
 
 Accanto a ogni file c’è la sua impronta SHA-256. Serve un processore dal 2009 in poi. Il programma per Windows non è firmato: se SmartScreen avvisa, «Ulteriori informazioni» e poi «Esegui comunque». Finora è stato provato solo sotto Wine.
 
@@ -39,15 +39,15 @@ engine/build/officina data
 Le prove e le misure si lanciano dalla stessa cartella.
 
 ~~~sh
-engine/build/prove                 # 157 prove: regole, armi, generatore, cisterne, treni, partite simulate, incarichi, addestramento, editor, obiettivi, 256 colori
+engine/build/prove                 # 167 prove: regole, impostazioni, armi, generatore, cisterne, treni, partite simulate, incarichi, addestramento, editor, obiettivi, 256 colori
 engine/build/officina-banco data tempi 8
 ~~~
 
 I pacchetti si rifanno da un’esportazione pulita di git. Per Windows servono [llvm-mingw](https://github.com/mstorsjo/llvm-mingw/releases) e l’archivio MinGW di [SDL3](https://github.com/libsdl-org/SDL/releases).
 
 ~~~sh
-strumenti/pacchetti/prepara.sh deb v0.57.0
-LLVM_MINGW=… SDL3_MINGW=…/x86_64-w64-mingw32 strumenti/pacchetti/prepara.sh windows v0.57.0
+strumenti/pacchetti/prepara.sh deb v0.58.0
+LLVM_MINGW=… SDL3_MINGW=…/x86_64-w64-mingw32 strumenti/pacchetti/prepara.sh windows v0.58.0
 ~~~
 
 ## Il gioco
@@ -69,7 +69,21 @@ Officina gira su un motore scritto da zero in **C++20 e SDL3**, a **960 × 540**
 - **Obiettivi.** Centoventi, ognuno con la sua icona in pixel art e un avviso in gioco.
 - **Musica.** Nove brani suonati da un sintetizzatore FM scritto per il gioco, più tesi quando scatta l’allarme.
 
-Comandi: WASD e mouse, clic per sparare, `1` `2` `3` o rotella per cambiare arma, `R` ricarica, `E` usa e prende (per un incarico si tiene premuto), `V` o tasto destro coltello, `G` o tasto centrale granata, `X` trascina un corpo, `H` cura, `I` inventario, `Spazio` salta, `Ctrl` si abbassa, `Maiusc` cammina, `TAB` pianta, `F2` cambia aspetto, `F3` misure, `F11` schermo intero, `F12` istantanea.
+Comandi: WASD e mouse, clic per sparare, `1` `2` `3` o rotella per cambiare arma, `R` ricarica, `E` usa e prende (per un incarico si tiene premuto), `V` o tasto destro coltello, `Z` o primo tasto laterale mira con il fucile, `G` o tasto centrale granata, `X` trascina un corpo, `H` cura, `I` inventario, `Spazio` salta, `Ctrl` si abbassa, `Maiusc` cammina, `TAB` pianta, `F2` cambia aspetto, `F3` misure, `F11` schermo intero, `F12` istantanea. Tranne `Esc` e i tasti funzione, si cambiano tutti dalle impostazioni.
+
+### Impostazioni
+
+Si aprono dal titolo e dalla pausa, e ogni cambiamento vale subito. Sette pagine: schermo, immagine, interfaccia, audio, mouse e gamepad, comandi, gioco.
+
+![La pagina dello schermo, con riempimento, pixel, monitor e colore](docs/images/058-impostazioni.png)
+
+- **Schermo.** L’immagine riempie la finestra a qualunque misura. Si sceglie se mantenere il 16:9, stirarla su tutto lo schermo o usare solo multipli interi. I pixel possono restare uniformi, netti o morbidi; ci sono righe da tubo catodico, limite di immagini al secondo, luminosità, contrasto, colore e ombre.
+- **Interfaccia.** Quadro completo, essenziale o nascosto; forma, colore e grandezza del mirino; inviti, messaggi e carattere dei nemici si spengono uno per uno.
+- **Audio.** Volumi separati per musica, effetti, ambiente e menu, e larghezza dello stereo.
+- **Gioco.** Velocità di tutta la partita dal 50 al 200%, senza toccare quella del mouse; andatura, mira da tenere o da alternare, ricarica automatica, pausa in secondo piano.
+- **Comandi.** Venticinque azioni, ognuna con due tasti di tastiera o mouse e un pulsante del gamepad. Un tasto fa una cosa sola: se era già preso passa alla voce nuova, e il gioco dice quale è rimasta senza. Inviti e lezioni mostrano i tasti scelti.
+
+![La pagina dei comandi, con due tasti e un pulsante del gamepad per ogni azione](docs/images/058-comandi.png)
 
 ### La prima notte
 
@@ -296,6 +310,14 @@ Le quattro armi speciali si trovano nelle casse, a terra e in bottega, sempre co
 Ogni grado apre anche una finitura: brunita, nichelata, da trincea, da parata. Cambiano solo l’aspetto.
 
 ![Il foglio delle armi: la balestra nichelata, le sue misure e la confidenza](docs/images/054-foglio.png)
+
+#### Il cannocchiale del K98
+
+Con il pezzo «Mirino» montato, il fucile si porta all’occhio: 2,5, 4 o 6 ingrandimenti, che cambiano con la rotella. Il tiro è molto più stretto, ma la mano ondeggia: `Maiusc` trattiene il fiato per quattro secondi, poi viene l’affanno. Abbassarsi e stare fermi aiuta. Senza il pezzo si mira sulle tacche, con un ingrandimento appena accennato.
+
+Il tasto destro resta il coltello anche a mira presa. Chi preferisce mirare con quello sceglie «breve o lungo» nelle impostazioni: un tocco colpisce, tenerlo premuto fa prendere la mira.
+
+![Una guardia vista a quattro ingrandimenti nel cannocchiale del K98](docs/images/058-cannocchiale.png)
 
 ### Carriera, abiti e reperti
 
@@ -598,7 +620,7 @@ Le prove usano percorsi prestabiliti e posizioni di controllo. La sensazione del
 
 Per segnalare un problema indica la versione, il seme, il piano e i passi per riprodurlo; per la 041 anche la lingua e le modalità grafiche e di combattimento. Per le modifiche artistiche mantieni i bordi netti, la leggibilità delle sagome e i gruppi di pixel coerenti con il materiale. Evita segni decorativi simili a caratteri. Non allegare file WL6, pacchetti contenenti risorse estratte o salvataggi personali.
 
-Il tag [v0.54.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/v0.54.0) è la prima release del nuovo motore. Il più recente è [v0.57.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/v0.57.0). I tag [generator-005](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/generator-005) e [v0.41.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/v0.41.0) identificano rispettivamente il generatore autonomo e la prima pubblicazione di Officina 041.
+Il tag [v0.54.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/v0.54.0) è la prima release del nuovo motore. Il più recente è [v0.58.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/v0.58.0). I tag [generator-005](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/generator-005) e [v0.41.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/v0.41.0) identificano rispettivamente il generatore autonomo e la prima pubblicazione di Officina 041.
 
 ## Licenza e riconoscimenti
 

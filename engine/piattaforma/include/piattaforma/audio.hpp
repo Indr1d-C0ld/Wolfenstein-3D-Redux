@@ -22,8 +22,11 @@ public:
 
     // volume 0..1, lato da -1 (sinistra) a 1 (destra), ovatta 0..1 per ciò che sta dietro un muro
     void suona(const std::string& nome, float volume, float lato = 0, float ovatta = 0, float tono = 1);
+    void nel_mondo(const std::string& nome, float volume, float lato = 0, float ovatta = 0, float tono = 1);       // lo stesso, ma è un effetto: `suona` è per i menu
     void continuo(const std::string& nome, float volume, float lato = 0);     // un anello per nome, da aggiornare a ogni immagine
-    void generale(float v, float musica);                                     // quanto si sente tutto, e quanto la musica
+    struct Livelli { float tutto = 0.8f, musica = 0.45f, effetti = 1, ambiente = 1, menu = 1, larghezza = 1; };     // larghezza: 0 mono, 1 di sempre
+    void livelli(const Livelli& l);
+    void sordina(bool si);                                                    // la finestra non è più davanti
     void musica(Brano b, int tensione);                                       // da 0, calma, a 3
     void zitto();
 
@@ -37,7 +40,10 @@ private:
     std::unordered_map<std::string, Voce> anelli_;
     std::mutex m_;
     SDL_AudioStream* flusso_ = nullptr;
-    float volume_ = 0.8f, freno_ = 1.0f, musica_v_ = 0.5f;
+    void aggiungi(const std::string& nome, float volume, float lato, float ovatta, float tono);
+    Livelli l_;
+    bool zitta_ = false;
+    float freno_ = 1.0f, porta_ = 1.0f;
     Musica musica_;
 };
 

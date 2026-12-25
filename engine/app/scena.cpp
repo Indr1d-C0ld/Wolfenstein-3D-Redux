@@ -133,6 +133,8 @@ void Scena::aspetto(int i) {
     const int c[COLORI][3] = {{0, 0, 0}, {250, 248, 238}, {196, 190, 176}, {120, 114, 104}, {56, 52, 50}, {24, 22, 24}, {232, 44, 30}, {255, 196, 60}, {96, 224, 128}, {120, 214, 232}, {92, 156, 255}, {214, 138, 70}};
     for (std::size_t k = 0; k < COLORI; ++k) ui_[k] = tab_.vicino(c[k][0], c[k][1], c[k][2]);
     const int g[10][3] = {{255, 226, 140}, {168, 156, 140}, {140, 14, 12}, {226, 178, 84}, {255, 140, 40}, {150, 172, 204}, {70, 64, 66}, {255, 246, 206}, {84, 176, 58}, {176, 236, 96}};
+    constexpr std::uint8_t F[8][3] = {{9, 11, 14}, {20, 23, 28}, {33, 37, 44}, {50, 55, 63}, {71, 77, 86}, {98, 104, 113}, {133, 139, 146}, {186, 190, 194}};
+    for (std::size_t k = 0; k < acciaio_.size(); ++k) acciaio_[k] = tab_.vicino(F[k][0], F[k][1], F[k][2]);
     for (std::size_t k = 0; k < 10; ++k) grani_[k] = tab_.vicino(g[k][0], g[k][1], g[k][2]);
     constexpr int P[static_cast<std::size_t>(Materia::QUANTE)][3] = {{156, 150, 142}, {176, 104, 76}, {196, 188, 172}, {168, 116, 66}, {150, 156, 162}, {164, 204, 206}, {150, 136, 128}, {198, 144, 108}, {70, 116, 50}, {116, 98, 76}, {206, 190, 158}, {124, 158, 178}, {120, 22, 46}, {200, 204, 206}, {255, 166, 52}, {140, 14, 12}};
     for (std::size_t k = 0; k < static_cast<std::size_t>(Materia::QUANTE); ++k) pezzi_[k] = tab_.vicino(P[k][0], P[k][1], P[k][2]);
@@ -308,11 +310,13 @@ void Scena::disegna(Tela& t, const Mondo& m, float fra, bool in_mano) {
     const Giocatore& g = m.g;
     Camera cam;
     cam.p = media(0, g.occhio());
-    cam.ang = g.ang + gira, cam.alzo = std::clamp(g.alzo + alza, -0.55f, 0.55f), cam.fov = fov;
+    cam.ang = g.ang + gira, cam.alzo = std::clamp(g.alzo + alza, -0.55f, 0.55f) + g.onda_y, cam.fov = campo(g);
+    cam.ang += g.onda_x;
+    const float dondolio = static_cast<float>(imp.dondolio) / 100.0f * (1.0f - g.ottica), sussulto = static_cast<float>(imp.scossa) / 100.0f;
     const float vel = std::min(1.0f, std::hypot(g.vx, g.vy) * TIC / 5.0f);
     cam.p.z += std::sin(g.passo * PI / 1.15f * 2.0f) * 0.012f * vel * dondolio;
-    if (scossa_ > 0.02f) {                                  // chi ha spento il dondolio la sente appena
-        const float q = static_cast<float>(m.tempo) + fra, k = scossa_ * (0.25f + 0.75f * dondolio);
+    if (scossa_ * sussulto > 0.02f) {
+        const float q = static_cast<float>(m.tempo) + fra, k = scossa_ * sussulto / g.zoom();
         cam.ang += std::sin(q * 1.13f) * 0.011f * k, cam.alzo += std::sin(q * 1.57f + 1.0f) * 0.016f * k;
     }
 
@@ -603,15 +607,83 @@ void Scena::disegna(Tela& t, const Mondo& m, float fra, bool in_mano) {
 
     for (const Nube& n : m.nubi)                            // un barlume nel cuore del vapore: si trova anche al buio. Fin dove arriva lo dicono i banchi
         alone({n.p.x, n.p.y, n.p.z + 0.42f}, 5, 0.95f * std::min(1.0f, static_cast<float>(n.vita) / 60.0f), 0.0f);
+    if (imp.lampi < 100) for (Lampo& l : lampi_) l.forza = l.forza * imp.lampi / 100;
     resa_.disegna(t, m.mappa(), cam, {m.corrente, m.leva, m.tempo, m.mappa().allagabile() ? m.livello : -9.0f, m.pompe, m.via_libera}, figure_, lampi_);
-    if (in_mano && m.esito != Esito::persa) arma(t, m, fra);
+    if (in_mano && m.esito != Esito::persa) {
+        if (imp.arma && !(g.cannocchiale() && g.ottica > 0.45f)) arma(t, m, fra);
+        if (g.cannocchiale() && g.ottica > 0.45f) lente(t, m);
+    }
+}
+
+// L'ingrandimento stringe il campo, non lo ritaglia: ciò che si vede nella lente è disegnato da capo, con tutti i suoi punti
+float Scena::campo(const Giocatore& g) const {
+    constexpr float G = PI / 180.0f;
+    return 2.0f * std::atan(std::tan(static_cast<float>(imp.fov) * 0.5f * G) / g.zoom()) / G;
+}
+
+// Il tubo del cannocchiale: nero fuori, l'anello d'acciaio con la luce di sbieco, il bordo della lente che si spegne,
+// e il reticolo tedesco: un palo a punta dal basso e due barre ai lati
+void Scena::lente(Tela& t, const Mondo& m) const {
+    const Giocatore& g = m.g;
+    const float su = std::clamp((g.ottica - 0.45f) / 0.55f, 0.0f, 1.0f);
+    const float botta = std::max(0.0f, 1.0f - static_cast<float>(g.da_sparo) / 11.0f);
+    const int R = static_cast<int>(120.0f + 126.0f * su), cx = W / 2 + static_cast<int>(g.deriva * botta * 7.0f), cy = H / 2 + static_cast<int>((1 - su) * (1 - su) * 210.0f - botta * 10.0f);
+    constexpr int ANELLO = 17;
+    for (int y = 0; y < H; ++y) {
+        std::uint8_t* q = t.riga(y);
+        const int dy = y - cy;
+        for (int x = 0; x < W; ++x) {
+            const int dx = x - cx, d2 = dx * dx + dy * dy;
+            if (d2 < (R - 26) * (R - 26)) continue;
+            const float d = std::sqrt(static_cast<float>(d2));
+            const int f = static_cast<int>(d) - R;
+            if (f < 0) {                                    // tre fasce sempre più scure verso il bordo: gradini netti, non una sfumatura
+                const int veli = f >= -5 ? 3 : f >= -13 ? 2 : 1;
+                for (int k = 0; k < veli; ++k) q[x] = tab_.meta(q[x], ui_[nero]);
+            } else if (f < ANELLO) {
+                const float luce = (static_cast<float>(-dx) * 0.55f - static_cast<float>(dy) * 0.83f) / d;       // viene da sopra, a sinistra
+                const float riga = f < 2 ? -0.9f : f < 5 ? 0.35f : f < 7 ? 1.0f : f < 12 ? 0.1f : f < 14 ? -0.4f : -0.8f;
+                const float v = 0.34f + 0.40f * luce * (f < 5 ? -1.0f : 1.0f) + 0.22f * riga;
+                q[x] = acciaio_[static_cast<std::size_t>(std::clamp(static_cast<int>(v * 8.0f), 0, 7))];
+            } else q[x] = ui_[nero];
+        }
+    }
+    // il riflesso del vetro: due archi sottili in alto a sinistra
+    for (int k = 0; k < 2; ++k)
+        for (int j = 0; j < 260; ++j) {
+            const float w = PI + 0.42f + static_cast<float>(j) * (k ? 0.0016f : 0.0028f), r = static_cast<float>(R - 32 - k * 7);
+            const int x = cx + static_cast<int>(std::cos(w) * r), y = cy + static_cast<int>(std::sin(w) * r);
+            if (x >= 0 && y >= 0 && x < W && y < H) t.riga(y)[x] = tab_.meta(t.riga(y)[x], ui_[ciano]);
+        }
+    const bool colto = g.da_centro < 9;
+    const std::uint8_t filo = ui_[nero], bordo = ui_[fumo], segno = colto ? ui_[g.parte == Parte::testa ? ambra : rosso] : filo;
+    auto dentro = [&](int x, int y) { return (x - cx) * (x - cx) + (y - cy) * (y - cy) < R * R; };
+    auto barra = [&](int x0, int y0, int w, int h) {        // un filo chiaro da un lato lo stacca anche dal buio
+        for (int y = y0 - 1; y <= y0 + h; ++y) for (int x = x0 - 1; x <= x0 + w; ++x) if (dentro(x, y)) t.pixel(x, y, x >= x0 && y >= y0 && x < x0 + w && y < y0 + h ? filo : bordo);
+    };
+    barra(cx - R, cy - 2, R - 74, 5), barra(cx + 74, cy - 2, R - 74, 5);
+    for (int y = cy + 2; y < cy + R; ++y) {                 // il palo, con la punta sul bersaglio
+        const int l = y < cy + 60 ? 0 : std::min(3, (y - cy - 60) / 4);       // sottile vicino al bersaglio: non deve coprirlo
+        for (int x = cx - l - 1; x <= cx + l + 1; ++x) if (dentro(x, y)) t.pixel(x, y, std::abs(x - cx) <= l ? filo : bordo);
+    }
+    for (int k = 10; k < 74; ++k) t.pixel(cx - k, cy, filo), t.pixel(cx + k, cy, filo), t.pixel(cx - k, cy + 1, bordo), t.pixel(cx + k, cy + 1, bordo);
+    t.rettangolo_pieno(cx - 1, cy - 1, 3, 3, segno), t.pixel(cx, cy, colto ? ui_[bianco] : ui_[rosso]);
+    if (su < 1 || imp.quadro == 2) return;
+    // sull'anello, in basso: l'ingrandimento e il fiato che resta
+    char s[16];
+    std::snprintf(s, sizeof s, "%.1f x", static_cast<double>(g.ingrandisce()));
+    piccolo.disegna(t, W - 204, H - 104, s, ui_[osso], Allinea::destra, ui_[nero]);
+    const int pieni = g.fiato * 24 / Giocatore::FIATO;
+    for (int k = 0; k < 24; ++k) t.rettangolo_pieno(W - 276 + k * 3, H - 74, 2, 5, k < pieni ? ui_[g.affanno ? rosso : ciano] : ui_[fumo]);
+    piccolo.disegna(t, W - 204, H - 88, g.affanno ? "SENZA FIATO" : "FIATO", ui_[g.affanno ? rosso : osso], Allinea::destra, ui_[nero]);
 }
 
 void Scena::arma(Tela& t, const Mondo& m, float) {
     const Giocatore& g = m.g;
-    const float vel = std::min(1.0f, std::hypot(g.vx, g.vy) * TIC / 5.0f) * dondolio, k = g.passo * PI / 1.15f;
+    const float vel = std::min(1.0f, std::hypot(g.vx, g.vy) * TIC / 5.0f) * static_cast<float>(imp.dondolio) / 100.0f * (1.0f - g.ottica), k = g.passo * PI / 1.15f;
     int x = static_cast<int>(std::sin(k) * 9.0f * vel), y = static_cast<int>(std::abs(std::cos(k)) * 7.0f * vel);
     y += static_cast<int>(g.scalino * 60.0f);
+    if (g.ottica > 0) y += g.cannocchiale() ? static_cast<int>(g.ottica * g.ottica * 260.0f) : -static_cast<int>(g.ottica * 34.0f);      // alla guancia: si alza, o si fa da parte per la lente
     const float calcio = std::max(0.0f, 1.0f - static_cast<float>(g.da_sparo) / 9.0f);
     Lume l = resa_.luci().volume({g.p.x, g.p.y, g.p.z + 0.5f}, m.corrente);
     int liv = std::clamp(l.livello + 6 + (g.da_sparo < 4 ? 16 - g.da_sparo * 4 : 0), 14, 60), tinta = g.da_sparo < 4 ? 2 : l.tinta;
@@ -724,9 +796,9 @@ void Scena::gesti(Tela& t, const Mondo& m) const {
         t.rettangolo_pieno(x + static_cast<int>(f * static_cast<float>(w)), y, static_cast<int>(g.mia().larga * static_cast<float>(w)), 6, g.tentata == 0 ? ui_[ambra] : g.tentata == 1 ? ui_[verde] : ui_[grigio]);
         t.rettangolo_pieno(x + static_cast<int>(u * static_cast<float>(w)) - 1, y - 3, 3, 12, c);
         if (g.tentata == 2 && g.intoppo > 0) piccolo.disegna(t, cx, y + 16, "INCEPPATA", ui_[rosso], Allinea::centro);
-        else if (g.tentata == 0 && u > f - 0.12f && u < f + g.mia().larga) piccolo.disegna(t, cx, y + 16, "R", ui_[ambra], Allinea::centro);
+        else if (g.tentata == 0 && u > f - 0.12f && u < f + g.mia().larga) piccolo.disegna(t, cx, y + 16, legenda.segno("R", col_pad), ui_[ambra], Allinea::centro);
     }
-    if (g.da_centro < 42 && g.parte != Parte::corpo) {
+    if (imp.centro && g.da_centro < 42 && g.parte != Parte::corpo) {
         const char* s = g.parte == Parte::testa ? "TESTA" : g.parte == Parte::braccio ? "BRACCIO" : "GAMBA";
         piccolo.disegna(t, cx, cy - 34, s, ui_[g.parte == Parte::testa ? ambra : ciano], Allinea::centro, ui_[nero]);
     }
@@ -749,14 +821,15 @@ void Scena::gesti(Tela& t, const Mondo& m) const {
 
 void Scena::interfaccia(Tela& t, const Mondo& m, bool mirino) {
     const Giocatore& g = m.g;
+    const Arma& mia = g.arma();
+    const Scheda sch = g.mia();
+    if (imp.quadro < 2) {
     // salute a sinistra, colpi a destra
     targa(t, 16, H - 60, 168, 44);
     const std::uint8_t cs = g.salute > 50 ? ui_[bianco] : g.salute > 25 ? ui_[ambra] : ui_[rosso];
     grande.disegna(t, 28, H - 50, std::to_string(g.salute), cs, Allinea::sinistra, ui_[nero]);
     piccolo.disegna(t, 96, H - 50, "SALUTE", ui_[osso]);
     for (int k = 0; k < 20; ++k) t.rettangolo_pieno(96 + k * 4, H - 36, 3, 8, k * 5 < g.salute ? cs : ui_[fumo]);
-    const Arma& mia = g.arma();
-    const Scheda sch = g.mia();
     targa(t, W - 200, H - 60, 184, 44);
     t.rettangolo_pieno(W - 200, H - 60, 3, 44, colore(mia.rarita));
     grande.disegna(t, W - 188, H - 50, std::to_string(mia.colpi), mia.colpi * 4 > sch.caricatore ? ui_[bianco] : ui_[ambra], Allinea::sinistra, ui_[nero]);
@@ -767,6 +840,7 @@ void Scena::interfaccia(Tela& t, const Mondo& m, bool mirino) {
     } else {
         for (int k = 0; k < 30; ++k) t.rettangolo_pieno(W - 80 + (k % 15) * 4, H - 48 + (k / 15) * 12, 3, 9, k * sch.caricatore < mia.colpi * 30 ? ui_[ambra] : ui_[fumo]);
     }
+    if (imp.quadro < 1) {
     // il nome dell'arma e le tre che si portano
     targa(t, W - 200, H - 84, 184, 22);
     piccolo.disegna(t, W - 188, H - 77, nome(mia), colore(mia.rarita));
@@ -775,6 +849,7 @@ void Scena::interfaccia(Tela& t, const Mondo& m, bool mirino) {
         const int x = W - 66 + k * 15;
         if (k == g.mano) t.rettangolo_pieno(x - 3, H - 80, 11, 13, ui_[fumo]);
         piccolo.disegna(t, x, H - 77, std::to_string(k + 1), a.c_e() ? colore(a.rarita) : ui_[fumo]);
+    }
     }
     // chiavi in tasca: una targa accanto ai colpi, vuota finché non se ne trova una
     if (std::any_of(m.porte.begin(), m.porte.end(), [&](const Porta& p) { const Serra s = m.mappa().at(p.x, p.y).serra; return s == Serra::oro || s == Serra::argento; })) {
@@ -788,6 +863,7 @@ void Scena::interfaccia(Tela& t, const Mondo& m, bool mirino) {
             t.rettangolo_pieno(x + 7, y + 3, 11, 2, c), t.rettangolo_pieno(x + 13, y + 5, 2, 2, c), t.rettangolo_pieno(x + 16, y + 5, 2, 3, c);
         }
     }
+    if (imp.quadro < 1) {
     // quanto si è visibili
     targa(t, 16, H - 84, 168, 18);
     piccolo.disegna(t, 28, H - 78, "LUCE", ui_[osso]);
@@ -795,19 +871,17 @@ void Scena::interfaccia(Tela& t, const Mondo& m, bool mirino) {
     for (int k = 0; k < 20; ++k) t.rettangolo_pieno(96 + k * 4, H - 78, 3, 6, k < luce ? ui_[ambra] : ui_[fumo]);
     if (g.basso) piccolo.disegna(t, 60, H - 78, "BASSO", ui_[ciano]);
     tasche(t, m);
-    if (m.esito == Esito::in_corso) avvisi(t);
-
-    if (mirino && m.esito == Esito::in_corso) {
-        const float vel = std::hypot(g.vx, g.vy) * TIC;
-        const int a = 5 + static_cast<int>((sch.cono + sch.apre * g.rinculo * g.rinculo + sch.moto * vel) * (g.basso ? 0.6f : 1.0f) * (g.siero > 0 ? 0.6f : 1.0f) * resa_.focale(fov)), cx = W / 2, cy = H / 2;
-        const std::uint8_t c = g.da_centro < 9 ? ui_[g.parte == Parte::testa ? ambra : g.parte == Parte::corpo ? rosso : ciano] : ui_[bianco];
-        for (int k = 0; k < 6; ++k) {
-            t.pixel(cx - a - k, cy, c), t.pixel(cx + a + k, cy, c), t.pixel(cx, cy + a + k, c), t.pixel(cx, cy - a - k, c);
-            t.pixel(cx - a - k, cy + 1, ui_[nero]), t.pixel(cx + a + k, cy + 1, ui_[nero]), t.pixel(cx + 1, cy + a + k, ui_[nero]), t.pixel(cx + 1, cy - a - k, ui_[nero]);
-        }
-        t.pixel(cx, cy, c);
     }
-    if (m.esito == Esito::in_corso) gesti(t, m), indole(t, m), incarico(t, m), conto_alla_rovescia(t, m);
+    }
+    if (m.esito == Esito::in_corso && imp.punti) avvisi(t);
+
+    if (mirino && m.esito == Esito::in_corso && !(g.cannocchiale() && g.ottica > 0.45f)) {
+        const float vel = std::hypot(g.vx, g.vy) * TIC;
+        const int a = 5 + static_cast<int>((sch.cono + sch.apre * g.rinculo * g.rinculo + sch.moto * vel) * (g.basso ? 0.6f : 1.0f) * (g.siero > 0 ? 0.6f : 1.0f) * g.ferma() * resa_.focale(campo(g)) * static_cast<float>(imp.mirino_vivo));
+        segno_mirino(t, imp, W / 2, H / 2, a, g.da_centro < 9 ? ui_[g.parte == Parte::testa ? ambra : g.parte == Parte::corpo ? rosso : ciano] : tinta_mirino(imp));
+    }
+    if (m.esito == Esito::in_corso && imp.indole) indole(t, m);
+    if (m.esito == Esito::in_corso) gesti(t, m), incarico(t, m), conto_alla_rovescia(t, m);
     // da dove arriva il colpo
     if (g.da_ferita < 60 && m.esito == Esito::in_corso) {
         const float a = g.ferita_da - g.ang;
@@ -816,7 +890,7 @@ void Scena::interfaccia(Tela& t, const Mondo& m, bool mirino) {
                 const float b = a + static_cast<float>(k) * 0.016f;
                 t.pixel(W / 2 + static_cast<int>(std::sin(b) * static_cast<float>(r)), H / 2 - static_cast<int>(std::cos(b) * static_cast<float>(r)), ui_[rosso]);
             }
-        if (g.da_ferita < 14) {
+        if (g.da_ferita < 14 && imp.ferita) {
             const int s = 14 - g.da_ferita;
             for (int y = 0; y < H; ++y) {
                 std::uint8_t* r = t.riga(y);
@@ -844,13 +918,14 @@ void Scena::interfaccia(Tela& t, const Mondo& m, bool mirino) {
                          : m.davanti() == Uso::porta ? (m.serratura() == Serra::oro ? "Serve la chiave d'oro" : m.serratura() == Serra::argento ? "Serve la chiave d'argento" : m.serratura() == Serra::magnete ? "Porta magnetica. Stacca la corrente al quadro" : "E  Apri") : nullptr;
     if (!invito && m.vicina() < 0 && m.corpo() >= 0 && m.allarme == 0) invito = "X  Trascina il corpo";
     if (!invito && m.esito == Esito::in_corso) targhetta(t, m);
-    if (invito && m.esito == Esito::in_corso) {
-        const int w = medio.misura(invito) + 24;
+    if (invito && imp.inviti && m.esito == Esito::in_corso) {
+        const std::string detto = legenda.frase(invito, col_pad);
+        const int w = medio.misura(detto) + 24;
         targa(t, W / 2 - w / 2, H / 2 + 60, w, 28);
-        medio.disegna(t, W / 2, H / 2 + 67, invito, ui_[bianco], Allinea::centro, ui_[nero]);
+        medio.disegna(t, W / 2, H / 2 + 67, detto, ui_[bianco], Allinea::centro, ui_[nero]);
     }
     int fine = 0;                                           // fin dove arriva il messaggio
-    if (da_messaggio_ < 320 && !messaggio_.empty()) {
+    if (imp.avvisi && da_messaggio_ < 320 && !messaggio_.empty()) {
         // un messaggio lungo va su due righe: il fatto in grande, il resto sotto in piccolo
         const auto taglio = medio.misura(messaggio_) > 520 ? messaggio_.find(". ") : std::string::npos;
         const std::string primo = messaggio_.substr(0, taglio), resto = taglio == std::string::npos ? "" : messaggio_.substr(taglio + 2);

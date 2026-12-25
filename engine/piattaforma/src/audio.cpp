@@ -59,11 +59,15 @@ Audio::Audio(const std::string& cartella) : musica_(FREQUENZA) {
 
 Audio::~Audio() { if (flusso_) SDL_DestroyAudioStream(flusso_); }
 
-void Audio::generale(float v, float musica) { const std::lock_guard<std::mutex> l(m_); volume_ = v, musica_v_ = musica; }
+void Audio::livelli(const Livelli& v) { const std::lock_guard<std::mutex> l(m_); l_ = v; }
+void Audio::sordina(bool si) { const std::lock_guard<std::mutex> l(m_); zitta_ = si; }
 void Audio::musica(Brano b, int tensione) { const std::lock_guard<std::mutex> l(m_); musica_.suona(b), musica_.tensione(tensione); }
 void Audio::zitto() { const std::lock_guard<std::mutex> l(m_); voci_.clear(); for (auto& [n, v] : anelli_) v.vs = v.vd = 0; }
 
-void Audio::suona(const std::string& nome, float volume, float lato, float ovatta, float tono) {
+void Audio::suona(const std::string& nome, float volume, float lato, float ovatta, float tono) { aggiungi(nome, volume * l_.menu, lato, ovatta, tono); }
+void Audio::nel_mondo(const std::string& nome, float volume, float lato, float ovatta, float tono) { aggiungi(nome, volume * l_.effetti, lato * l_.larghezza, ovatta, tono); }
+
+void Audio::aggiungi(const std::string& nome, float volume, float lato, float ovatta, float tono) {
     const auto it = suoni_.find(nome);
     if (it == suoni_.end() || volume < 0.004f) return;
     Voce v;
@@ -79,6 +83,7 @@ void Audio::suona(const std::string& nome, float volume, float lato, float ovatt
 void Audio::continuo(const std::string& nome, float volume, float lato) {
     const auto it = suoni_.find(nome);
     if (it == suoni_.end()) return;
+    volume *= l_.ambiente, lato *= l_.larghezza;
     const float a = (std::clamp(lato, -1.0f, 1.0f) + 1.0f) * 0.785398f;
     const std::lock_guard<std::mutex> l(m_);
     Voce& v = anelli_[nome];
@@ -106,12 +111,13 @@ void Audio::mescola(float* fuori, int quadri) {
     for (Voce& v : voci_) voce(v);
     for (auto& [n, v] : anelli_) voce(v);
     std::erase_if(voci_, [](const Voce& v) { return v.pos > 1e17; });
-    if (musica_v_ > 0) musica_.rendi(fuori, quadri, musica_v_);
+    if (l_.musica > 0) musica_.rendi(fuori, quadri, l_.musica);
     for (int i = 0; i < quadri; ++i) {                      // un freno morbido evita che gli spari insieme gracchino
-        const float p = std::max(std::abs(fuori[2 * i]), std::abs(fuori[2 * i + 1])) * volume_;
+        const float p = std::max(std::abs(fuori[2 * i]), std::abs(fuori[2 * i + 1])) * l_.tutto;
+        porta_ += ((zitta_ ? 0.0f : 1.0f) - porta_) * 0.0006f;
         const float voluto = p > 0.9f ? 0.9f / p : 1.0f;
         freno_ += (voluto - freno_) * (voluto < freno_ ? 0.4f : 0.0004f);
-        for (int k = 0; k < 2; ++k) fuori[2 * i + k] = std::clamp(fuori[2 * i + k] * volume_ * freno_, -1.0f, 1.0f);
+        for (int k = 0; k < 2; ++k) fuori[2 * i + k] = std::clamp(fuori[2 * i + k] * l_.tutto * freno_ * porta_, -1.0f, 1.0f);
     }
 }
 

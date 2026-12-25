@@ -25,6 +25,8 @@ struct Comandi {
     bool corri = false, abbassati = false, salta = false, spara = false, ricarica = false, usa = false;
     bool cura = false;                    // la prima cassetta in tasca
     bool coltello = false, granata = false, trascina = false;
+    bool mira = false, trattiene = false; // il fucile alla guancia; il fiato, che tiene ferma la lente
+    int lente = 0;                        // un ingrandimento in più o in meno
     int impugna = -1, tasca = -1;         // cambia arma (0 corta, 1 e 2 lunghe), usa una tasca
 };
 
@@ -88,6 +90,17 @@ struct Giocatore : Corredo {
     int sparati = 0, a_segno = 0, abbattuti = 0, alla_testa = 0;
     int da_centro = 1000;    // tic dall'ultimo colpo andato a segno
     Parte parte = Parte::corpo;            // dove è andato
+    float ottica = 0;                      // la mira presa: 0 arma al fianco, 1 occhio alla lente
+    int lente = 0;                         // quale ingrandimento
+    int fiato = FIATO;                     // tic di fiato che restano da trattenere
+    bool affanno = false;                  // l'ha finito: prima di trattenerlo ancora deve riprendersi
+    float onda_x = 0, onda_y = 0;          // quanto oscilla la mira, in radianti: lente e colpo si muovono insieme
+    static constexpr int FIATO = 4 * TIC;
+    bool cannocchiale() const { return arma().modello == Modello::fucile && arma().ha(Modulo::mirino); }
+    int lenti() const { return cannocchiale() ? 3 : 1; }
+    float ingrandisce() const { constexpr float K[] = {2.5f, 4.0f, 6.0f}; return cannocchiale() ? K[lente % 3] : 1.45f; }
+    float zoom() const { return 1.0f + (ingrandisce() - 1.0f) * ottica * ottica * (3 - 2 * ottica); }
+    float ferma() const { return 1.0f - (cannocchiale() ? 0.80f : 0.45f) * ottica; }       // di quanto si stringe il tiro
     int lama = 0, lancio = 0;              // tic che mancano alla fine della coltellata e del lancio
     int tentata = 0, intoppo = 0;          // ricarica attiva: 1 riuscita, 2 sbagliata; tic persi per lo sbaglio
     int trascina = -1;                     // il caduto che si sta spostando
@@ -289,6 +302,7 @@ public:
     std::string notizia;                    // che cosa si è appena preso o montato: chi disegna la mostra e la svuota
     int tempo = 0;
     bool corrente = true, leva = false, invulnerabile = false;
+    bool ricarica_sola = true;              // a caricatore vuoto si ricarica senza chiedere
     // l'acqua delle Cisterne: acqua.cpp
     bool pompe = true;                      // il comando; per aspirare serve anche la corrente
     float livello = -9;                     // il pelo, adesso
@@ -351,6 +365,7 @@ public:
 private:
     void muovi_giocatore(const Comandi& c);
     void arma(const Comandi& c);
+    void mira(const Comandi& c);          // portare il fucile alla guancia, l'oscillazione, il fiato
     void sparo_giocatore(const Scheda& s, bool ultimo);
     struct Bersaglio { float t; int chi, barile; Parte parte; int arredo = -1; };
     std::vector<Bersaglio> bersagli(const Punto& o, const Punto& d, float fondo) const;      // ciò che sta sulla linea di un colpo, dal più vicino
