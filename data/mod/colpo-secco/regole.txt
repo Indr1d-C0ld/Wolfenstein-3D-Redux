@@ -1,0 +1,28 @@
+; Colpo secco. Ciò che non è scritto qui resta com'è nel gioco.
+; Il danno è per colpo, la cadenza in settantesimi di secondo fra un colpo e l'altro.
+
+arma pistola
+  danno 40
+  testa 130
+arma mitra
+  danno 26
+  testa 90
+  apre 0.065       ; la raffica lunga si apre di più
+arma fucile
+  danno 130
+arma rotante
+  danno 24
+  testa 70
+arma doppietta
+  danno 16
+
+nemico guardia
+  danno 12
+nemico ss
+  danno 8
+nemico ufficiale
+  danno 13
+nemico mutante
+  danno 8
+nemico cane
+  danno 12

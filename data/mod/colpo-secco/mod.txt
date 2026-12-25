@@ -1,0 +1,5 @@
+nome Colpo secco
+autore Officina
+versione 1.0
+gioco 0.59.0
+descrizione Le armi fanno più male, le tue e le loro: chi si espone cade. I comandanti restano duri come sempre. È l'esempio di una mod di regole: un file di testo, da aprire e cambiare.

@@ -14,12 +14,12 @@ Una notte, nove piani, tre comandanti. Si entra alle 22 in un complesso che camb
 
 ## Scaricare
 
-I pacchetti pronti stanno fra le [release](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases). Il più recente è [Officina 0.58.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases/tag/v0.58.0).
+I pacchetti pronti stanno fra le [release](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases). Il più recente è [Officina 0.59.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases/tag/v0.59.0).
 
 | Sistema | File | Come si avvia |
 |---|---|---|
-| Debian 13 a 64 bit | `officina_0.58.0_amd64.deb` | `sudo apt install ./officina_0.58.0_amd64.deb`, poi «Officina» nel menu dei giochi |
-| Windows 10 (1903 o successiva) e 11 a 64 bit | `Officina-0.58.0-windows-x64.zip` | si estrae tutto e si apre `officina.exe` |
+| Debian 13 a 64 bit | `officina_0.59.0_amd64.deb` | `sudo apt install ./officina_0.59.0_amd64.deb`, poi «Officina» nel menu dei giochi |
+| Windows 10 (1903 o successiva) e 11 a 64 bit | `Officina-0.59.0-windows-x64.zip` | si estrae tutto e si apre `officina.exe` |
 
 Accanto a ogni file c’è la sua impronta SHA-256. Serve un processore dal 2009 in poi. Il programma per Windows non è firmato: se SmartScreen avvisa, «Ulteriori informazioni» e poi «Esegui comunque». Finora è stato provato solo sotto Wine.
 
@@ -39,15 +39,15 @@ engine/build/officina data
 Le prove e le misure si lanciano dalla stessa cartella.
 
 ~~~sh
-engine/build/prove                 # 167 prove: regole, impostazioni, armi, generatore, cisterne, treni, partite simulate, incarichi, addestramento, editor, obiettivi, 256 colori
+engine/build/prove                 # 177 prove: regole, mod, impostazioni, armi, generatore, cisterne, treni, partite simulate, incarichi, addestramento, editor, obiettivi, 256 colori
 engine/build/officina-banco data tempi 8
 ~~~
 
 I pacchetti si rifanno da un’esportazione pulita di git. Per Windows servono [llvm-mingw](https://github.com/mstorsjo/llvm-mingw/releases) e l’archivio MinGW di [SDL3](https://github.com/libsdl-org/SDL/releases).
 
 ~~~sh
-strumenti/pacchetti/prepara.sh deb v0.58.0
-LLVM_MINGW=… SDL3_MINGW=…/x86_64-w64-mingw32 strumenti/pacchetti/prepara.sh windows v0.58.0
+strumenti/pacchetti/prepara.sh deb v0.59.0
+LLVM_MINGW=… SDL3_MINGW=…/x86_64-w64-mingw32 strumenti/pacchetti/prepara.sh windows v0.59.0
 ~~~
 
 ## Il gioco
@@ -67,6 +67,7 @@ Officina gira su un motore scritto da zero in **C++20 e SDL3**, a **960 × 540**
 - **Carriera.** Quaranta livelli, venticinque perizie, trenta reperti da collezione, statistiche e albo delle notti migliori.
 - **Incarichi.** Su ogni piano un lavoro diverso, facoltativo: dal forziere da aprire a orecchio al deposito da far saltare. Chi lo fa trova cambiato il piano dopo.
 - **Obiettivi.** Centoventi, ognuno con la sua icona in pixel art e un avviso in gioco.
+- **Mod.** Immagini, suoni, palette, mappe e regole tue in una cartella, da accendere e ordinare dentro il gioco.
 - **Musica.** Nove brani suonati da un sintetizzatore FM scritto per il gioco, più tesi quando scatta l’allarme.
 
 Comandi: WASD e mouse, clic per sparare, `1` `2` `3` o rotella per cambiare arma, `R` ricarica, `E` usa e prende (per un incarico si tiene premuto), `V` o tasto destro coltello, `Z` o primo tasto laterale mira con il fucile, `G` o tasto centrale granata, `X` trascina un corpo, `H` cura, `I` inventario, `Spazio` salta, `Ctrl` si abbassa, `Maiusc` cammina, `TAB` pianta, `F2` cambia aspetto, `F3` misure, `F11` schermo intero, `F12` istantanea. Tranne `Esc` e i tasti funzione, si cambiano tutti dalle impostazioni.
@@ -84,6 +85,21 @@ Si aprono dal titolo e dalla pausa, e ogni cambiamento vale subito. Sette pagine
 - **Comandi.** Venticinque azioni, ognuna con due tasti di tastiera o mouse e un pulsante del gamepad. Un tasto fa una cosa sola: se era già preso passa alla voce nuova, e il gioco dice quale è rimasta senza. Inviti e lezioni mostrano i tasti scelti.
 
 ![La pagina dei comandi, con due tasti e un pulsante del gamepad per ogni azione](docs/images/058-comandi.png)
+
+### Le mod
+
+![La Fonderia con la mod Edera, i muri di mattoni coperti dai rampicanti](docs/images/059-edera.png)
+
+Una mod è una cartella con immagini PNG, suoni WAV, palette, mappe dell’editor e un file di testo con le misure di armi e nemici. Non si compila niente e non contiene codice.
+
+- **Dalla pagina Mod**, nel titolo, si accendono, si ordinano, se ne crea una da cui partire e si guardano e copiano i materiali del gioco.
+- **Un file sbagliato non ferma niente.** Si salta, e la pagina dice quale e perché.
+- **La carriera non si falsa.** Chi cambia le regole gioca su una copia.
+- **Tre esempi già dentro:** Edera, Cinegiornale in bianco e nero, Colpo secco con armi più letali.
+
+![La pagina delle mod](docs/images/059-mod.png)
+
+La guida è in [docs/MOD.md](docs/MOD.md), con tutti i nomi e i limiti.
 
 ### La prima notte
 
@@ -620,7 +636,7 @@ Le prove usano percorsi prestabiliti e posizioni di controllo. La sensazione del
 
 Per segnalare un problema indica la versione, il seme, il piano e i passi per riprodurlo; per la 041 anche la lingua e le modalità grafiche e di combattimento. Per le modifiche artistiche mantieni i bordi netti, la leggibilità delle sagome e i gruppi di pixel coerenti con il materiale. Evita segni decorativi simili a caratteri. Non allegare file WL6, pacchetti contenenti risorse estratte o salvataggi personali.
 
-Il tag [v0.54.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/v0.54.0) è la prima release del nuovo motore. Il più recente è [v0.58.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/v0.58.0). I tag [generator-005](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/generator-005) e [v0.41.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/v0.41.0) identificano rispettivamente il generatore autonomo e la prima pubblicazione di Officina 041.
+Il tag [v0.54.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/v0.54.0) è la prima release del nuovo motore. Il più recente è [v0.59.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/v0.59.0). I tag [generator-005](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/generator-005) e [v0.41.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/v0.41.0) identificano rispettivamente il generatore autonomo e la prima pubblicazione di Officina 041.
 
 ## Licenza e riconoscimenti
 

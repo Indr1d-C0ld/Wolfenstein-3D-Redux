@@ -12,12 +12,12 @@ It is an independent, unofficial tribute to VGA games for DOS, and to Wolfenstei
 
 ## Download
 
-Ready-made packages are on the [releases page](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases). The latest is [Officina 0.58.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases/tag/v0.58.0).
+Ready-made packages are on the [releases page](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases). The latest is [Officina 0.59.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases/tag/v0.59.0).
 
 | System | File | How to start |
 |---|---|---|
-| 64-bit Debian 13 | `officina_0.58.0_amd64.deb` | `sudo apt install ./officina_0.58.0_amd64.deb`, then "Officina" in the games menu |
-| 64-bit Windows 10 (1903 or later) and 11 | `Officina-0.58.0-windows-x64.zip` | extract everything and open `officina.exe` |
+| 64-bit Debian 13 | `officina_0.59.0_amd64.deb` | `sudo apt install ./officina_0.59.0_amd64.deb`, then "Officina" in the games menu |
+| 64-bit Windows 10 (1903 or later) and 11 | `Officina-0.59.0-windows-x64.zip` | extract everything and open `officina.exe` |
 
 Each file comes with its SHA-256 checksum. You need a processor from 2009 or later. The Windows program is not signed: if SmartScreen warns you, choose "More info", then "Run anyway". So far it has only been tested under Wine.
 
@@ -37,15 +37,15 @@ engine/build/officina data
 Tests and timings run from the same folder.
 
 ~~~sh
-engine/build/prove                 # 167 tests: rules, settings, weapons, generator, cisterns, trains, simulated games, tasks, training, editor, achievements, 256 colours
+engine/build/prove                 # 177 tests: rules, settings, weapons, generator, cisterns, trains, simulated games, tasks, training, editor, achievements, 256 colours
 engine/build/officina-banco data tempi 8
 ~~~
 
 The packages are rebuilt from a clean git export. For Windows you need [llvm-mingw](https://github.com/mstorsjo/llvm-mingw/releases) and the MinGW archive of [SDL3](https://github.com/libsdl-org/SDL/releases).
 
 ~~~sh
-strumenti/pacchetti/prepara.sh deb v0.58.0
-LLVM_MINGW=… SDL3_MINGW=…/x86_64-w64-mingw32 strumenti/pacchetti/prepara.sh windows v0.58.0
+strumenti/pacchetti/prepara.sh deb v0.59.0
+LLVM_MINGW=… SDL3_MINGW=…/x86_64-w64-mingw32 strumenti/pacchetti/prepara.sh windows v0.59.0
 ~~~
 
 ## The game
@@ -69,6 +69,21 @@ They open from the title and from the pause menu, and every change applies at on
 - **Controls.** Twenty-five actions, each with two keyboard or mouse keys and one gamepad button. A key does one thing only: if it was taken it moves to the new action, and the game says which one was left without. Prompts and lessons show the keys you chose.
 
 ![The controls page, with two keys and a gamepad button for each action](images/058-comandi.png)
+
+### Mods
+
+![The Foundry with the Edera mod, its brick walls overgrown](images/059-edera.png)
+
+A mod is a folder with PNG images, WAV sounds, palettes, editor maps and a text file with weapon and enemy values. Nothing to compile, and it contains no code.
+
+- **The Mod page**, from the title, turns them on, orders them, creates a starter one, and shows and copies the game's materials.
+- **A faulty file stops nothing.** It is skipped, and the page says which one and why.
+- **Your career stays honest.** With changed rules you play on a copy.
+- **Three examples included:** Edera, the black and white Cinegiornale, and Colpo secco with deadlier weapons.
+
+![The mod page](images/059-mod.png)
+
+The guide is in [MODDING.md](MODDING.md), with every name and limit.
 
 ### The first night
 

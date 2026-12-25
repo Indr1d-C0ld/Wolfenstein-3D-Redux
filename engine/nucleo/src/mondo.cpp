@@ -1,4 +1,5 @@
 #include "nucleo/mondo.hpp"
+#include "nucleo/regole.hpp"
 
 #include <algorithm>
 #include <array>
@@ -40,13 +41,7 @@ float ingombro(const std::string& n) {
     return 0;
 }
 
-const Tratti& tratti(Tipo t) {
-    constexpr static Tratti v[] = {{60, 1.0f, 0, 2, 7, 45, 1.0f}, {80, 0.95f, 6, 3, 4, 28, 0.8f}, {50, 1.2f, -6, 2, 7, 40, 0.7f}, {70, 1.05f, 0, 3, 4, 10, 0.0f}, {25, 1.6f, 0, 1, 8, 100, 0.0f},
-                                   {660, 1.0f, 0, 0, 1, 0, 0.0f}, {560, 1.0f, 0, 0, 15, 0, 0.0f}, {820, 1.0f, 0, 0, 24, 0, 0.0f},
-                                   {900, 1.0f, 0, 0, 30, 0, 0.0f}, {800, 1.0f, 0, 0, 13, 0, 0.0f}};
-    static_assert(std::size(v) == static_cast<std::size_t>(Tipo::QUANTI));
-    return v[static_cast<std::size_t>(t)];
-}
+const Tratti& tratti(Tipo t) { return in_vigore().nemici[static_cast<std::size_t>(t)]; }
 
 Mondo::Mondo(Mappa m, std::uint32_t seme, int guardie_iniziali, const Corredo& corredo) : m_(std::move(m)), caso_(seme), vista_(seme ^ 0x5bd1e995u), fortuna_(seme ^ 0x2f6e2b1u) {
     seme_ = seme;

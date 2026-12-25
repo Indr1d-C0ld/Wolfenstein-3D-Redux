@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "impostazioni.hpp"
+#include "mod.hpp"
 #include "grafica/caratteri.hpp"
 #include "grafica/palette.hpp"
 #include "grafica/resa.hpp"
@@ -19,7 +20,9 @@
 
 namespace officina {
 
-struct Aspetto { std::string nome, serie, palette; };
+struct Aspetto { std::string nome, serie, palette; };           // palette: il file; vuoto se la dà una mod
+// Le serie che il gioco distribuisce, dalla prima all'ultima: chi viene dopo copre chi c'era
+inline constexpr const char* FILE_SERIE[] = {"originale.pak", "oggetti.pak", "soldati.pak", "capi.pak", "effetti.pak", "reperti.pak", "obiettivi.pak", "incarichi.pak", "arsenale.pak", "cisterne.pak", "scalo.pak"};
 
 // Gli obiettivi appena raggiunti: si dicono uno alla volta, e aspettano se lo schermo non è quello giusto
 struct Annunci {
@@ -87,6 +90,14 @@ public:
     Punto_i sotto_i(const Impostazioni& i, int capitolo, int scorre, int x, int y) const;
     void impostazioni(Tela& t, const Impostazioni& i, int capitolo, int voce, int posto, int scorre, bool attende, const std::string& detto, const std::function<std::string(int)>& lettera) const;
 
+    // mod.cpp: la pagina delle mod
+    static constexpr int RIGA_M = 36, RIGHE_M = 10;
+    static constexpr int RIGA_C = 18, RIGHE_C = 20;
+    int sotto_m(int quanti, int riga, int scorre, int x, int y) const;
+    void materiali(Tela& t, const std::vector<Raccolta_m>& v, int voce, int scorre, double ora, const std::string& detto) const;
+    void mod(Tela& t, const std::vector<Mod>& v, int voce, int scorre, const std::string& detto, bool cambiate, bool regole) const;
+    std::vector<std::pair<std::size_t, std::string>> guai_mod;                     // le immagini che non hanno trovato posto: quale mod, e perché
+
     enum Colore { nero, bianco, osso, grigio, fumo, inchiostro, rosso, ambra, verde, ciano, azzurro, rame, COLORI };
     std::uint8_t colore(Colore c) const { return ui_[c]; }
     std::uint8_t colore(Rarita r) const { constexpr Colore v[] = {osso, verde, azzurro, ambra, rosso}; return ui_[v[static_cast<std::size_t>(r)]]; }
@@ -124,6 +135,8 @@ private:
     void gesti(Tela& t, const Mondo& m) const;              // ricarica attiva, parti colpite, granate vicine
     const Immagine& im(const std::string& n) const { return ris_.prendi(n); }
     std::string dati_;
+    std::shared_ptr<const Coperte> mod_;                    // quelle in uso quando la scena è nata
+    std::string palette_;
 
 public:
     Impostazioni imp;                                       // ciò che chi gioca ha scelto di vedere

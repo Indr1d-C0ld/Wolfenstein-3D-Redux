@@ -1,0 +1,157 @@
+# Scrivere una mod per Officina
+
+[English version](MODDING.md)
+
+Una mod è una cartella. Dentro ci sono immagini, suoni, palette, mappe e regole che coprono quelle del gioco, senza toccarne i file. Non serve compilare niente e non si scrive codice: bastano un programma di disegno e un editor di testo.
+
+![La pagina delle mod](images/059-mod.png)
+
+## In due minuti
+
+1. Dal titolo apri **Mod** e premi `N`: il gioco crea `mia-mod-1`, con tutto ciò che serve già al suo posto.
+2. Premi `C`, scegli un gruppo di materiali e premi `Invio`: il gioco ne copia i file, col nome giusto.
+3. Premi `O` per aprire la cartella, ritocca ciò che vuoi e mettilo nella tua mod.
+4. Torna alla pagina, premi `R` per rileggere, accendi la mod con `Invio` ed esci con `Esc`.
+
+Le mod stanno in `~/.local/share/Officina/stanza042/mod` su Linux e in `%APPDATA%\Officina\stanza042\mod` su Windows. Per installare quella di un altro si copia lì la sua cartella.
+
+| Tasto | Che cosa fa |
+|---|---|
+| `Su` `Giù` | scelgono la mod |
+| `Invio` | accende o spegne |
+| `Pag su` `Pag giù` | cambiano l’ordine: se due mod toccano la stessa cosa vale **quella più in basso** |
+| `N` | crea una mod da cui partire |
+| `C` | mostra i materiali del gioco e li copia |
+| `O` | apre la cartella |
+| `R` | rilegge le cartelle dopo una modifica |
+| `Esc` | torna al titolo e applica le scelte |
+
+## Com’è fatta la cartella
+
+~~~text
+mia-mod-1/
+  mod.txt              nome, autore, versione, descrizione
+  regole.txt           le misure di armi e nemici
+  immagini/            PNG, più ancore.txt
+  suoni/               WAV
+  palette/             .pal o .gpl
+  mappe/               le mappe dell’editor
+~~~
+
+Serve solo ciò che si cambia: una mod può avere anche una sola immagine.
+
+### mod.txt
+
+~~~text
+nome Edera
+autore Officina
+versione 1.0
+gioco 0.59.0
+richiede un-altra-cartella
+descrizione I muri di mattoni sono stati lasciati a se stessi.
+~~~
+
+`gioco` è la versione minima di Officina: con una più vecchia la mod non si accende. `richiede` è il nome della cartella di un’altra mod, che deve essere accesa e stare più in alto. Le righe che cominciano con `;` non contano.
+
+### Immagini
+
+PNG normali, a colori pieni o con tavolozza, non interlacciati. **Il nome del file è quello dell’immagine da coprire**: `mattone.png`, `arma.fucile.ferma.png`, `n.guardia.fermo.0.png`.
+
+- **Superfici, icone ed effetti** tengono le misure dell’originale. Muri, pavimenti e soffitti sono 128 × 128.
+- **Armi in mano, oggetti e nemici** possono cambiare misura, fino a 1024 × 1024.
+- **I colori diventano quelli della palette del quartiere**: ogni punto prende il più vicino. Oltre 250 colori per immagine i più simili si fondono.
+- **La trasparenza** è sì o no: sotto la metà il punto è vuoto. Nelle superfici un punto vuoto diventa nero.
+- **`ancore.txt`** dice il punto in cui l’immagine si appoggia, in punti dall’angolo in alto a sinistra: `arma.fucile.ferma 92 229`. Con `luce` in fondo la figura brilla al buio. Se manca vale l’ancora dell’originale, in proporzione.
+
+![I materiali del gioco, con l’anteprima e il nome di ogni immagine](images/059-materiali.png)
+
+### Suoni
+
+WAV a 16 bit, a una o due voci, di qualunque frequenza: `sparo_fucile.wav`, `porta.wav`. Il gioco li porta a una voce e a 32.000 Hz.
+
+### Palette
+
+Una per quartiere: `castello`, `bunker`, `officine`, `cisterne`, `scalo`, `fonderia`, `quartieri`. Va bene un `.gpl` di GIMP o un `.pal` di 768 byte.
+
+Le immagini cercano nella palette il colore più vicino al loro. Tingere tutto di azzurro quindi cambia poco: ciò che conta è **quali colori ci sono**. Togliendo i rossi, i mattoni diventano bruni; lasciando solo i grigi si ottiene il bianco e nero.
+
+![La stessa sala con la mod Cinegiornale](images/059-cinegiornale.png)
+
+### Mappe
+
+I file `.map` dell’editor, che il gioco salva in `mappe/`. Quelli di una mod accesa compaiono in **Un livello solo**, alla voce Luogo.
+
+### regole.txt
+
+~~~text
+arma fucile
+  nome Il lungo
+  danno 130
+nemico guardia
+  vita 45
+~~~
+
+Il file di una mod nuova elenca già tutto, con i valori del gioco e un `;` davanti: si toglie il `;` da ciò che si vuole cambiare. I decimali si scrivono col punto, i tempi sono in settantesimi di secondo, le distanze in caselle.
+
+Armi: `pistola` `mitra` `fucile` `rotante` `doppietta` `balestra` `segnalatore` `lanciafiamme`.
+
+| Voce | Che cos’è | Da, a |
+|---|---|---|
+| `nome` | come si chiama nel gioco | 20 caratteri |
+| `prezzo` | quanto vale in bottega | 100, 99999 |
+| `danno` | per colpo, o per pallino | 1, 500 |
+| `sorte` | quanto il danno può crescere a caso | 1, 200 |
+| `testa` | danno alla testa | 1, 999 |
+| `cadenza` | tempo fra due colpi | 2, 300 |
+| `caricatore` | colpi | 1, 200 |
+| `ricarica` | tempo per ricaricare | 20, 600 |
+| `avvio` | tempo prima del primo colpo | 0, 120 |
+| `cono` `moto` `apre` | dispersione da fermo, in movimento, a raffica | 0, 0.3 |
+| `calcio` | quanto l’arma si alza | 0, 8 |
+| `rumore` | a quante caselle si sente | 0, 60 |
+| `peso` | andatura con l’arma in mano: 1 è normale | 0.4, 1.4 |
+| `cala` | quanto perde con la distanza | 0, 0.3 |
+| `gittata` | fin dove arriva il lanciafiamme, e oltre cui la doppietta perde forza; le altre non la usano | 2, 80 |
+| `pallini` | quanti per colpo | 1, 24 |
+| `automatica` `trapassa` | sì o no | |
+
+Nemici: `guardia` `ss` `ufficiale` `mutante` `cane` `castellano` `primario` `fonditore` `palombaro` `capostazione`.
+
+| Voce | Che cos’è | Da, a |
+|---|---|---|
+| `vita` | punti vita | 1, 5000 |
+| `svelto` | velocità: 1 è normale | 0.3, 2.5 |
+| `mira` | tempo in più, o in meno, prima di sparare | -20, 60 |
+| `raffica` | colpi di fila | 0, 12 |
+| `danno` | per colpo | 0, 90 |
+| `piega` | quanto facilmente un colpo lo ferma, su cento | 0, 100 |
+| `saldo` | quanto il morale lo guida: 0 non arretra mai | 0, 3 |
+
+## Quando qualcosa non va
+
+Un file sbagliato si salta, il resto della mod funziona. La pagina dice quale file e perché, e l’elenco intero è in `mod/avvisi.txt`:
+
+~~~text
+immagini/cemento.png: deve essere 128 x 128
+regole.txt, riga 2: «mille» non è un numero (i decimali si scrivono col punto)
+~~~
+
+Se un livello non parte per colpa di una mod, il gioco le spegne tutte e lo dice. Da terminale `officina --senza-mod` parte con le mod spente.
+
+## Mod e carriera
+
+Immagini, suoni, palette e mappe non toccano la carriera. Con le **regole** cambiate si gioca invece su una copia: esperienza, obiettivi e notte in corso vanno in `profilo-mod.txt` e `notte-mod.txt`, e i tuoi restano dov’erano. Spente le regole, li ritrovi. Il riepilogo della notte nomina le mod accese.
+
+## Le tre mod d’esempio
+
+Sono nella cartella `data/mod` del gioco, spente. Si possono copiare e cambiare.
+
+- **Edera**: sei immagini, i muri di mattoni coperti d’edera.
+- **Cinegiornale**: sette palette, tutto in bianco e nero.
+- **Colpo secco**: solo regole, armi più letali da tutte e due le parti.
+
+Edera e Cinegiornale nascono da [`strumenti/mod059.py`](../strumenti/mod059.py), che mostra come generare immagini e palette con Python.
+
+## Pubblicare una mod
+
+Comprimi la cartella e distribuiscila così com’è. Usa solo materiale tuo o con una licenza che lo permette. Le immagini copiate dal gioco seguono la licenza del repository.

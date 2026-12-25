@@ -93,9 +93,9 @@ Aspetto_nemico figura_nemico(const Guardia& a, std::size_t quale, bool classica,
 
 Scena::Scena(const std::string& dati, const Mappa& m, int fili)
     : piccolo(Carattere::carica(dati + "/caratteri/fosforo_5x7.fnt")), medio(Carattere::carica(dati + "/caratteri/stampino16.fnt")),
-      grande(Carattere::carica(dati + "/caratteri/stampino24.fnt")), dati_(dati), squadra_(fili), resa_(m, squadra_) {
+      grande(Carattere::carica(dati + "/caratteri/stampino24.fnt")), dati_(dati), mod_(coperte()), palette_(m.palette), squadra_(fili), resa_(m, squadra_) {
     // con i file di Wolfenstein 3D in casa la guardia è quella classica ridisegnata; senza, quella della serie distribuibile
-    const std::string nostra = dati + "/palette/" + m.palette + ".pal", vecchia = dati + "/locale/wl6.pal";
+    const std::string nostra = mod_->palette.contains(m.palette) ? "" : dati + "/palette/" + m.palette + ".pal", vecchia = dati + "/locale/wl6.pal";
     if (std::filesystem::exists(dati + "/locale/guardia.pak") && std::filesystem::exists(dati + "/locale/cast.pak")) {
         aspetti_.push_back({"Serie classica · palette del quartiere", "classica", nostra});
         if (std::filesystem::exists(vecchia)) aspetti_.push_back({"Serie classica · palette 1992", "classica", vecchia});
@@ -109,25 +109,17 @@ void Scena::aspetto(int i) {
     if (i == attuale_) return;
     attuale_ = i;
     const Aspetto& a = aspetti_[static_cast<std::size_t>(i)];
-    pal_ = Palette::carica(a.palette);
+    pal_ = a.palette.empty() ? mod_->palette.at(palette_) : Palette::carica(a.palette);
     pal_.imposta(VUOTO, {255, 0, 255});
     tab_.prepara(pal_);
     ris_ = Risorse();
-    ris_.leggi(dati_ + "/serie/originale.pak");
-    ris_.leggi(dati_ + "/serie/oggetti.pak");
-    ris_.leggi(dati_ + "/serie/soldati.pak");
-    ris_.leggi(dati_ + "/serie/capi.pak");
-    ris_.leggi(dati_ + "/serie/effetti.pak");
-    ris_.leggi(dati_ + "/serie/reperti.pak");
-    ris_.leggi(dati_ + "/serie/obiettivi.pak");
-    ris_.leggi(dati_ + "/serie/incarichi.pak");
-    ris_.leggi(dati_ + "/serie/arsenale.pak");
-    ris_.leggi(dati_ + "/serie/cisterne.pak");
-    ris_.leggi(dati_ + "/serie/scalo.pak");
+    for (const char* s : FILE_SERIE) ris_.leggi(dati_ + "/serie/" + s);
     if (a.serie == "classica") ris_.leggi(dati_ + "/locale/guardia.pak"), ris_.leggi(dati_ + "/locale/cast.pak");
     if (a.serie == "classica" && std::filesystem::exists(dati_ + "/locale/pareti.pak")) ris_.leggi(dati_ + "/locale/pareti.pak");
     constexpr const char* muri[][2] = {{"pietra", "cemento"}, {"pietra_alta", "cemento"}, {"muschio", "cemento"}, {"marmo", "cemento"}, {"marmo_crepa", "cemento"}, {"marmo_scarico", "cemento"}, {"carta", "cemento"}, {"blu", "cemento"}, {"blu_alta", "cemento"}, {"cella_blu", "saracinesca"}, {"cella_ossa", "saracinesca"}, {"legno", "cassa"}, {"acciaio", "lamiera"}, {"divieto", "lamiera"}, {"porta_acciaio", "rivetti"}, {"mattone_rosso", "mattone"}, {"mattone_misto", "mattone"}, {"roccia", "cemento"}, {"tessera", "mattone"}, {"intonaco", "cemento"}, {"grigio", "pavimento"}, {"binario", "lamiera"}};
     for (const auto& k : muri) ris_.ripiego(k[0], k[1]);
+    guai_mod.clear();
+    for (const Coperte::Figura& f : mod_->figure) if (const std::string s = ris_.copri(f.nome, f.g, f.ancora); !s.empty()) guai_mod.push_back({f.di, "immagini/" + f.nome + ".png: " + s});
     ris_.colora(pal_);
     resa_.prepara(ris_, tab_);
     const int c[COLORI][3] = {{0, 0, 0}, {250, 248, 238}, {196, 190, 176}, {120, 114, 104}, {56, 52, 50}, {24, 22, 24}, {232, 44, 30}, {255, 196, 60}, {96, 224, 128}, {120, 214, 232}, {92, 156, 255}, {214, 138, 70}};

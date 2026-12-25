@@ -1,4 +1,5 @@
 #include "nucleo/armi.hpp"
+#include "nucleo/regole.hpp"
 
 #include <algorithm>
 
@@ -19,7 +20,7 @@ constexpr std::array<Unica, MODELLI> UNICHE{{
 const Unica& unica(Modello m) { return UNICHE[static_cast<std::size_t>(m) - 1]; }
 }  // namespace
 
-const char* nome(Modello m) { constexpr const char* n[] = {"", "Pistola P38", "MP40", "Fucile K98", "Rotante", "Doppietta", "Balestra", "Pistola lanciarazzi", "Lanciafiamme"}; return n[static_cast<std::size_t>(m)]; }
+const char* nome(Modello m) { return in_vigore().nomi[static_cast<std::size_t>(m)].c_str(); }
 const char* nome(Modulo m) { constexpr const char* n[] = {"", "Caricatore lungo", "Calcio", "Mirino", "Silenziatore", "Canna pesante", "Molla tarata"}; return n[static_cast<std::size_t>(m)]; }
 const char* nome(Tratto t) { constexpr const char* n[] = {"", "Ultimo colpo", "Mano lesta", "Imboscata", "Recupero", "Sangue freddo"}; return n[static_cast<std::size_t>(t)]; }
 const char* immagine(Modello m) { constexpr const char* n[] = {"", "pistola", "mitra", "fucile", "rotante", "doppietta", "balestra", "segnalatore", "lanciafiamme"}; return n[static_cast<std::size_t>(m)]; }
@@ -50,21 +51,8 @@ bool adatto(Modello m, Modulo q) {
 bool adatto(Modello m, Tratto t) { return t != Tratto::ultimo || m <= Modello::rotante; }       // con uno o due colpi in canna sarebbe sempre l'ultimo
 
 Scheda scheda(const Arma& a) {
-    Scheda s;
-    switch (a.modello) {
-        case Modello::pistola: s = {26, 10, 78, 13, 8, 62, 0, 0.006f, 0.004f, 0.035f, 1.5f, 24.0f, 1.04f, 0.024f, false, false, Calibro::corto, 12, 0.46f}; break;
-        case Modello::mitra: s = {15, 9, 48, 8, 24, 84, 0, 0.010f, 0.006f, 0.055f, 1.0f, 30.0f, 1.0f, 0.020f, true, false, Calibro::corto, 20, 0.50f}; break;
-        case Modello::fucile: s = {82, 20, 190, 66, 5, 126, 0, 0.0025f, 0.012f, 0.040f, 3.4f, 36.0f, 0.96f, 0.004f, false, true, Calibro::lungo, 45, 0.54f}; break;
-        case Modello::rotante: s = {15, 8, 40, 5, 60, 170, 22, 0.018f, 0.007f, 0.040f, 0.55f, 36.0f, 0.74f, 0.016f, true, false, Calibro::lungo, 16, 0.56f}; break;
-        // nove pallini: a due passi buttano a terra, a dieci caselle solleticano
-        case Modello::doppietta: s = {11, 6, 19, 20, 2, 116, 0, 0.052f, 0.010f, 0.020f, 3.6f, 37.0f, 0.97f, 0.075f, false, false, Calibro::pallettoni, 60, 0.52f, 0.15f, 9, Scheda::colpo, 9.0f}; break;
-        // il dardo ci mette il suo tempo e cala: chi non se l'aspetta cade, e nessuno sente niente
-        case Modello::balestra: s = {88, 18, 210, 12, 1, 98, 0, 0.0020f, 0.012f, 0.010f, 0.5f, 2.2f, 0.98f, 0, false, false, Calibro::dardi, 0, 0.55f, 0.15f, 1, Scheda::dardo, 22.0f}; break;
-        // più che ferire acceca, rischiara, incendia e chiama gente dove cade
-        case Modello::segnalatore: s = {24, 8, 60, 16, 1, 74, 0, 0.008f, 0.006f, 0.010f, 1.7f, 18.0f, 1.04f, 0, false, false, Calibro::razzi, 30, 0.50f, 0.15f, 1, Scheda::razzo, 18.0f}; break;
-        case Modello::lanciafiamme: s = {7, 4, 7, 3, 100, 150, 9, 0.055f, 0.004f, 0, 0.10f, 13.0f, 0.80f, 0, true, false, Calibro::miscela, 40, 0.58f, 0.15f, 1, Scheda::getto, 4.4f}; break;
-        default: s.danno = 0; return s;
-    }
+    Scheda s = in_vigore().armi[static_cast<std::size_t>(a.modello)];
+    if (!a.c_e()) return s;
     if (a.ha(Modulo::caricatore)) s.caricatore += (s.caricatore + 1) / 2;
     if (a.ha(Modulo::calcio)) s.calcio *= 0.66f, s.apre *= 0.66f;
     if (a.ha(Modulo::mirino)) s.cono *= 0.55f, s.moto *= 0.8f;
@@ -110,9 +98,8 @@ int pregio(const Arma& a) {
     return v;
 }
 int prezzo(const Arma& a) {
-    constexpr int BASE[] = {0, 1200, 2000, 2600, 3600, 2400, 2200, 1800, 3400};
     constexpr float PER[] = {0.5f, 1.0f, 1.8f, 3.6f, 6.0f};
-    return static_cast<int>(static_cast<float>(BASE[static_cast<std::size_t>(a.modello)]) * PER[static_cast<std::size_t>(a.rarita)]) / 100 * 100;
+    return static_cast<int>(static_cast<float>(in_vigore().prezzi[static_cast<std::size_t>(a.modello)]) * PER[static_cast<std::size_t>(a.rarita)]) / 100 * 100;
 }
 
 Arma forgia(Modello m, Rarita r, Caso& c) {

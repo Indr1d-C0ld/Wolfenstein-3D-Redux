@@ -1,0 +1,5 @@
+nome Cinegiornale
+autore Officina
+versione 1.0
+gioco 0.59.0
+descrizione Tutto il complesso in bianco e nero, come in un notiziario del 1943. È l'esempio di una mod di palette: un file per quartiere, che GIMP apre e modifica.

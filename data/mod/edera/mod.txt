@@ -1,0 +1,5 @@
+nome Edera
+autore Officina
+versione 1.0
+gioco 0.59.0
+descrizione I muri di mattoni sono stati lasciati a se stessi: l'edera sale da terra e copre i corsi più bassi. È l'esempio di una mod d'immagini: sei PNG col nome di quelle che coprono.

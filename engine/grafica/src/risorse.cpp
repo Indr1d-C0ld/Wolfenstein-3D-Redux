@@ -42,6 +42,34 @@ void Risorse::ripiego(const std::string& nome, const std::string& altra) {
     if (!grezze_.contains(nome)) grezze_[nome] = grezze_.at(altra);
 }
 
+std::vector<std::string> Risorse::nomi() const {
+    std::vector<std::string> v;
+    for (const auto& [n, g] : grezze_) v.push_back(n);
+    std::sort(v.begin(), v.end());
+    return v;
+}
+
+std::string Risorse::copri(const std::string& nome, Grezza g, bool ancora) {
+    const auto k = grezze_.find(nome);
+    if (k == grezze_.end()) return "nessuna immagine del gioco si chiama così";
+    const Grezza& era = k->second;
+    const std::string misura = std::to_string(era.w) + " x " + std::to_string(era.h);
+    // figure e oggetti si appoggiano a un punto e possono cambiare misura; il resto ha un posto preciso
+    const bool libera = nome.starts_with("n.") || nome.starts_with("oggetto.") || nome.starts_with("arma.") || nome.starts_with("pz.");
+    if (nome.starts_with("tinta.")) return "le finiture non si coprono con un'immagine";
+    if (!libera && (g.w != era.w || g.h != era.h)) return "deve essere " + misura;
+    if (libera && (g.w > 1024 || g.h > 1024)) return "non può passare 1024 x 1024";
+    if (!ancora) g.ax = era.ax * g.w / std::max(1, era.w), g.ay = era.ay * g.h / std::max(1, era.h), g.viva = era.viva;
+    if (std::find(era.pix.begin(), era.pix.end(), VUOTO) == era.pix.end())       // una superficie non può avere buchi: diventano neri
+        if (std::find(g.pix.begin(), g.pix.end(), VUOTO) != g.pix.end()) {
+            std::uint8_t nero = static_cast<std::uint8_t>(g.pal.size() / 3);
+            if (nero >= VUOTO) nero = 0; else g.pal.insert(g.pal.end(), 3, std::uint8_t{0});
+            std::replace(g.pix.begin(), g.pix.end(), VUOTO, nero);
+        }
+    k->second = std::move(g);
+    return "";
+}
+
 // Ricorda le ultime ricerche: le copie ridotte chiedono sempre gli stessi colori, e una ricerca confronta 255 voci
 class Ricordo {
 public:

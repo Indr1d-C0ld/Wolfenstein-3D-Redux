@@ -1,0 +1,31 @@
+#pragma once
+// Le misure di armi e nemici, in una tabella che le mod possono cambiare con un file di testo.
+//   arma fucile          una sezione per arma o nemico, poi una riga per ciò che cambia
+//     danno 95
+//   nemico ss
+//     vita 110
+// Ciò che non si nomina resta com'era. Ogni misura ha un limite: una regola sbagliata si dice, non ferma il gioco.
+#include <array>
+#include <string>
+#include <vector>
+
+#include "nucleo/armi.hpp"
+#include "nucleo/mondo.hpp"
+
+namespace officina {
+
+struct Regole {
+    std::array<Scheda, MODELLI + 1> armi;
+    std::array<std::string, MODELLI + 1> nomi;
+    std::array<int, MODELLI + 1> prezzi;
+    std::array<Tratti, static_cast<std::size_t>(Tipo::QUANTI)> nemici;
+};
+const Regole& di_serie();
+const Regole& in_vigore();
+void in_vigore(const Regole& r);                            // da cambiare solo a partita chiusa: chi gioca le legge a ogni passo
+
+struct Esito_regole { int cambiate = 0; std::vector<std::string> guai; };
+Esito_regole applica(Regole& r, const std::string& testo);
+std::string scrivi(const Regole& r, bool commento);         // tutte, come punto di partenza: con `commento` ogni riga è spenta da un ;
+
+}  // namespace officina

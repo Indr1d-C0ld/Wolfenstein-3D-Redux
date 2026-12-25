@@ -30,6 +30,7 @@
 #include "nucleo/pilota.hpp"
 #include "nucleo/spedizione.hpp"
 #include "editor.hpp"
+#include "mod.hpp"
 #include "notte.hpp"
 #include "piattaforma/audio.hpp"
 #include "piattaforma/finestra.hpp"
@@ -101,7 +102,7 @@ struct Opzioni {
         std::ofstream f(file);
         imp.scrivi(f), f << "luogo " << luogo() << "\nseme " << scelta.seme << "\ngrandezza " << scelta.grandezza << "\nquartiere " << scelta.quartiere << "\nincarico " << scelta.incarico << "\n";
         for (std::size_t k = 0; k < DOSI.size(); ++k) f << "d" << k << " " << scelta.dosi.*DOSI[k].quale << "\n";
-        if (scelta.mia()) f << "mia " << std::filesystem::path(scelta.mappa).stem().string() << "\n";
+        if (scelta.mia() && std::filesystem::path(scelta.mappa).parent_path() == std::filesystem::path(cartella())) f << "mia " << std::filesystem::path(scelta.mappa).stem().string() << "\n";
     }
 };
 
@@ -259,7 +260,7 @@ public:
     int passi = 0, teso = 0, da_teso = 0;
 };
 
-enum class Quadro { titolo, gioco, pausa, zaino, fine, bottega, mappa, finale, fascicolo, editor, impostazioni };
+enum class Quadro { titolo, gioco, pausa, zaino, fine, bottega, mappa, finale, fascicolo, editor, impostazioni, mod, materiali };
 
 // Mentre il livello si prepara: disegno, collaudo e luce di ogni parete prendono qualche secondo
 class Attesa {
@@ -300,7 +301,7 @@ private:
 }  // namespace
 
 int main(int n, char** a) try {
-    constexpr std::array NOTE{"--mappa", "--genera", "--grandezza", "--quartiere", "--incarico", "--notte", "--scuola", "--mostra", "--prova", "--prova-salva", "--avanti", "--pilota", "--istantanea", "--tasti"};
+    constexpr std::array NOTE{"--mappa", "--genera", "--grandezza", "--quartiere", "--incarico", "--notte", "--scuola", "--mostra", "--prova", "--prova-salva", "--avanti", "--pilota", "--istantanea", "--tasti", "--estrai", "--senza-mod"};
 #ifdef _WIN32                                                // senza console sua: se lo si chiama da un terminale, scrive lì
     if (!GetStdHandle(STD_OUTPUT_HANDLE) && AttachConsole(ATTACH_PARENT_PROCESS)) {
         SetConsoleOutputCP(CP_UTF8);
@@ -322,10 +323,19 @@ int main(int n, char** a) try {
                   "  --incarico nessuno|radio|carte|deposito|prigioniero|dispaccio|centrale|colture\n"
                   "  --mappa fonderia|quartieri|FILE.map   una mappa scritta a mano\n"
                   "  --mostra editor|fascicolo             apre subito quella pagina\n"
+                  "  --estrai NOME                         copia come PNG le immagini che cominciano così, per farne una mod\n"
+                  "  --senza-mod                           parte con tutte le mod spente\n"
                   "  --versione                            quale versione è questa\n"
                   "Per le prove: --prova IMMAGINI, --prova-salva, --avanti SECONDI, --pilota SEME, --istantanea FILE.bmp, --tasti LETTERE");
         return aiuto ? 0 : 2;
     }
+    for (int i = 1; i + 1 < n; ++i)
+        if (std::string(a[i]) == "--estrai") {               // senza finestra: scrive i file e finisce
+            const std::string qui = "estratte";
+            const int quante = estrai(trova_dati(n, a), a[i + 1], qui);
+            std::printf(quante ? "%d immagini nella cartella «%s», con le loro ancore\n" : "%d immagini: nessuna comincia così\n", quante, qui.c_str());
+            return quante ? 0 : 1;
+        }
     SDL_SetAppMetadata("Officina", VERSIONE, "officina");   // con questo nome il desktop trova l'icona
     Finestra finestra("Officina");
     Opzioni opz;
@@ -345,6 +355,18 @@ int main(int n, char** a) try {
         if (v == "--incarico") for (int k = 0; k < static_cast<int>(Incarico::QUANTI); ++k) if (q == nome(static_cast<Incarico>(k))) opz.scelta.incarico = k;
     }
     Audio audio(dati + "/suoni");
+    // Le mod di chi gioca, accanto alle opzioni. Si leggono prima di tutto il resto: possono cambiare anche le regole
+    const std::string accanto = opz.file.empty() ? "" : opz.file.substr(0, opz.file.size() - 11);
+    Officina_mod mods(accanto + "mod", dati + "/mod", accanto.empty() ? "" : accanto + "mod.txt", VERSIONE);
+    bool con_mod = true;
+    for (int i = 1; i < n; ++i) if (std::string(a[i]) == "--senza-mod") con_mod = false;
+    if (!con_mod) for (Mod& m : mods.tutte()) m.accesa = false;
+    auto metti_mod = [&] {
+        coperte(mods.prepara());
+        for (const auto& [file, perche] : audio.copri(coperte()->suoni))
+            for (std::size_t k = 0; k < mods.tutte().size(); ++k) if (std::filesystem::path(file).parent_path().parent_path() == std::filesystem::path(mods.tutte()[k].cartella)) mods.guaio(k, "suoni/" + std::filesystem::path(file).filename().string() + ": " + perche);
+    };
+    metti_mod();
     const Attesa attesa(dati);
     int prova = 0;                                          // --prova N: gioca da solo per N immagini, per verificare la finestra
     bool scrive_notte = false;
@@ -375,37 +397,46 @@ int main(int n, char** a) try {
     bool in_notte = false, sovrascrive = false;             // sovrascrive: si è già chiesto una volta se perdere la notte salvata
     int colonna = 0;
     std::string avviso;
-    const std::string file_notte = opz.file.empty() ? "" : opz.file.substr(0, opz.file.size() - 11) + "notte.txt";
+    // con le regole di una mod notte e carriera sono altre: quelle vere non si toccano
+    auto file_notte = [&]() -> std::string { return accanto.empty() ? "" : accanto + (coperte()->cambia_regole ? "notte-mod.txt" : "notte.txt"); };
     auto salva = [&] {
-        if (!notte || file_notte.empty() || (prova && !scrive_notte)) return;
-        if (const std::string e = scrivi_sicuro(file_notte, notte->scrivi()); !e.empty()) avviso = "Non riesco a salvare la notte: " + e + ".";
+        if (!notte || file_notte().empty() || (prova && !scrive_notte)) return;
+        if (const std::string e = scrivi_sicuro(file_notte(), notte->scrivi()); !e.empty()) avviso = "Non riesco a salvare la notte: " + e + ".";
     };
-    if (!file_notte.empty()) {
-        std::ifstream f(file_notte, std::ios::binary);
+    auto leggi_notte = [&] {
+        notte.reset();
+        std::ifstream f(file_notte(), std::ios::binary);
         std::stringstream q;
         if (f) q << f.rdbuf(), notte = Spedizione::leggi(q.str());
-    }
+    };
+    leggi_notte();
     if (seme_notte) notte = Spedizione(static_cast<std::uint32_t>(seme_notte));
     // La carriera: ciò che resta quando la notte finisce
     Carriera carriera;
     std::optional<Pagella> pagella;                         // del piano appena chiuso
     double da_pagella = 0;
-    const std::string file_profilo = opz.file.empty() ? "" : opz.file.substr(0, opz.file.size() - 11) + "profilo.txt";
+    auto file_profilo = [&]() -> std::string { return accanto.empty() ? "" : accanto + (coperte()->cambia_regole ? "profilo-mod.txt" : "profilo.txt"); };
     auto salva_profilo = [&] {
-        if (file_profilo.empty() || (prova && !scrive_notte)) return;
-        if (const std::string e = scrivi_sicuro(file_profilo, carriera.scrivi()); !e.empty()) avviso = "Non riesco a salvare il fascicolo: " + e + ".";
+        if (file_profilo().empty() || (prova && !scrive_notte)) return;
+        if (const std::string e = scrivi_sicuro(file_profilo(), carriera.scrivi()); !e.empty()) avviso = "Non riesco a salvare il fascicolo: " + e + ".";
     };
-    if (!file_profilo.empty())
-        if (std::ifstream f(file_profilo, std::ios::binary); f) {
-            std::stringstream q;
-            q << f.rdbuf(), f.close();
-            if (auto c = Carriera::leggi(q.str())) carriera = *c;
-            else {                                          // illeggibile: si mette da parte, non si sovrascrive
-                std::error_code e;
-                std::filesystem::rename(file_profilo, file_profilo + ".illeggibile", e);
-                avviso = "Il fascicolo non si legge: ne comincio uno nuovo e tengo da parte il vecchio.";
-            }
+    auto leggi_profilo = [&] {
+        carriera = Carriera{};
+        std::error_code e;
+        std::string file = file_profilo();
+        if (file.empty()) return;
+        if (coperte()->cambia_regole && !std::filesystem::exists(file, e)) file = accanto + "profilo.txt";       // la prima volta si parte da una copia della carriera vera
+        std::ifstream f(file, std::ios::binary);
+        if (!f) return;
+        std::stringstream q;
+        q << f.rdbuf(), f.close();
+        if (auto c = Carriera::leggi(q.str())) carriera = *c;
+        else {                                              // illeggibile: si mette da parte, non si sovrascrive
+            std::filesystem::rename(file, file + ".illeggibile", e);
+            avviso = "Il fascicolo non si legge: ne comincio uno nuovo e tengo da parte il vecchio.";
         }
+    };
+    leggi_profilo();
     if (seme_notte) ++carriera.conti[static_cast<std::size_t>(Conto::notti)];       // anche questa è una notte cominciata
     // Gli obiettivi: chi li controlla, e chi li annuncia uno alla volta
     Cronista cronista(carriera);
@@ -447,8 +478,18 @@ int main(int n, char** a) try {
             opz.scelta.mappa.clear(), opz.scelta.dosi = {};
             return prepara(prepara);
         }
+        if (guaio && mods.accese() != "") {                  // una mod che riesce a rompere il livello si spegne con le altre, e si dice
+            for (Mod& m : mods.tutte()) m.accesa = false;
+            const bool regole = coperte()->cambia_regole;
+            metti_mod();
+            if (regole) leggi_notte(), leggi_profilo(), aggiorna(), in_notte = false, opz.scelta.piano.reset();
+            try { std::rethrow_exception(guaio); } catch (const std::exception& e) { avviso = std::string("Ho spento le mod: ") + e.what(); }
+            return prepara(prepara);
+        }
         if (guaio) std::rethrow_exception(guaio);
         partita = std::move(nuovo);
+        for (const auto& [k, s] : partita->scena.guai_mod) mods.guaio(k, s);
+        if (mods.accese() != "") mods.rapporto();
         partita->applica(), partita->riparti(viaggio, in_notte && notte ? &*notte : nullptr);
         return !chiudi;
     };
@@ -517,6 +558,7 @@ int main(int n, char** a) try {
         luoghi.clear();
         for (std::size_t k = 0; k < LUOGHI.size(); ++k) luoghi.push_back({LUOGHI[k], NOMI_LUOGHI[k]});
         for (const Disegnata& d : disegnate(opz.cartella())) luoghi.push_back({opz.cartella() + "/" + d.file + ".map", d.titolo});
+        for (const auto& p : coperte()->mappe) luoghi.push_back(p);
     };
     auto luogo = [&] { const auto k = std::find_if(luoghi.begin(), luoghi.end(), [&](const auto& p) { return p.first == opz.scelta.mappa; }); return k == luoghi.end() ? 0 : static_cast<int>(k - luoghi.begin()); };
     cerca_luoghi();
@@ -571,6 +613,7 @@ int main(int n, char** a) try {
             v.push_back({"Un livello solo", ""}), v.push_back({"Editor di mappe", editor && editor->bozza().cambiata() ? "aperto" : ""}), v.push_back(fascicolo_voce());
         }
         v.push_back({"Impostazioni", ""});
+        if (quadro == Quadro::titolo) { const auto k = std::count_if(mods.tutte().begin(), mods.tutte().end(), [](const Mod& m) { return m.accesa; }); v.push_back({"Mod", k ? std::to_string(k) + (k == 1 ? " accesa" : " accese") : ""}); }
         if (quadro == Quadro::pausa && !in_editor) v.push_back({"Torna al titolo", ""});
         v.push_back({"Esci", ""});
         return v;
@@ -660,13 +703,50 @@ int main(int n, char** a) try {
     };
     auto lascia_scuola = [&] { opz.scelta.scuola = false; };
     auto copia_riepilogo = [&] {                            // negli appunti; se il sistema non li ha, in un file accanto ai salvataggi
-        const std::string testo = riepilogo(*notte, {VERSIONE, carriera.livello()});
+        const std::string testo = riepilogo(*notte, {VERSIONE + (mods.accese() == "" ? std::string() : ", mod: " + mods.accese()), carriera.livello()});
         if (prova) { std::fputs(testo.c_str(), stdout), avviso = "Riepilogo copiato: incollalo dove vuoi."; return; }
         if (SDL_SetClipboardText(testo.c_str())) avviso = "Riepilogo copiato: incollalo dove vuoi.";
-        else if (const std::string f = file_notte.empty() ? "" : file_notte.substr(0, file_notte.size() - 9) + "riepilogo.txt"; !f.empty() && scrivi_sicuro(f, testo).empty()) avviso = "Riepilogo scritto in " + f;
+        else if (const std::string f = accanto.empty() ? "" : accanto + "riepilogo.txt"; !f.empty() && scrivi_sicuro(f, testo).empty()) avviso = "Riepilogo scritto in " + f;
         else avviso = "Non riesco a copiare il riepilogo.";
     };
     auto alle_impostazioni = [&] { ritorno_i = quadro, passa(Quadro::impostazioni), scorre = posto = 0, attende = false, detto.clear(); };
+    // --- le mod: si scelgono qui, entrano in vigore uscendo
+    std::string mod_prima;                                  // com'erano entrando
+    auto firma = [&] { std::string s; for (const Mod& m : mods.tutte()) if (m.accesa) s += m.id + "/"; return s; };
+    bool mod_rilette = false;
+    auto alle_mod = [&] { passa(Quadro::mod), scorre = 0, detto.clear(), mod_prima = firma(), mod_rilette = false; };
+    auto apri_cartella = [&](const std::string& c) {
+        std::error_code e;
+        std::filesystem::create_directories(c, e);
+        std::string u = "file://";
+        if (!c.starts_with("/")) u += "/";
+        for (const char q : c) {
+            const auto b = static_cast<unsigned char>(q);
+            char r[4];
+            if (q == '\\') u += '/';
+            else if (std::isalnum(b) || std::strchr("/-_.~:", q)) u += q;
+            else std::snprintf(r, sizeof r, "%%%02X", b), u += r;
+        }
+        return !prova && SDL_OpenURL(u.c_str());
+    };
+    auto lascia_mod = [&] {
+        if (!prova || scrive_notte) mods.scrivi();
+        const bool cambiate = firma() != mod_prima || mod_rilette;
+        passa(Quadro::titolo);
+        if (!cambiate) return;
+        const bool regole = coperte()->cambia_regole;
+        if (in_notte) in_notte = false, opz.scelta.piano.reset();
+        salva_profilo(), metti_mod(), cerca_luoghi();
+        if (regole != coperte()->cambia_regole) leggi_notte(), leggi_profilo(), annunci.fila.clear(), cronista.nuovi.clear();
+        aggiorna(), viaggio = Corredo{}, aggiorna();
+        rigore_scelto = std::clamp(rigore_scelto, 0, carriera.aperti() - 1);
+        if (std::none_of(luoghi.begin(), luoghi.end(), [&](const auto& p) { return p.first == opz.scelta.mappa; })) opz.scelta.mappa.clear();      // la sua mod non c'è più
+        if (!prepara()) { vivo = false; return; }
+        cronaca();
+        std::size_t guai = 0;
+        for (const Mod& m : mods.tutte()) if (m.accesa) guai += m.guai.size();
+        if (guai && avviso.empty()) avviso = guai == 1 ? "Le mod hanno un avviso: si legge nella loro pagina" : "Le mod hanno " + std::to_string(guai) + " avvisi: si leggono nella loro pagina";
+    };
     auto al_fascicolo = [&] { ritorno = quadro, passa(Quadro::fascicolo), pagina = carriera.liberi() > 0 ? Scena::fg_perizie : Scena::fg_grado, scelto = 0, conferma = false; };
     // --- l'editor: usa la scena della partita in corso, che si rifà solo se cambia la palette
     auto scena_editor = [&] {
@@ -736,6 +816,24 @@ int main(int n, char** a) try {
         } else if (capitolo == static_cast<int>(Capitolo_i::comandi)) attende = true, detto.clear(), audio.suona("leva", 0.4f);
         else regola_i(1);
     };
+    auto accendi_mod = [&] {
+        if (mods.tutte().empty()) return;
+        const auto k = static_cast<std::size_t>(voce);
+        const bool fatto = mods.cambia(k);
+        detto = fatto ? "" : "Questa non si può accendere: a destra c'è il perché.", audio.suona(fatto ? mods.tutte()[k].accesa ? "monta" : "leva" : "chiusa", 0.5f);
+    };
+    if (mostra == "mod") alle_mod();
+    // i materiali del gioco, da guardare e copiare
+    std::vector<Raccolta_m> gruppi;
+    int voce_mod = 0;
+    auto ai_materiali = [&] { if (gruppi.empty()) gruppi = materiali(dati); voce_mod = voce, passa(Quadro::materiali), scorre = 0, detto.clear(); };
+    auto copia_gruppo = [&] {
+        const Raccolta_m& g = gruppi[static_cast<std::size_t>(voce)];
+        const std::string dove = (accanto.empty() ? std::string() : accanto) + "materiali/" + g.nome;
+        try { const int q = copia(dati, g, dove); detto = (q == 1 ? std::string("Copiato un file in ") : "Copiati " + std::to_string(q) + " file in ") + dove, audio.suona("raccogli", 0.6f); }
+        catch (const std::exception& e) { detto = "Non riesco a scrivere in " + dove, audio.suona("chiusa", 0.5f); }
+    };
+    if (mostra == "materiali") ai_materiali();
     if (mostra.starts_with("impostazioni")) alle_impostazioni(), capitolo = mostra.size() > 12 ? std::clamp(mostra[12] - '0', 0, 6) : 0;
     auto scegli = [&] {
         const std::string q = voci()[static_cast<std::size_t>(voce)].nome;
@@ -759,6 +857,7 @@ int main(int n, char** a) try {
         else if (q == "Editor di mappe") all_editor();
         else if (q == "Torna all'editor") torna_all_editor();
         else if (q == "Impostazioni") alle_impostazioni();
+        else if (q == "Mod") alle_mod();
         else if (q == "Indietro") { if (foglio == 4) foglio = 1, voce = 6; else foglio = 0, voce = 0; }
         else if (q == "Gioca") viaggio = Corredo{}, opz.scelta.dono = Incarico::nessuno, in_notte = false, opz.scelta.piano.reset(), gioca();
         else if (q == "Ritirati alla sosta") conto(), alla_mappa();
@@ -899,6 +998,26 @@ int main(int n, char** a) try {
                     if (codice != SDL_SCANCODE_ESCAPE) continue;
                 }
             }
+            if (quadro == Quadro::materiali && (e.type == SDL_EVENT_MOUSE_BUTTON_DOWN || e.type == SDL_EVENT_MOUSE_WHEEL)) {
+                float x = 0, y = 0;
+                finestra.mouse(x, y);
+                const int quanti = static_cast<int>(gruppi.size()), q = partita->scena.sotto_m(quanti, Scena::RIGA_C, scorre, static_cast<int>(x), static_cast<int>(y));
+                if (e.type == SDL_EVENT_MOUSE_WHEEL) scorre = std::clamp(scorre + (e.wheel.y > 0 ? -3 : 3), 0, std::max(0, quanti - Scena::RIGHE_C));
+                else if (q >= 0) voce = q, detto.clear(), audio.suona("scatto", 0.5f);
+                continue;
+            }
+            if (quadro == Quadro::mod && (e.type == SDL_EVENT_MOUSE_BUTTON_DOWN || e.type == SDL_EVENT_MOUSE_WHEEL)) {
+                float x = 0, y = 0;
+                finestra.mouse(x, y);
+                const int quanti = static_cast<int>(mods.tutte().size()), q = partita->scena.sotto_m(quanti, Scena::RIGA_M, scorre, static_cast<int>(x), static_cast<int>(y));
+                if (e.type == SDL_EVENT_MOUSE_WHEEL) scorre = std::clamp(scorre + (e.wheel.y > 0 ? -1 : 1), 0, std::max(0, quanti - Scena::RIGHE_M));
+                else if (q >= 0) {
+                    const bool gia = q == voce;
+                    voce = q, detto.clear();
+                    if (gia || x < 54) accendi_mod(); else audio.suona("scatto", 0.5f);
+                }
+                continue;
+            }
             if (quadro == Quadro::impostazioni && (e.type == SDL_EVENT_MOUSE_BUTTON_DOWN || e.type == SDL_EVENT_MOUSE_WHEEL)) {
                 float x = 0, y = 0;
                 finestra.mouse(x, y);
@@ -1015,6 +1134,43 @@ int main(int n, char** a) try {
                     else audio.suona("chiusa", 0.5f), avviso = "Sei già in piedi: non ti serve riposo.";
                 } else if (t == SDL_SCANCODE_ESCAPE) lascia_notte(), viaggio = Corredo{}, passa(Quadro::titolo);
                 if (!vivo) break;
+            } else if (quadro == Quadro::materiali) {
+                const int quanti = static_cast<int>(gruppi.size());
+                auto vai = [&](int d, bool gira) { voce = gira ? (voce + d + quanti) % quanti : std::clamp(voce + d, 0, quanti - 1), detto.clear(), audio.suona("scatto", 0.5f); };
+                if (t == SDL_SCANCODE_UP || t == SDL_SCANCODE_W) vai(-1, true);
+                if (t == SDL_SCANCODE_DOWN || t == SDL_SCANCODE_S) vai(1, true);
+                if (t == SDL_SCANCODE_PAGEUP) vai(-Scena::RIGHE_C, false);
+                if (t == SDL_SCANCODE_PAGEDOWN) vai(Scena::RIGHE_C, false);
+                if (t == SDL_SCANCODE_RETURN || t == SDL_SCANCODE_KP_ENTER || t == SDL_SCANCODE_SPACE) copia_gruppo();
+                if (t == SDL_SCANCODE_O && !apri_cartella(accanto + "materiali")) detto = "La cartella è " + accanto + "materiali";
+                scorre = std::clamp(scorre, std::max(0, voce - Scena::RIGHE_C + 1), voce);
+                if (t == SDL_SCANCODE_ESCAPE) passa(Quadro::mod), voce = std::max(0, std::min(voce_mod, static_cast<int>(mods.tutte().size()) - 1)), scorre = std::max(0, voce - Scena::RIGHE_M + 1), detto.clear();
+            } else if (quadro == Quadro::mod) {
+                const int quanti = static_cast<int>(mods.tutte().size());
+                auto vai = [&](int d) { if (quanti) voce = (voce + d + quanti) % quanti, detto.clear(), audio.suona("scatto", 0.5f); };
+                if (t == SDL_SCANCODE_UP || t == SDL_SCANCODE_W) vai(-1);
+                if (t == SDL_SCANCODE_DOWN || t == SDL_SCANCODE_S) vai(1);
+                if (t == SDL_SCANCODE_PAGEUP && mods.sposta(static_cast<std::size_t>(voce), -1)) --voce, audio.suona("leva", 0.4f);
+                if (t == SDL_SCANCODE_PAGEDOWN && mods.sposta(static_cast<std::size_t>(voce), 1)) ++voce, audio.suona("leva", 0.4f);
+                if (t == SDL_SCANCODE_RETURN || t == SDL_SCANCODE_KP_ENTER || t == SDL_SCANCODE_SPACE) accendi_mod();
+                if (t == SDL_SCANCODE_R) {
+                    const std::string id = quanti ? mods.tutte()[static_cast<std::size_t>(voce)].id : "";
+                    mods.cerca(), mod_rilette = true, voce = 0, detto = "Cartelle rilette.";
+                    for (std::size_t k = 0; k < mods.tutte().size(); ++k) if (mods.tutte()[k].id == id) voce = static_cast<int>(k);
+                    audio.suona("scatto", 0.7f);
+                }
+                if (t == SDL_SCANCODE_N) {
+                    const std::string c = mods.nuova();
+                    if (c.empty()) detto = "Non riesco a scrivere in " + mods.cartella(), audio.suona("chiusa", 0.5f);
+                    else {
+                        mods.cerca(), detto = "Fatta: " + c + ". Dentro c'è LEGGIMI.txt.", audio.suona("monta", 0.6f);
+                        for (std::size_t k = 0; k < mods.tutte().size(); ++k) if (std::filesystem::path(mods.tutte()[k].cartella) == std::filesystem::path(c)) voce = static_cast<int>(k);
+                    }
+                }
+                if (t == SDL_SCANCODE_C) { ai_materiali(); continue; }
+                if (t == SDL_SCANCODE_O && !apri_cartella(mods.cartella())) detto = "La cartella è " + mods.cartella();
+                scorre = std::clamp(scorre, std::max(0, voce - Scena::RIGHE_M + 1), voce);
+                if (t == SDL_SCANCODE_ESCAPE) lascia_mod();
             } else if (quadro == Quadro::impostazioni) {
                 const bool comandi = capitolo == static_cast<int>(Capitolo_i::comandi);
                 const int k = static_cast<int>(Capitolo_i::QUANTI);
@@ -1158,7 +1314,7 @@ int main(int n, char** a) try {
         }
         partita->scena.finiture = carriera.finiture;
         const bool copertina = quadro == Quadro::titolo && foglio == 0, fuori = quadro == Quadro::mappa || quadro == Quadro::finale || copertina;
-        const bool sfondo = quadro == Quadro::titolo || (quadro == Quadro::impostazioni && ritorno_i == Quadro::titolo);
+        const bool sfondo = quadro == Quadro::titolo || (quadro == Quadro::impostazioni && ritorno_i == Quadro::titolo) || quadro == Quadro::mod || quadro == Quadro::materiali;
         if (sfondo) audio.musica(Brano::titolo, 0);
         else if (quadro == Quadro::editor) audio.musica(Brano::mappa, 0);
         else if (quadro == Quadro::finale || (quadro == Quadro::fine && partita->mondo.esito == Esito::vinta)) audio.musica(Brano::uscita, 0);
@@ -1188,6 +1344,12 @@ int main(int n, char** a) try {
         if (quadro == Quadro::impostazioni) {
             if (ritorno_i == Quadro::pausa) partita->scena.interfaccia(tela, partita->mondo, true);
             s.impostazioni(tela, opz.imp, capitolo, voce, posto, scorre, attende, detto, lettera);
+        }
+        else if (quadro == Quadro::materiali) s.materiali(tela, gruppi, voce, scorre, ora, detto);
+        else if (quadro == Quadro::mod) {
+            bool regole = false;
+            for (const Mod& m : mods.tutte()) regole |= m.accesa && m.regole;
+            s.mod(tela, mods.tutte(), voce, scorre, detto, firma() != mod_prima || mod_rilette, regole);
         }
         else if (quadro == Quadro::fascicolo) {
             const Fatti f = cronista.fatti(ritorno == Quadro::pausa && !pagella ? &partita->mondo : nullptr, notte ? &*notte : nullptr);
@@ -1228,7 +1390,7 @@ int main(int n, char** a) try {
                 if (!v[i].valore.empty() && v[i].nome != "Aspetto") s.medio.disegna(tela, 300, y, (qui ? "< " : "") + v[i].valore + (qui ? " >" : ""), s.colore(qui ? S::ambra : S::grigio), Allinea::sinistra, s.colore(S::nero));
                 if (foglio == 3 && v[i].nome == "Rigore" && qui) y += 20, s.piccolo.disegna(tela, 64, y, rigore(rigore_scelto).testo, s.colore(S::osso));
                 if (foglio == 1 && v[i].nome == "Dosi" && opz.scelta.dosi != Dosi{}) y += 20, s.piccolo.disegna(tela, 64, y - 2, "Con le dosi cambiate l'esperienza è un quarto, e i reperti non restano.", s.colore(S::osso));
-                if (foglio == 1 && v[i].nome == "Luogo" && opz.scelta.mia()) y += 20, s.piccolo.disegna(tela, 64, y - 2, "Una mappa tua: l'esperienza è un quarto, e i reperti non restano.", s.colore(S::osso));
+                if (foglio == 1 && v[i].nome == "Luogo" && opz.scelta.mia()) y += 20, s.piccolo.disegna(tela, 64, y - 2, "Una mappa fatta a mano: l'esperienza è un quarto, e i reperti non restano.", s.colore(S::osso));
                 if (v[i].nome == "Aspetto") y += 20, s.medio.disegna(tela, 64, y, v[i].valore, s.colore(qui ? S::ambra : S::grigio), Allinea::sinistra, s.colore(S::nero));
             }
             const char* aiuto[] = {"W A S D  muovi   MOUSE  mira e spara   R  ricarica   E  usa e prendi   1 2 3 o rotella  arma",

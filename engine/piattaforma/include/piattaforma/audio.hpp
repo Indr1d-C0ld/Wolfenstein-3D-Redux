@@ -1,5 +1,6 @@
 #pragma once
 // Voci mescolate in virgola mobile e consegnate a SDL. Senza scheda audio il gioco va avanti in silenzio.
+#include <map>
 #include <mutex>
 #include <string>
 #include <unordered_map>
@@ -19,6 +20,8 @@ public:
     Audio& operator=(const Audio&) = delete;
     bool attivo() const { return flusso_ != nullptr; }
     std::size_t quanti() const { return suoni_.size(); }
+    // I suoni delle mod al posto di quelli del gioco: nome -> file. Restituisce quelli che non vanno, con il motivo
+    std::vector<std::pair<std::string, std::string>> copri(const std::map<std::string, std::string>& suoi);
 
     // volume 0..1, lato da -1 (sinistra) a 1 (destra), ovatta 0..1 per ciò che sta dietro un muro
     void suona(const std::string& nome, float volume, float lato = 0, float ovatta = 0, float tono = 1);
@@ -31,10 +34,12 @@ public:
     void zitto();
 
     void mescola(float* fuori, int quadri);                                   // chiamata da SDL
+    // a sedici bit, a una o due voci, di qualunque frequenza: ne esce una voce sola a quella del gioco
     static bool leggi_wav(const std::string& file, std::vector<float>& campioni);
 
 private:
     struct Voce { const std::vector<float>* c; double pos = 0, passo = 1; float s = 0, d = 0, taglio = 1, m1 = 0, m2 = 0; bool anello = false; float vs = 0, vd = 0; };
+    std::string cartella_;
     std::unordered_map<std::string, std::vector<float>> suoni_;
     std::vector<Voce> voci_;
     std::unordered_map<std::string, Voce> anelli_;

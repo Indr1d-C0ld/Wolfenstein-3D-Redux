@@ -31,8 +31,14 @@ public:
     const Immagine& rifinita(const std::string& nome, int k) const;
     std::size_t quante() const { return pronte_.size(); }
 
+    struct Grezza { int w, h, ax, ay; bool viva; std::vector<std::uint8_t> pal, pix; };       // colori suoi, pixel per colonne
+    const Grezza* grezza(const std::string& nome) const { const auto k = grezze_.find(nome); return k == grezze_.end() ? nullptr : &k->second; }
+    std::vector<std::string> nomi() const;
+    // Una mod mette la sua immagine al posto di quella del gioco. Restituisce perché non può, o niente.
+    // Senza un'ancora sua vale quella dell'originale, in proporzione
+    std::string copri(const std::string& nome, Grezza g, bool ancora);
+
 private:
-    struct Grezza { int w, h, ax, ay; bool viva; std::vector<std::uint8_t> pal, pix; };
     std::unordered_map<std::string, Grezza> grezze_;
     std::unordered_map<std::string, Immagine> pronte_;
     mutable std::unordered_map<std::string, Immagine> rifinite_;            // si fanno la prima volta che servono
