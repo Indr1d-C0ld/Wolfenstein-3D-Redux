@@ -16,6 +16,7 @@ constexpr int W = LARGHEZZA_TELA, H = ALTEZZA_TELA;
 constexpr float FIGURA = 0.0043f;
 // le SS del 1992 sono le più alte, il mutante il più basso
 constexpr float STATURA[] = {1.0f, 1.10f, 1.05f, 0.98f, 1.0f, 1.24f, 1.16f, 1.28f, 1.24f};         // chi comanda li guarda tutti dall'alto
+static_assert(std::size(STATURA) == static_cast<std::size_t>(Tipo::QUANTI));
 }  // namespace
 
 const char* in_mano(Modello m) { constexpr const char* n[] = {"", "pistola", "mitra", "fucile", "rotante", "doppietta", "balestra", "segnale", "fiamme"}; return n[static_cast<std::size_t>(m)]; }

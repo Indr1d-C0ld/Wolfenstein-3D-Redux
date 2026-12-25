@@ -193,6 +193,18 @@ TEST_SUITE("cisterne") {
             CHECK(d.guardie[0].fase == Fase::ricarica);     // e poi è scoperto
         }
     }
+    TEST_CASE("il Palombaro abbattuto vale quanto gli altri comandanti e lascia un capo di vestiario e un reperto") {
+        for (const Tipo chi : {Tipo::castellano, Tipo::primario, Tipo::fonditore, Tipo::palombaro}) {
+            CAPTURE(nome(chi));
+            Mondo m = mondo(true, {{chi, {9.5f, 3.5f, -0.5f}, 0}});
+            m.guardie[0].allertata = true;
+            for (int k = 0; k < 200 && m.guardie[0].viva(); ++k) m.colpisci(m.guardie[0], 200, {3.5f, 3.5f, 0}, Parte::corpo, 2);
+            REQUIRE_FALSE(m.guardie[0].viva());
+            CHECK(m.g.esperienza == 500);
+            aspetta(m, 2 * TIC);
+            for (const Cosa::Tipo che : {Cosa::veste, Cosa::reperto}) CHECK(std::count_if(m.cose.begin(), m.cose.end(), [che](const Cosa& c) { return c.tipo == che; }) == 1);
+        }
+    }
     TEST_CASE("ogni piano delle Cisterne ha acqua, un comando raggiungibile e le sue sale; le altre non cambiano") {
         std::set<std::string> cose, ruoli;
         for (std::uint32_t s = 1; s <= 12; ++s) {

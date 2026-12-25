@@ -39,7 +39,7 @@ engine/build/officina data
 Le prove e le misure si lanciano dalla stessa cartella.
 
 ~~~sh
-engine/build/prove                 # 141 prove: regole, armi, generatore, cisterne, partite simulate, incarichi, addestramento, editor, obiettivi, 256 colori
+engine/build/prove                 # 142 prove: regole, armi, generatore, cisterne, partite simulate, incarichi, addestramento, editor, obiettivi, 256 colori
 engine/build/officina-banco data tempi 8
 ~~~
 
@@ -286,7 +286,7 @@ Ogni piano si chiude con un voto da D a S, che pesa scoperta, mestiere, pelle e 
 - **Abiti.** Giubba, stivali, cintura e portafortuna: sedici capi e otto pezzi unici, con pregi che crescono con la rarità. Durano una notte.
 - **Trenta reperti in sei serie.** Restano nella raccolta per sempre. Una serie completa dà un vantaggio stabile.
 - **Sette rigori.** Vincere una notte apre il successivo: presidio più forte, cure che rendono meno, cadute che costano un’ora.
-- **Fascicolo.** Grado, perizie, armi, raccolta, 62 statistiche, obiettivi e l’albo delle dieci notti migliori si consultano dal titolo e fra un piano e l’altro.
+- **Fascicolo.** Grado, perizie, armi, raccolta, 65 statistiche, obiettivi e l’albo delle dieci notti migliori si consultano dal titolo e fra un piano e l’altro.
 
 | Perizie | Raccolta |
 |---|---|
@@ -309,7 +309,7 @@ Centoventi obiettivi in quindici capitoli: la notte, i comandanti, ombra, assalt
 
 ![Le icone dei centoquattro obiettivi in vista e il lucchetto di quelli nascosti](docs/images/052-icone.png)
 
-Nove carriere del giocatore simulato, nove notti ciascuna: da 24 a 32 obiettivi dopo la prima notte, da 64 a 71 dopo la nona, 82 diversi in tutto. Gli altri chiedono silenzio, segreti, rigori o l’editor, che lui non usa: per ognuno dei centoventi una prova automatica costruisce la situazione giusta e quella mancata per un soffio.
+Nove carriere del giocatore simulato, nove notti ciascuna: da 24 a 31 obiettivi dopo la prima notte, da 63 a 69 dopo la nona, 79 diversi in tutto. Gli altri chiedono silenzio, segreti, rigori o l’editor, che lui non usa: per ognuno dei centoventi una prova automatica costruisce la situazione giusta e quella mancata per un soffio.
 
 ### L’editor di mappe
 

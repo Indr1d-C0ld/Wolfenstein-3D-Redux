@@ -37,7 +37,7 @@ engine/build/officina data
 Tests and timings run from the same folder.
 
 ~~~sh
-engine/build/prove                 # 141 tests: rules, weapons, generator, cisterns, simulated games, tasks, training, editor, achievements, 256 colours
+engine/build/prove                 # 142 tests: rules, weapons, generator, cisterns, simulated games, tasks, training, editor, achievements, 256 colours
 engine/build/officina-banco data tempi 8
 ~~~
 
@@ -272,7 +272,7 @@ Every floor ends with a grade from D to S, weighing discovery, craft, skin and t
 - **Clothing.** Jacket, boots, belt and charm: sixteen items and eight unique pieces, with perks that grow with rarity. They last one night.
 - **Thirty relics in six sets.** They stay in your collection for good. A complete set gives a permanent advantage.
 - **Seven levels of rigour.** Winning a night opens the next: a stronger garrison, weaker healing, falls that cost an hour.
-- **Dossier.** Rank, skills, weapons, collection, 62 statistics, achievements and the ten best nights can be read from the title screen and between floors.
+- **Dossier.** Rank, skills, weapons, collection, 65 statistics, achievements and the ten best nights can be read from the title screen and between floors.
 
 | Skills | Collection |
 |---|---|
@@ -295,7 +295,7 @@ One hundred and twenty achievements in fifteen chapters: the night, the commande
 
 ![The icons of the one hundred and four visible achievements and the padlock of the hidden ones](images/052-icone.png)
 
-Nine careers of the simulated player, nine nights each: 24 to 32 achievements after the first night, 64 to 71 after the ninth, 82 different ones in all. The others ask for stealth, secrets, rigours or the editor, which it does not use: for each of the one hundred and twenty an automatic test builds the situation that earns it and the one that just misses.
+Nine careers of the simulated player, nine nights each: 24 to 31 achievements after the first night, 63 to 69 after the ninth, 79 different ones in all. The others ask for stealth, secrets, rigours or the editor, which it does not use: for each of the one hundred and twenty an automatic test builds the situation that earns it and the one that just misses.
 
 ### The map editor
 
