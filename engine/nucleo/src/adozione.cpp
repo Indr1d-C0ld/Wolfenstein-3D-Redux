@@ -117,7 +117,7 @@ Ruolo Livello::adatto(const Nodo& n, Dado& d) const {
     std::vector<Ruolo> scelte;
     for (const Mestiere& m : MESTIERI) {
         if (n.r.area() < m.min || n.r.area() > m.max || std::min(n.r.w, n.r.h) < m.lato || m.r == Ruolo::celle) continue;
-        for (int k = q_ == Quartiere::castello ? m.castello : q_ == Quartiere::bunker ? m.bunker : m.officine; k > 0; --k) scelte.push_back(m.r);
+        for (int k = m.peso[static_cast<std::size_t>(q_)]; k > 0; --k) scelte.push_back(m.r);
     }
     return scelte.empty() ? n.r.area() < 24 ? Ruolo::cabina : Ruolo::magazzino : d.uno_di(scelte);
 }
@@ -135,7 +135,7 @@ void Livello::veste(int i, const Pelle& p) {
             Cella& m = mappa.at(x, y);
             const auto faccia = static_cast<std::size_t>(f ^ 1);
             const Sup era = m.pelle[faccia] != Sup::niente ? m.pelle[faccia] : m.lato;
-            if (era == Sup::leva || era == Sup::quadro || era == Sup::uscita) continue;
+            if (era == Sup::leva || era == Sup::quadro || era == Sup::uscita || era == Sup::pompa) continue;
             m.pelle[faccia] = p.lato, m.pelle_alta[faccia] = p.alto;
         }
     }
@@ -170,7 +170,7 @@ bool Livello::riempi() {
     for (int y = 1; y < h_ - 1; ++y)
         for (int x = 1; x < w_ - 1; ++x) {
             if (di(x, y) == -2) for (int f = 0; f < 4; ++f) riserva(x + DX[f], y + DY[f]), riserva(x + 2 * DX[f], y + 2 * DY[f]);
-            if (const Uso u = mappa.at(x, y).uso; u == Uso::leva || u == Uso::quadro || u == Uso::uscita) for (int f = 0; f < 4; ++f) riserva(x + DX[f], y + DY[f]);
+            if (const Uso u = mappa.at(x, y).uso; u == Uso::leva || u == Uso::quadro || u == Uso::uscita || u == Uso::pompa) for (int f = 0; f < 4; ++f) riserva(x + DX[f], y + DY[f]);
         }
     for (const Oggetto& o : mappa.oggetti) if (const int x = static_cast<int>(o.p.x), y = static_cast<int>(o.p.y); dentro(x, y) && di(x, y) >= 0 && stato(x, y) != piena) stato(x, y) = ingombro(o.tipo) > 0 || o.tipo == "barile" ? piena : usata;
     for (const Posto& p : mappa.posti) if (const int x = static_cast<int>(p.p.x), y = static_cast<int>(p.p.y); dentro(x, y) && di(x, y) >= 0 && stato(x, y) == libera) stato(x, y) = usata;

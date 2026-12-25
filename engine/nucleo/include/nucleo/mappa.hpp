@@ -16,11 +16,13 @@ enum class Sup : std::uint8_t {
     pietra, pietra_alta, muschio, marmo, marmo_crepa, marmo_scarico, carta, blu, blu_alta, cella_blu, cella_ossa, legno, acciaio, divieto, porta_acciaio, mattone_rosso, mattone_misto, roccia, tessera, intonaco, grigio, binario,
     // le porte: battente semplice, con serratura d'oro, d'argento o magnetica, e lo stipite in cui scorrono
     porta, porta_oro, porta_arg, porta_mag, stipite,
+    // le Cisterne: data/serie/cisterne.pak
+    piastrella, calcare, vasca, fondo, condotta, manometri, oblo, pompa,
     QUANTE
 };
 const char* nome(Sup s);
 
-enum class Uso : std::uint8_t { niente, leva, quadro, saracinesca, uscita, porta, segreto };
+enum class Uso : std::uint8_t { niente, leva, quadro, saracinesca, uscita, porta, segreto, pompa };
 // Che cosa apre una porta: niente, una chiave, oppure la corrente staccata al quadro
 enum class Serra : std::uint8_t { nessuna, oro, argento, magnete };
 
@@ -63,7 +65,7 @@ struct Luce { Punto p; float r = 1, g = 1, b = 1, raggio = 5; Gruppo gruppo = Gr
 struct Oggetto { std::string tipo; Punto p; float ang = 0; };
 
 // Chi abita la mappa
-enum class Tipo : std::uint8_t { guardia, ss, ufficiale, mutante, cane, castellano, primario, fonditore, QUANTI };      // gli ultimi tre comandano un distretto
+enum class Tipo : std::uint8_t { guardia, ss, ufficiale, mutante, cane, castellano, primario, fonditore, palombaro, QUANTI };      // gli ultimi quattro comandano un distretto
 const char* nome(Tipo t);
 inline bool capo(Tipo t) { return t >= Tipo::castellano; }
 // Il lavoro facoltativo di un piano. Non sta scritto nella mappa: lo dicono gli oggetti che ci sono (incarichi.hpp)
@@ -124,6 +126,10 @@ public:
     std::string titolo;                                   // come si chiama il posto
     int presidio = 0;                                     // quante guardie con l'opzione a 7; 0 = decide l'opzione
     std::vector<Sala> sale;
+    // Le Cisterne: un solo pelo d'acqua per tutto il piano, che sale e scende fra due quote. È bagnato ciò che gli sta sotto
+    float acqua_bassa = 0, acqua_alta = 0;
+    bool acqua_ferma = false;                             // si comincia con le pompe ferme e l'acqua alta
+    bool allagabile() const { return acqua_bassa < acqua_alta; }
     struct Vista { std::string nome; Punto p; float ang = 0, alzo = 0; bool corrente = true; };
     std::vector<Vista> viste;                             // punti di ripresa per il banco
 

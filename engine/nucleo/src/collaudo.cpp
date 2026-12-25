@@ -25,7 +25,8 @@ const std::map<std::string, std::set<std::string>>& tipici() {
         {"infermeria", {"branda", "lavabo", "cura"}}, {"armeria", {"lance", "armatura", "mitra", "fucile", "rotante", "doppietta", "balestra", "segnalatore", "lanciafiamme", "caricatore", "cartucce", "cassa1", "cassa2"}}, {"magazzino", {"botte", "fusto", "barile", "giara"}}, {"caldaia", {"stufa", "fusto", "vapore", "barile"}},
         {"cripta", {"ossa", "scheletro", "resti", "pozzo_secco", "colonna", "gabbia_ossa", "croce"}}, {"cortile", {"pozzo", "alberello", "rampicanti", "piantana", "spighe"}},
         {"tesoreria", {"croce", "calice", "scrigno", "corona", "vita"}}, {"cabina", {"fusto", "barile", "lampada", "lavabo", "caricatore"}},
-        {"arena", {"armatura", "lance", "stendardo", "branda", "lavabo", "gabbia", "fusto", "barile", "caricatore"}}};
+        {"arena", {"armatura", "lance", "stendardo", "branda", "lavabo", "gabbia", "fusto", "barile", "caricatore", "bombole", "scafandro", "remi", "valvola", "boa"}},
+        {"cisterna", {"barca", "boa", "cima", "cavo", "valvola", "scafandro", "remi", "bombole"}}, {"pompe", {"idrovora", "valvola", "bombole", "fusto"}}};
     return v;
 }
 bool appeso(const std::string& t) { return t == "lume" || t == "lampada" || t == "lampadario" || t == "pentole" || t == "gabbia" || t == "gabbia_ossa" || t == "appeso"; }
@@ -168,6 +169,7 @@ private:
             ++r_.serrature;
             if (esce(k, nullptr, nullptr)) difetto("la serratura ", std::to_string(k), " si può saltare");
         }
+        if (m_.allagabile() && comando(passi({true, true, true, true}), Uso::pompa, Sup::pompa) < 0) difetto("l'acqua sale e scende, ma il comando delle pompe non si raggiunge");
         if (r_.serrature < 2 && !libera_) difetto("meno di due serrature");
         tutto_ = passi({true, true, true, true}), segreti_ = passi({true, true, true, true}, true);
         if (libera_) return;
@@ -211,7 +213,7 @@ private:
         for (const Luce& l : m_.luci) if (const int s = sala(static_cast<int>(l.p.x), static_cast<int>(l.p.y)); s >= 0 && l.gruppo != Gruppo::emergenza) ++luci[static_cast<std::size_t>(s)];
         for (int y = 0; y < alto_; ++y)
             for (int x = 0; x < largo_; ++x)
-                if (const Uso u = m_.at(x, y).uso; u == Uso::leva || u == Uso::quadro || u == Uso::uscita)
+                if (const Uso u = m_.at(x, y).uso; u == Uso::leva || u == Uso::quadro || u == Uso::uscita || u == Uso::pompa)
                     for (int k = 0; k < 4; ++k)
                         if (const int s = sala(x + DX[k], y + DY[k]); s >= 0 && !m_.at(x + DX[k], y + DY[k]).muro) ++premi[static_cast<std::size_t>(s)];
         for (std::size_t i = 0; i < n; ++i) {

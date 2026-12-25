@@ -57,6 +57,12 @@ struct Banco {
     void finita() { s.stato = Spedizione::Stato::finita, chi.notte(s); }
     void disegna(int mappe = 1) { chi.disegna(r, mappe); }
 };
+void allaga(Banco& b) {                                   // lo stesso piano, con l'acqua
+    Mappa q = sala_obiettivi();
+    q.acqua_bassa = -0.42f, q.acqua_alta = -0.06f;
+    const std::vector<Guardia> chi = b.m.guardie;
+    b.m = Mondo(q, 5, 0), b.m.guardie = chi;
+}
 using Strada = std::function<void(Banco&, bool)>;           // vero: ci si arriva; falso: manca un soffio
 Strada conto(Conto c, std::int64_t quanto) {
     return [=](Banco& b, bool si) { b.vita.conti[static_cast<std::size_t>(c)] = quanto - !si, b.chi.carriera(); };
@@ -161,6 +167,10 @@ const std::map<std::string, Strada>& strade() {
         {"era_aperto", conto(Conto::sfondate, 1)}, {"niente_sprechi", conto(Conto::dardi, 30)}, {"legna", conto(Conto::accesi, 100)}, {"non_e_un_arma", conto(Conto::segnalatore, 1)}, {"parte_della_mano", conto(Conto::balestra, 300)},
         {"sorridete", [](Banco& b, bool si) { b.m.g.abbagliati = 4 + si, b.passo(); }}, {"mela", [](Banco& b, bool si) { b.m.g.per_causa[static_cast<std::size_t>(Causa::balestra)] = 7 + si, b.passo(); }},
         {"armeria", [](Banco& b, bool si) { for (int k = 0; k < MODELLI; ++k) b.vita.conti[static_cast<std::size_t>(Conto::pistola) + static_cast<std::size_t>(k)] = k ? 40 : 39 + si; b.chi.carriera(); }},
+        // cisterne
+        {"rubinetto", conto(Conto::pompate, 1)}, {"palombaro", conto(Conto::palombaro, 1)}, {"contraria", conto(Conto::fulminati, 1)}, {"bagnino", conto(Conto::fulminati, 25)},
+        {"asciutte", [](Banco& b, bool si) { allaga(b), b.m.g.guadi = !si, b.esce(); }}, {"acqua_in_bocca", [](Banco& b, bool si) { allaga(b), b.m.notato = !si, b.esce(); }},
+        {"secca", [](Banco& b, bool si) { allaga(b), b.nemici(1, Tipo::palombaro), b.m.livello = si ? -0.42f : -0.30f, b.esce(); }}, {"alta_marea", [](Banco& b, bool si) { allaga(b), b.m.livello = -0.06f, b.m.pompe = !si, b.esce(); }},
         // editor
         {"geometra", esame([](Rapporto& r, bool si) { if (!si) r.difetti = {"manca l'uscita"}; })}, {"fabbro", esame([](Rapporto& r, bool si) { r.serrature = 2 + si; })}, {"doppi_fondi", esame([](Rapporto& r, bool si) { r.segreti = 2 + si; })},
         {"affollata", esame([](Rapporto& r, bool si) { r.nemici = 29 + si; })}, {"arredatore", esame([](Rapporto& r, bool si) { r.tipi = 24 + si; })}, {"assemblea", esame([](Rapporto& r, bool si) { r.capi = 2 + si; })},
@@ -215,10 +225,10 @@ TEST_SUITE("obiettivi") {
             const Carriera vuota;
             CHECK_MESSAGE(avanzamento(k, Fatti{vuota}) < o.quanto, o.sigla);       // chi comincia non ne ha nessuno
         }
-        CHECK(sigle.size() == 112);
-        CHECK(nomi.size() == 112);
-        CHECK(testi.size() == 112);
-        CHECK(capitoli.size() == 14);
+        CHECK(sigle.size() == 120);
+        CHECK(nomi.size() == 120);
+        CHECK(testi.size() == 120);
+        CHECK(capitoli.size() == 15);
         CHECK(obiettivo_di("inventato") == -1);
         for (const int n : metalli) CHECK(n >= 8);
         CHECK(nascosti >= 10);
@@ -436,7 +446,8 @@ TEST_SUITE("obiettivi") {
         CHECK(vita.raggiunti() < 45);                       // e non li regala
         CHECK(static_cast<int>(chi.nuovi.size()) == vita.raggiunti());
         CHECK(std::set<int>(chi.nuovi.begin(), chi.nuovi.end()).size() == chi.nuovi.size());
-        for (const char* n : {"si_sale", "aria", "castellano", "primario", "fonditore"}) CHECK_MESSAGE(vita.obiettivi[indice(n)] == OGGI, n);
+        for (const char* n : {"si_sale", "aria"}) CHECK_MESSAGE(vita.obiettivi[indice(n)] == OGGI, n);
+        for (int d = 0; d < 3; ++d) { constexpr const char* CHI[] = {"castellano", "primario", "fonditore", "palombaro"}; CHECK(vita.obiettivi[indice(CHI[static_cast<std::size_t>(s.distretto(3 * d))])] == OGGI); }
         const auto riletta = Carriera::leggi(vita.scrivi());
         REQUIRE(riletta.has_value());
         CHECK(*riletta == vita);

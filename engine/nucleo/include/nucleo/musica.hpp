@@ -8,7 +8,7 @@
 
 namespace officina {
 
-enum class Brano : std::uint8_t { silenzio, titolo, mappa, castello, bunker, officine, comando, uscita, QUANTI };
+enum class Brano : std::uint8_t { silenzio, titolo, mappa, castello, bunker, officine, cisterne, comando, uscita, QUANTI };
 const char* nome(Brano b);
 
 class Musica {

@@ -206,12 +206,25 @@ def arsenale():
     for i in range(16):metti(x,scatto(g.uniform(1300,3300),972+i,.03),g.uniform(.12,.82),g.uniform(.12,.42))
     salva('incendio',x,.55)
     d=1.0;q=t(d);x=filtro(bianco(d,990),2200,8000)*np.minimum(1,q/.004)*np.exp(-q*4.2)*(.65+.35*filtro(bianco(d,991),40))+filtro(bianco(d,992),90,420)*cade(d,14)*1.8+.18*np.sin(2*np.pi*3150*q)*np.exp(-q*3.0);salva('abbaglio',x,.62)
+def cisterne():
+    """Tappa 10. Un passo nell'acqua, tre volte diverso; la scarica che corre sul pelo; le pompe che prendono giri e si fermano nel fruscio."""
+    for i in range(3):
+        g=r(1100+i*20);d=.46;x=filtro(bianco(d,1101+i*20),260,1500)*cade(d,13,.02)*1.5+filtro(bianco(d,1102+i*20),1800,6200)*cade(d,22,.012)*.35
+        for k in range(6):l=.08;q=t(l);f=g.uniform(260,620);metti(x,np.sin(2*np.pi*(f*q+f*3.4*q*q))*cade(l,36),.07+g.uniform(0,.26),g.uniform(.12,.34))
+        salva(f'guazzo{i}',x,.42)
+    d=1.15;q=t(d);g=r(1170);e=np.repeat(g.random(int(d*140)+1)>.42,int(F/140)+1)[:len(q)].astype(float)
+    x=np.sign(np.sin(2*np.pi*50*q))*filtro(bianco(d,1171),700,6500)*np.convolve(e,np.ones(40)/40,'same')*np.exp(-q*2.6)*1.5+np.tanh(4*np.sin(2*np.pi*100*q))*.35*np.exp(-q*3.4)
+    metti(x,filtro(bianco(.3,1172),90,900)*cade(.3,16,.001)*3,0,1.);salva('scossa',np.tanh(x*1.3),.72)
+    d=2.4;q=t(d);sale=np.clip(q/1.1,0,1)**1.4;ph=np.cumsum(14+34*sale)/F
+    x=(np.sin(2*np.pi*ph*2)+.6*np.sin(2*np.pi*ph*4.02)+.3*np.sin(2*np.pi*ph*9))*.5+filtro(bianco(d,1180),120,700)*(.6+.4*np.sin(2*np.pi*ph))*sale*1.3+filtro(bianco(d,1181),800,2600)*.22*sale
+    salva('idrovora',x*np.minimum(1,q/.05)*np.clip((d-q)/.9,0,1),.55)
 if __name__=='__main__':
     import sys
     if sys.argv[1:2]==['arsenale']:arsenale();sys.exit()
+    if sys.argv[1:2]==['cisterne']:cisterne();sys.exit()
     if sys.argv[1:2]==['obiettivi']:obiettivi()
     elif sys.argv[1:2]==['riposo']:riposo()
     elif sys.argv[1:2]==['incarichi']:incarichi()
     else:
         if sys.argv[1:2]!=['nuovi']:main()
-        nuovi();incarichi();obiettivi();riposo();arsenale()
+        nuovi();incarichi();obiettivi();riposo();arsenale();cisterne()

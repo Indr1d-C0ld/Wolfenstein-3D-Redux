@@ -29,7 +29,7 @@ void Mondo::fase(Guardia& a, Fase f, int attesa) { a.fase = f, a.tempo = 0, a.at
 void Mondo::vai(Guardia& a, int n) { a.cammino = cammino(nodo(a.p), n, a.tipo == Tipo::cane ? Passo::cane : Passo::guardie); }
 
 bool Mondo::avanza(Guardia& a, float velocita) {
-    velocita *= tratti(a.tipo).svelto * (0.92f + 0.16f * a.animo.furia) * (a.ira > 0 ? 1.12f : 1.0f) * (a.gamba ? 0.55f : 1.0f) * (a.fuga > 0 ? 1.15f : 1.0f);
+    velocita *= tratti(a.tipo).svelto * (0.92f + 0.16f * a.animo.furia) * (a.ira > 0 ? 1.12f : 1.0f) * (a.gamba ? 0.55f : 1.0f) * (a.fuga > 0 ? 1.15f : 1.0f) * (a.tipo == Tipo::palombaro ? 1.0f : impaccio(a.p));
     if (a.cammino.empty()) return false;
     const Punto q = centro(a.cammino.back());
     if (const int k = a.cammino.back() / 2; m_.at(k % m_.larghezza(), k / m_.larghezza()).chiusa()) {      // davanti a una porta: la si apre e si aspetta

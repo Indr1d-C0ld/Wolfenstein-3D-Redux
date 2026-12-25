@@ -60,6 +60,10 @@ constexpr Partitura PARTITURE[] = {
     {108, 43, true, {i_, i_, VI, VII, i_, III, iv, V},
      {"1..3..5.", "--4.3...", "1..3..6.", "--7.5...", "a..5..3.", "--b.a...", "4..6..a.", "L...5..."}, {"a.aa.b.a", "5.3.5...", "f.ff.g.f", "g.b.d...", "e.ed.c.a", "c.b.a.5.", "a.6.a.d.", "l...e.b."},
      "1.....1...5.....", "1..1..1...1..5..", "1.81.18.1.81.158", "", "x..x....x..x....", "....x.......x...", "x.xxx.xxx.xxx.xx", "x.....x...x.....", "x..x..x.........", &OTTONE_, &CLAVI},
+    // cisterne: gocce lontane in una volta; poi le pompe, che non sanno andare piano
+    {84, 41, true, {i_, iv, i_, VI, i_, II, iv, V},
+     {"--a...5.", "----6...", "--5.3...", "----1...", "--a...c.", "----b...", "--6.4...", "L......."}, {"a...c.b.", "a.6.4...", "5.6.5.3.", "1...3...", "a.c.e.c.", "b...6.4.", "4.6.a.b.", "L.d.L.5."},
+     "1.........1.....", "1.1...1.5.1...1.", "1.115.1.1.118.5.", "8..5..3...5.....", "x..x......x.....", "....x.......x...", "x..xx..xx..xx.x.", "....x.........x.", "x.......x.......", &VIBRA, &CAMPANA},
     // comando: chi comanda ti sta davanti
     {140, 33, true, {i_, i_, VI, VII, i_, II, iv, V},
      {"a.....b.", "c...a...", "f.....g.", "b...4...", "e.....d.", "b...6...", "d.c.b.a.", "l...5..."}, {"a.ab.c.b", "a.5.a.c.", "f.fg.a.g", "b.g.b.d.", "e.ed.e.g", "f.d.b.6.", "d.c.b.a.", "l.b.d.f."},
@@ -97,7 +101,7 @@ char segno(std::string_view s, int k) { return s.empty() ? '.' : s[static_cast<s
 }  // namespace
 
 const char* nome(Brano b) {
-    constexpr const char* n[] = {"silenzio", "titolo", "mappa", "castello", "bunker", "officine", "comando", "uscita"};
+    constexpr const char* n[] = {"silenzio", "titolo", "mappa", "castello", "bunker", "officine", "cisterne", "comando", "uscita"};
     return n[static_cast<std::size_t>(b)];
 }
 

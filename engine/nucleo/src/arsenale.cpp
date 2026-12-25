@@ -258,6 +258,7 @@ void Mondo::accendi(const Punto& p, int vita, Causa di, float raggio) {
     const float z = m_.appoggio(x, y, p.z + 0.1f, 0.2f);
     if (z < -999.0f || (k.colata && !k.soletta())) return;
     if (k.bagnato) vita /= 2;
+    if (immerso({p.x, p.y, z}) > 0.02f) return;
     if (k.cielo) vita = vita * 3 / 5;
     const Punto q{p.x, p.y, z};
     for (Fuoco& f : fuochi) if (lontano(f.p, q) < 0.36f && std::abs(f.p.z - z) < 0.4f) { f.vita = std::max(f.vita, vita), f.durata = std::max(f.durata, f.vita), f.raggio = std::max(f.raggio, raggio); return; }

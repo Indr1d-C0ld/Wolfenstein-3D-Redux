@@ -231,6 +231,7 @@ Comandi Pilota::decidi(const Mondo& m) {
             c.lato = lato_, c.corri = true, c.avanti = d > 8 ? 0.5f : d < 4.5f ? -0.7f : 0.0f;
             if (b->tipo == Tipo::fonditore && b->fase == Fase::lancia && d < 4.0f) c.avanti = -1.0f, c.salta = b->tempo > 28 && b->tempo < 42 && caso_.fino(100) < 40;
         }
+        if (b->tipo == Tipo::palombaro && b->fase == Fase::lancia && m.immerso(g.p) > 0.0f && b->tempo < 54) c.salta = b->tempo > 44, c.avanti = -1.0f;       // la scarica corre sull'acqua: via di lì, o in aria
         strada_.clear();
         if (calma) {                                        // fermi e bassi se è di fronte; se dà le spalle ci si avvicina con il coltello
             const float tiro = std::min(9.0f, mia.gittata * 0.8f);          // con un'arma corta prima ci si avvicina

@@ -152,7 +152,7 @@ void Mondo::scorge(Guardia& a, std::size_t i) {
     const Punto occhi{a.p.x, a.p.y, a.p.z + 0.78f};
     for (std::size_t k = 0; k < guardie.size(); ++k) {
         Guardia& b = guardie[k];
-        if (b.viva() || b.trovato || k == i || b.tempo < 30) continue;
+        if (b.viva() || b.trovato || k == i || b.tempo < 30 || immerso(b.p) > 0.15f) continue;       // l'acqua nasconde i caduti
         const float d = lontano(a.p, b.p);
         if (d > 2.2f + 8.0f * b.luce || std::abs(giro(std::atan2(b.p.y - a.p.y, b.p.x - a.p.x) - a.ang)) > 1.15f || !m_.vede(occhi, {b.p.x, b.p.y, b.p.z + 0.15f})) continue;
         b.trovato = true, ora.silenzioso = std::min(1.0f, ora.silenzioso + 0.35f);

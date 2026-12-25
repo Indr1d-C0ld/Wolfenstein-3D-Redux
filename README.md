@@ -4,9 +4,9 @@
 
 [Scaricare](#scaricare) · [Compilare](#compilare) · [Il gioco](#il-gioco) · [Officina 041 per ECWolf](#officina-041-la-versione-per-ecwolf) · [English guide](docs/BUILD.md) · [GPLv3](LICENSE)
 
-![Il colonnello Varn, uno dei tre comandanti](docs/images/050-castellano.png)
+![Il colonnello Varn, uno dei quattro comandanti](docs/images/050-castellano.png)
 
-Una notte, nove piani, tre comandanti. Si entra alle 22 in un complesso che cambia a ogni partita: castello, bunker e officine nascono da un seme, con le loro chiavi, i loro segreti e un presidio di persone diverse fra loro. Si può passare al buio con il coltello o spazzare i corridoi con la rotante, e il presidio impara come giochi. Alle 6 fa giorno.
+Una notte, nove piani, tre comandanti. Si entra alle 22 in un complesso che cambia a ogni partita: castello, bunker, officine e cisterne nascono da un seme, con le loro chiavi, i loro segreti e un presidio di persone diverse fra loro. Si può passare al buio con il coltello o spazzare i corridoi con la rotante, e il presidio impara come giochi. Alle 6 fa giorno.
 
 **Wolfenstein 3D Redux** è un progetto indipendente e non ufficiale, un omaggio ai giochi DOS in VGA e soprattutto a Wolfenstein 3D. **Per giocare non serve il gioco originale**: motore, figure, armi, livelli, suoni e musica stanno in questo repository. I testi sono in italiano.
 
@@ -39,7 +39,7 @@ engine/build/officina data
 Le prove e le misure si lanciano dalla stessa cartella.
 
 ~~~sh
-engine/build/prove                 # 129 prove: regole, armi, generatore, partite simulate, incarichi, addestramento, editor, obiettivi, 256 colori
+engine/build/prove                 # 141 prove: regole, armi, generatore, cisterne, partite simulate, incarichi, addestramento, editor, obiettivi, 256 colori
 engine/build/officina-banco data tempi 8
 ~~~
 
@@ -57,6 +57,7 @@ LLVM_MINGW=… SDL3_MINGW=…/x86_64-w64-mingw32 strumenti/pacchetti/prepara.sh 
 Officina gira su un motore scritto da zero in **C++20 e SDL3**, a **960 × 540** e **256 colori**. Dal titolo si comincia una **notte di nove piani**, si gioca un livello solo o si apre l’**editor di mappe**.
 
 - **Architettura.** Pavimenti e soffitti ad altezze diverse, passerelle con grate trasparenti, volte a botte, colonne tonde, cortile sotto la pioggia, pozzanghere che riflettono.
+- **Acqua.** Nelle Cisterne un solo pelo d’acqua sale e scende con le pompe: rallenta, nasconde, porta la corrente.
 - **Luce.** Lampade colorate con rimbalzi e ombre, calcolate all’avvio. Il quadro elettrico spegne la stanza: chi resta al buio si vede meno.
 - **Otto armi.** P38, MP40, K98, rotante, doppietta, balestra, pistola lanciarazzi e lanciafiamme, ognuna con un modo suo di giocare. Le ricariche hanno da 18 a 24 quadri, i pezzi montati si vedono in mano, e più un’arma si usa più la si conosce.
 - **Bottino.** Cinque livelli di rarità, pezzi da montare, sei tasche e una bottega fra un livello e l’altro.
@@ -64,8 +65,8 @@ Officina gira su un motore scritto da zero in **C++20 e SDL3**, a **960 × 540**
 - **Nemici.** Ognuno ha un nome e un carattere. L’ufficiale divide i compiti fra i suoi, il cane segue l’odore, e il presidio impara come giochi. Ogni gesto è disegnato da tutti i lati: si vede a chi stanno sparando.
 - **Carriera.** Quaranta livelli, venticinque perizie, trenta reperti da collezione, statistiche e albo delle notti migliori.
 - **Incarichi.** Su ogni piano un lavoro diverso, facoltativo: dal forziere da aprire a orecchio al deposito da far saltare. Chi lo fa trova cambiato il piano dopo.
-- **Obiettivi.** Centododici, ognuno con la sua icona in pixel art e un avviso in gioco.
-- **Musica.** Sette brani suonati da un sintetizzatore FM scritto per il gioco, più tesi quando scatta l’allarme.
+- **Obiettivi.** Centoventi, ognuno con la sua icona in pixel art e un avviso in gioco.
+- **Musica.** Otto brani suonati da un sintetizzatore FM scritto per il gioco, più tesi quando scatta l’allarme.
 
 Comandi: WASD e mouse, clic per sparare, `1` `2` `3` o rotella per cambiare arma, `R` ricarica, `E` usa e prende (per un incarico si tiene premuto), `V` o tasto destro coltello, `G` o tasto centrale granata, `X` trascina un corpo, `H` cura, `I` inventario, `Spazio` salta, `Ctrl` si abbassa, `Maiusc` cammina, `TAB` pianta, `F2` cambia aspetto, `F3` misure, `F11` schermo intero, `F12` istantanea.
 
@@ -86,7 +87,7 @@ Chi comincia trova in cima al menu **La prima notte**: un avamposto scritto a ma
 
 ![La mappa della notte: tre distretti, strade a bivi e un comandante in fondo a ciascuno](docs/images/050-notte.png)
 
-Si entra alle 22 e alle 6 fa giorno. In mezzo ci sono nove piani in tre distretti, collegati da bivi. Di ogni piano vedi prima il carattere, la misura, la forza del presidio, quello che ci puoi trovare e l’incarico che ti aspetta.
+Si entra alle 22 e alle 6 fa giorno. In mezzo ci sono nove piani in tre distretti, pescati fra quattro: castello, bunker, officine e cisterne. Li collegano dei bivi. Di ogni piano vedi prima il carattere, la misura, la forza del presidio, quello che ci puoi trovare e l’incarico che ti aspetta.
 
 - **Sei caratteri di piano.** Guarnigione, arsenale, corsia, caveau, buio e comando cambiano nemici, bottino e luce.
 - **L’orologio.** Un piano piccolo costa mezz’ora, uno grande più di un’ora. Riposare rende salute e costa 45 minuti. Dopo l’alba il presidio sale di grado.
@@ -100,10 +101,29 @@ A notte finita **Copia il riepilogo**, oppure `C` sulla mappa durante una sosta,
 
 In fondo a ogni distretto il montacarichi parte solo quando chi comanda è a terra. Ognuno ha un gesto che avvisa e un momento in cui resta scoperto.
 
-| Colonnello Varn, il Castellano | Dottor Raske, il Primario | Mastro Grell, il Fonditore |
-|---|---|---|
-| ![Il Castellano con le due rotanti](docs/images/050-castellano.png) | ![Il Primario fra i vapori delle sue fiale](docs/images/050-primario.png) | ![Il Fonditore fra gli sfiati della fonderia](docs/images/050-fonditore.png) |
-| Spazza la sala con due rotanti, poi deve lasciarle raffreddare. La corazza regge finché non si apre. | Tiene le distanze, lancia fiale di vapore velenoso e sveglia i suoi soggetti. | Tira granate a parabola. Da vicino batte il martello, che si evita con un salto. |
+| Colonnello Varn, il Castellano | Dottor Raske, il Primario |
+|---|---|
+| ![Il Castellano con le due rotanti](docs/images/050-castellano.png) | ![Il Primario fra i vapori delle sue fiale](docs/images/050-primario.png) |
+| Spazza la sala con due rotanti, poi deve lasciarle raffreddare. La corazza regge finché non si apre. | Tiene le distanze, lancia fiale di vapore velenoso e sveglia i suoi soggetti. |
+
+| Mastro Grell, il Fonditore | Commodoro Sund, il Palombaro |
+|---|---|
+| ![Il Fonditore fra gli sfiati della fonderia](docs/images/050-fonditore.png) | ![Il Palombaro nella sua vasca allagata](docs/images/056-palombaro.png) |
+| Tira granate a parabola. Da vicino batte il martello, che si evita con un salto. | Lancia fiocine e, ferito, apre le chiuse. Pianta la fiocina nell’acqua e la scarica prende chi ci sta dentro. L’elmo devia i colpi, le bombole sulla schiena no. |
+
+### Le Cisterne
+
+![Una cisterna allagata, con la passerella, la boa e la barca](docs/images/056-cisterna.png)
+
+Tre notti su quattro uno dei distretti è quello delle Cisterne: vasche fra i pilastri, passerelle, sale delle pompe, canali lungo i corridoi.
+
+- **L’acqua sale e scende.** Il livello è uno solo per tutto il piano. Un volantino rosso ferma o riaccende le pompe, e l’acqua ci mette circa mezzo minuto. Se stacchi la corrente le pompe si fermano, e sale lo stesso.
+- **Starci dentro.** Si va piano e si fa rumore. Abbassati si dà meno nell’occhio, e un caduto rimasto sott’acqua non lo trova nessuno. Il fuoco si spegne, barche e boe galleggiano.
+- **I cavi scoperti.** Sfrigolano, poi scaricano: chi è nell’acqua lì vicino prende la scossa, presidio compreso. All’asciutto, o senza corrente, non succede niente.
+
+| Pompe accese: il fondo quasi asciutto | La sala delle pompe, con il comando |
+|---|---|
+| ![La vasca con l’acqua bassa](docs/images/056-asciutta.png) | ![Il volantino delle pompe e un’idrovora](docs/images/056-pompe.png) |
 
 ### Gli incarichi
 
@@ -165,10 +185,10 @@ Ogni nemico nasce dal seme con una **tempra** e sette doti: coraggio, furia, pru
 
 ![Quattro sale di livelli generati con le sole risorse del repository](docs/images/046-livelli.png)
 
-Lo stesso seme dà sempre lo stesso livello, su Linux come su Windows. Si sceglie la grandezza (piccolo, medio, grande) e il quartiere: **Castello**, **Bunker** o **Officine**, ciascuno con materiali, sale frequenti e palette propri.
+Lo stesso seme dà sempre lo stesso livello, su Linux come su Windows. Si sceglie la grandezza (piccolo, medio, grande) e il quartiere: **Castello**, **Bunker**, **Officine** o **Cisterne**, ciascuno con materiali, sale frequenti e palette propri.
 
 - **Missione.** Da due a quattro serrature per livello: chiave d’oro, chiave d’argento, saracinesca con leva, magnete con quadro elettrico. Nessuna si può aggirare. Anelli, scorciatoie e passaggi segreti evitano il percorso obbligato.
-- **Sale con un mestiere.** Sedici tipi, dal refettorio alla cripta, con volte, colonne, fosse, ballatoi e cortili. Gli arredi formano gruppi: la tavola sotto il lampadario, la branda nella cella.
+- **Sale con un mestiere.** Diciotto tipi, dal refettorio alla sala delle pompe, con volte, colonne, fosse, ballatoi e cortili. Gli arredi formano gruppi: la tavola sotto il lampadario, la branda nella cella.
 - **Mai deserti.** Un collaudo indipendente rilegge ogni livello e scarta quelli con sale spoglie, tratti vuoti, vicoli ciechi senza premio, sale al buio o poche munizioni.
 - **Dosi.** Nemici, scelti, cani, colpi, cure, tesori, casse, luci e serrature si regolano prima di generare, da zero al triplo.
 - **Pianta e riepilogo.** `TAB` mostra ciò che hai visto, con le porte colorate per serratura. All’uscita leggi le percentuali di nemici, segreti e tesori.
@@ -179,6 +199,7 @@ Lo stesso seme dà sempre lo stesso livello, su Linux come su Windows. Si scegli
 |---|---|
 | 1.420 semi collaudati (300 piccoli, 1.000 medi, 120 grandi) | tutti validi, in media 1,3–1,4 tentativi |
 | Livello medio | 39 sale e corridoi, 468 oggetti di 46 tipi, 42 nemici, 4 casse |
+| Altri 500 semi delle Cisterne (100 piccoli, 300 medi, 100 grandi) | tutti validi, in media 1,3–1,4 tentativi |
 | 704 partite di un giocatore simulato | 583 vinte, 121 perse, nessuna bloccata |
 
 Il giocatore simulato serve a trovare i blocchi. Ritmo e difficoltà richiedono ancora partite manuali.
@@ -273,12 +294,12 @@ Ogni piano si chiude con un voto da D a S, che pesa scoperta, mestiere, pelle e 
 
 ### Gli obiettivi
 
-![Il foglio degli obiettivi: quattro di otto raggiunti nel capitolo Arsenale](docs/images/052-obiettivi.png)
+![Il foglio degli obiettivi: quattro di otto raggiunti nel capitolo Cisterne](docs/images/052-obiettivi.png)
 
-Centododici obiettivi in quattordici capitoli: la notte, i comandanti, ombra, assalto, armi, materia, segreti e tesori, raccolta, guardaroba, rigori, mestiere, incarichi, arsenale, editor. Si può finire un piano senza sparare un colpo, far saltare quattro barili, trascinare un caduto dove è buio o vestirsi solo di Cimeli.
+Centoventi obiettivi in quindici capitoli: la notte, i comandanti, ombra, assalto, armi, materia, segreti e tesori, raccolta, guardaroba, rigori, mestiere, incarichi, arsenale, cisterne, editor. Si può finire un piano senza sparare un colpo, far saltare quattro barili, trascinare un caduto dove è buio o vestirsi solo di Cimeli.
 
-- **Quattro metalli.** Ferro, bronzo, argento e oro dicono quanto costa arrivarci, e ognuno ha la sua cornice. Dodici sono di ferro e si prendono quasi subito, venti d’oro.
-- **Quindici sono nascosti.** Sul foglio c’è un lucchetto finché non li raggiungi.
+- **Quattro metalli.** Ferro, bronzo, argento e oro dicono quanto costa arrivarci, e ognuno ha la sua cornice. Tredici sono di ferro e si prendono quasi subito, ventuno d’oro.
+- **Sedici sono nascosti.** Sul foglio c’è un lucchetto finché non li raggiungi.
 - **Avviso.** Entra di lato, lontano dal mirino e dai messaggi, con un suono suo; quello d’oro è più lungo. Se arrivano insieme, passano uno alla volta.
 - **Foglio.** Si apre dal fascicolo, alla voce «Obiettivi»: su e giù scelgono il capitolo. Mostra data, metallo e a che punto sei.
 - **Che cosa conta.** Valgono la notte e i livelli generati con le dosi normali. Non contano le prove lanciate dall’editor, i livelli con le dosi ritoccate, la Fonderia e i Quartieri. Una mappa disegnata da te, giocata da «Un livello solo», vale soltanto per il capitolo dell’editor.
@@ -286,9 +307,9 @@ Centododici obiettivi in quattordici capitoli: la notte, i comandanti, ombra, as
 
 ![L’avviso di un obiettivo durante uno scontro](docs/images/052-avviso.png)
 
-![Le icone dei novantasette obiettivi in vista e il lucchetto di quelli nascosti](docs/images/052-icone.png)
+![Le icone dei centoquattro obiettivi in vista e il lucchetto di quelli nascosti](docs/images/052-icone.png)
 
-Nove carriere del giocatore simulato, nove notti ciascuna: da 20 a 27 obiettivi dopo la prima notte, da 56 a 65 dopo la nona, 71 diversi in tutto. Gli altri chiedono silenzio, segreti, rigori o l’editor, che lui non usa: per ognuno dei centododici una prova automatica costruisce la situazione giusta e quella mancata per un soffio.
+Nove carriere del giocatore simulato, nove notti ciascuna: da 24 a 32 obiettivi dopo la prima notte, da 64 a 71 dopo la nona, 82 diversi in tutto. Gli altri chiedono silenzio, segreti, rigori o l’editor, che lui non usa: per ognuno dei centoventi una prova automatica costruisce la situazione giusta e quella mancata per un soffio.
 
 ### L’editor di mappe
 
@@ -299,6 +320,7 @@ Si apre dal titolo e lavora sulle stesse mappe del generatore. Si può partire d
 - **Undici strumenti.** Scegli, sala, muro, passaggi, comandi, superfici, quote, oggetti, nemici, luci e partenza. Ogni gesto si annulla e si ripete.
 - **Copia e ruota.** Un’area si copia, si gira di un quarto, si specchia e si incolla con tutto ciò che contiene.
 - **Riempi.** Disegna i muri e lascia al generatore arredi, luci, nemici e bottino, in una sala sola o in tutta la mappa.
+- **Acqua.** Nella scheda «Mappa» si accende e se ne scelgono le due quote; fra i comandi c’è quello delle pompe, fra gli oggetti barche, boe e cavi.
 - **Controllo.** Dice se la mappa si può finire, che cosa manca e dove.
 - **Prova.** `F5` la gioca subito, `Maiusc F5` parte dal punto sotto il mouse, `F6` è un giro senza nemici. Alla fine si torna all’editor.
 
@@ -336,7 +358,7 @@ L’arma che porti decide come si gioca. Con la P38 silenziata si passa al buio,
 |---|---|---|
 | ![Coltello alle spalle di una guardia](docs/images/048-coltello.png) | ![Granata a manico lanciata contro due nemici](docs/images/048-granata.png) | ![Barra della ricarica attiva e avviso di granata vicina](docs/images/048-ricarica.png) |
 
-Centottanta notti giocate per intero dal giocatore simulato, incarichi e armi nuove compresi, 1.620 piani: tutte finite, 174 prima dell’alba, 117 senza cadute.
+Centottanta notti affidate al giocatore simulato, Cisterne comprese: 179 finite, 173 prima dell’alba, 129 senza cadute. In una il giocatore simulato si è incastrato fra gli arredi di un piano del Bunker; lo stesso piano, riprovato con altri 24, si finisce sempre.
 
 Lo stesso giocatore affronta gli stessi livelli in due modi. Medie delle partite vinte, 80 livelli medi per stile:
 

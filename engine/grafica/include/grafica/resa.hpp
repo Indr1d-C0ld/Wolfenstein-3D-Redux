@@ -33,6 +33,8 @@ struct Lampo { Punto p; float raggio; int forza; };
 struct Stato {                          // ciò che cambia l'aspetto delle superfici
     bool corrente = true, leva = false;
     int tempo = 0;
+    float acqua = -9;                   // il pelo dell'acqua: tutto ciò che ha il pavimento più in basso è allagato
+    bool pompe = true;
 };
 
 class Resa {
@@ -61,6 +63,7 @@ private:
     void grate(const Colonna& c);
     void ringhiere(const Colonna& c);
     void riflessi(int x, const Colonna& c);
+    const Immagine* creste_ = nullptr;
     int indice(int cella, int faccia, int strato) const { return (cella * 6 + faccia) * Luci::STRATI + strato; }
     std::uint8_t* foglio(int cella, int faccia, int strato);
 
@@ -78,7 +81,7 @@ private:
     std::size_t prossimo_ = 0;
     std::vector<Immagine> aloni_;
     std::array<std::uint8_t, Tabelle::TINTE> smorza_{};      // la stessa tinta, a metà strada dalla luce bianca
-    std::uint8_t c_foro_ = 0, c_orlo_ = 0, c_sangue_[4] = {}, c_acqua_ = 0, c_grata_ = 0, c_dentro_[static_cast<std::size_t>(Materia::QUANTE)][3] = {};
+    std::uint8_t c_foro_ = 0, c_orlo_ = 0, c_sangue_[4] = {}, c_acqua_ = 0, c_vasca_ = 0, c_fondale_ = 0, c_grata_ = 0, c_dentro_[static_cast<std::size_t>(Materia::QUANTE)][3] = {};
     std::vector<int> da_spegnere_;
     std::vector<Luci::Toppa> toppe_;
     std::future<Luci::Toppa> conto_;                        // dopo luci_: alla fine si aspetta prima di buttarle

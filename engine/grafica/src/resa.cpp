@@ -42,7 +42,7 @@ struct Resa::Colonna {
     std::uint8_t* pix;
     float* prof;
     float dx, dy;
-    struct Acqua { int y; float t; };
+    struct Acqua { int y; float t; bool fonda; };
     std::vector<Acqua> acqua;
     struct Velo { float t, u, base; };                      // una ringhiera attraversata dal raggio
     std::vector<Velo> veli;
@@ -107,7 +107,7 @@ void Resa::prepara(const Risorse& r, const Tabelle& t) {
     ris_ = &r, tab_ = &t;
     cielo_ = &r.prendi("cielo"), ringhiera_ = &r.prendi("ringhiera");
     for (std::size_t i = 0; i < smorza_.size(); ++i) smorza_[i] = static_cast<std::uint8_t>(Tabelle::tinta(1 + Tabelle::LUCI[i][0], 1 + Tabelle::LUCI[i][1], 1 + Tabelle::LUCI[i][2]));
-    c_foro_ = t.vicino(14, 12, 12), c_orlo_ = t.vicino(168, 160, 148), c_acqua_ = t.vicino(20, 26, 38), c_grata_ = t.vicino(92, 100, 108);
+    c_foro_ = t.vicino(14, 12, 12), c_orlo_ = t.vicino(168, 160, 148), c_acqua_ = t.vicino(20, 26, 38), c_grata_ = t.vicino(92, 100, 108), c_vasca_ = t.vicino(64, 120, 118), c_fondale_ = t.vicino(28, 62, 66);
     // il materiale com'è dentro, appena scheggiato: ombra, mezzo tono, luce
     constexpr int DENTRO[static_cast<std::size_t>(Materia::QUANTE)][3][3] = {
         {{74, 70, 68}, {150, 144, 136}, {204, 198, 186}}, {{84, 38, 26}, {172, 96, 66}, {220, 160, 124}}, {{104, 96, 86}, {206, 198, 182}, {240, 234, 220}}, {{60, 32, 16}, {164, 112, 62}, {220, 178, 116}},
@@ -440,7 +440,7 @@ void Resa::colonna(int x, Colonna& c) {
                 if (bagnabile) {
                     const std::uint8_t w = pozze_[static_cast<std::size_t>((ky * PZ + static_cast<int>(fy * PZ)) * w_ * PZ + kx * PZ + static_cast<int>(fx * PZ))];
                     if (w == 1) liv = liv * 3 / 4;
-                    else if (w == 2) liv = liv * 2 / 5, c.acqua.push_back({y, t});
+                    else if (w == 2) liv = liv * 2 / 5, c.acqua.push_back({y, t, false});
                 }
                 c.pix[y] = tab.luce(tinta, std::clamp(liv, 0, 63), pz.viva)[v];
                 c.prof[y] = t;
@@ -557,6 +557,12 @@ void Resa::colonna(int x, Colonna& c) {
             } else if (eye > k.s1 || eye < k.s0) {
                 piano(cx, cy, q, t0, t1, eye > k.s1 ? 4 : 5, 1, pezza(k.sol), false);
             }
+        }
+        if (k.f < stato_.acqua && eye > stato_.acqua && !k.muro) {       // il pelo dell'acqua: le righe ancora aperte che lo attraversano si annotano, e intanto si disegna ciò che sta sotto
+            const float kf = (eye - stato_.acqua) * foc;
+            const int y0 = std::max(0, riga(stato_.acqua, t1)), y1 = std::min(H, riga(stato_.acqua, std::max(t0, 1e-4f)));
+            for (int i = 0; i < c.n; ++i)
+                for (int y = std::max(y0, c.aperti[static_cast<std::size_t>(i)].a), fine = std::min(y1, c.aperti[static_cast<std::size_t>(i)].b); y < fine; ++y) c.acqua.push_back({y, kf / (static_cast<float>(y) + 0.5f - oriz), true});
         }
         if (eye > k.f) piano(cx, cy, k.f, t0, t1, 4, 0, pezza(k.pav), k.bagnato);
         if ((eye < k.c || k.cielo) && k.volta == Cella::piana) {
@@ -738,6 +744,25 @@ void Resa::riflessi(int x, const Colonna& c) {
         }
         if (trovato < 0) trovato = ultimo;
         const int y = std::clamp(trovato + static_cast<int>(onda), 0, H - 1);
+        if (a.fonda) {                                      // da vicino si vede il fondo, da lontano lo specchio; dove è profonda il verde copre tutto
+            const int kx = std::clamp(static_cast<int>(wx), 0, w_ - 1), ky = std::clamp(static_cast<int>(wy), 0, h_ - 1), bl = luci_.blocco(m_->indice(kx, ky), 4, 0);
+            const float fx = std::clamp(wx - static_cast<float>(kx), 0.0f, 0.9999f), fy = std::clamp(wy - static_cast<float>(ky), 0.0f, 0.9999f);
+            const Lume l = bl >= 0 ? luci_.mappa(bl, stato_.corrente)[static_cast<int>(fx * 32.0f) * 32 + static_cast<int>(fy * 32.0f)] : Lume{16, 0, 0, 0};
+            const std::uint8_t* tav = tab.luce(l.tinta, std::clamp(l.livello + ((l.tremolo * guizzo_) >> 8) - static_cast<int>(a.t * 0.32f) + 4, 0, 63));
+            std::uint8_t v = c.pix[a.y];
+            const float sotto = (c.prof[a.y] - a.t) * k / foc_;         // quanta acqua c'è fra il pelo e ciò che si vede
+            v = tab.meta(v, tav[sotto > 0.30f ? c_fondale_ : c_vasca_]);
+            if (sotto > 0.30f) v = tab.meta(v, tav[c_fondale_]);
+            const float radente = k / foc_;                              // tangente dell'angolo con cui si guarda
+            constexpr int BAYER[4][4] = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
+            const float grana = (static_cast<float>(BAYER[a.y & 3][x & 3]) + 0.5f) / 16.0f;       // i passaggi sono punteggiati, non una riga netta
+            const bool dentro = trovato > ultimo || oriz_ - k > 48.0f * grana;                    // guardando in giù ciò che si specchia esce dallo schermo
+            if (dentro) v = radente < 0.45f + 0.35f * grana ? tab.meta(v, c.pix[y]) : tab.meta(v, tab.meta(v, c.pix[y]));
+            if (creste_ && a.t < 9.0f)
+                if (const std::uint8_t e = creste_->pix[static_cast<std::size_t>(static_cast<int>(fx * static_cast<float>(creste_->w)) * creste_->h + static_cast<int>(fy * static_cast<float>(creste_->h)))]; e != VUOTO) v = tab.meta(v, tav[e]);
+            nuovi[static_cast<std::size_t>(a.y)] = v, righe.push_back(a.y);
+            continue;
+        }
         nuovi[static_cast<std::size_t>(a.y)] = tab.meta(tab.meta(c.pix[a.y], c_acqua_), c.pix[y]);
         righe.push_back(a.y);
     }
@@ -759,6 +784,8 @@ void Resa::striscia(int k) {
 void Resa::disegna(Tela& tela, const Mappa& m, const Camera& cam, const Stato& s, std::vector<Figura>& fig, const std::vector<Lampo>& lampi) {
     aggiorna_luci(false);
     tela_ = &tela, m_ = &m, cam_ = cam, stato_ = s, figure_ = &fig;
+    creste_ = ris_->trova("acqua." + std::to_string((s.tempo / 6) % 16));
+    if (const int kx = static_cast<int>(cam.p.x), ky = static_cast<int>(cam.p.y); m.dentro(kx, ky) && m.at(kx, ky).f < s.acqua) cam_.p.z = std::max(cam_.p.z, s.acqua + 0.06f);        // la testa resta fuori
     foc_ = focale(cam.fov), oriz_ = H * 0.5f + cam.alzo * foc_, cs_ = std::cos(cam.ang), sn_ = std::sin(cam.ang);
     const float g = static_cast<float>(s.tempo);
     guizzo_ = static_cast<int>(130.0f * std::sin(g * 0.11f) + 80.0f * std::sin(g * 0.27f + 1.0f) + 46.0f * std::sin(g * 0.61f));
@@ -773,6 +800,8 @@ void Resa::disegna(Tela& tela, const Mappa& m, const Camera& cam, const Stato& s
         else if (q == Sup::neon) n += "." + std::to_string(s.corrente ? t8 : 0);
         else if (q == Sup::colata) n += "." + std::to_string((s.tempo / 7) % 16);
         else if (q == Sup::quadro) n += s.corrente ? ".0" : ".1";
+        else if (q == Sup::pompa) n += s.pompe && s.corrente ? ".0" : ".1";
+        else if (q == Sup::oblo) n += "." + std::to_string((s.tempo / 8) % 8);
         else if (q == Sup::leva) n += s.leva ? ".1" : ".0";
         const Immagine* im = ris_->trova(n);
         if (!im) im = &ris_->prendi("cemento");

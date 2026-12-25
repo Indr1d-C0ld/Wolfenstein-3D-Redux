@@ -10,7 +10,7 @@
 namespace officina {
 
 namespace {
-constexpr int VERSIONE = 2;
+constexpr int VERSIONE = 3;                                 // la 2 pescava fra tre quartieri: si legge ancora
 
 std::uint32_t mescola(std::uint32_t a, std::uint32_t b) {
     std::uint32_t h = a * 0x9e3779b1u ^ (b + 1u) * 0x85ebca77u;
@@ -71,7 +71,8 @@ const Comandante& comandante(Quartiere q) {
     constexpr static Comandante c[] = {
         {Tipo::castellano, "Il colonnello Varn", "il Castellano", "Due rotanti e una corazza che regge davanti. Quando le canne fumano è scoperto."},
         {Tipo::primario, "Il dottor Raske", "il Primario", "Lancia fiale che avvelenano l'aria. Quelli in piedi lungo i muri dormono: per ora."},
-        {Tipo::fonditore, "Mastro Grell", "il Fonditore", "Granate a parabola e un martello. Quando lo alza, salta."}};
+        {Tipo::fonditore, "Mastro Grell", "il Fonditore", "Granate a parabola e un martello. Quando lo alza, salta."},
+        {Tipo::palombaro, "Il commodoro Sund", "il Palombaro", "Apre le chiuse e dà la scossa all'acqua. Sta' all'asciutto, o rimetti in moto le pompe."}};
     return c[static_cast<std::size_t>(q)];
 }
 const char* titolo(Indole c) {
@@ -88,12 +89,13 @@ const char* guadagno(Indole c) {
     return t[static_cast<std::size_t>(c)];
 }
 
-Spedizione::Spedizione(std::uint32_t s, int r_) : seme(s), rigore(tra(r_, 0, 6)) {
+Spedizione::Spedizione(std::uint32_t s, int r_, int q_) : seme(s), quartieri(tra(q_, 3, QUARTIERI)), rigore(tra(r_, 0, 6)) {
     if (rigore >= 3) for (int k = 0; k < Condotta::ABITUDINI; ++k) fama.voce(k) = 0.4f;
     strada.fill(-1);
     Caso d(mescola(seme, 0x51ed270bu));
     std::array<int, 3> ordine{0, 1, 2};                     // i tre distretti cambiano posto da una notte all'altra
     for (std::size_t i = 2; i > 0; --i) std::swap(ordine[i], ordine[static_cast<std::size_t>(d.fino(static_cast<int>(i) + 1))]);
+    if (Caso c(mescola(seme, 0x3c6ef372u)); quartieri > 3 && c.fino(4) > 0) ordine[static_cast<std::size_t>(c.fino(3))] = static_cast<int>(Quartiere::cisterne);       // tre notti su quattro prendono il posto di uno degli altri
     int di_fila = 0;
     for (int r = 0; r < RIGHE; ++r) {
         auto& fila = piani[static_cast<std::size_t>(r)];
@@ -259,7 +261,7 @@ bool Spedizione::acquista(std::vector<Offerta>& banco_, std::size_t k) {
 
 std::string Spedizione::scrivi() const {
     std::ostringstream s;
-    s << "officina-spedizione " << VERSIONE << "\nseme " << seme << ' ' << rigore << "\nstato " << static_cast<int>(stato) << "\nriga " << riga << "\nstrada";
+    s << "officina-spedizione " << VERSIONE << "\nseme " << seme << ' ' << rigore << ' ' << quartieri << "\nstato " << static_cast<int>(stato) << "\nriga " << riga << "\nstrada";
     for (int c : strada) s << ' ' << c;
     s << "\nincarichi";
     for (Incarico i : compiuti) s << ' ' << static_cast<int>(i);
@@ -283,11 +285,11 @@ std::optional<Spedizione> Spedizione::leggi(const std::string& testo) {
     std::istringstream f(testo);
     std::string parola;
     int versione = 0;
-    if (!(f >> parola >> versione) || parola != "officina-spedizione" || versione != VERSIONE) return {};
+    if (!(f >> parola >> versione) || parola != "officina-spedizione" || versione < 2 || versione > VERSIONE) return {};
     std::uint32_t s = 0;
-    int duro = 0;
-    if (!(f >> parola >> s >> duro) || parola != "seme") return {};
-    Spedizione r(s, duro);
+    int duro = 0, luoghi = 3;
+    if (!(f >> parola >> s >> duro) || parola != "seme" || (versione > 2 && !(f >> luoghi))) return {};
+    Spedizione r(s, duro, luoghi);
     bool fine = false;
     int corredi = 0;
     for (std::string riga_; std::getline(f, riga_) && !fine;) {
@@ -311,6 +313,7 @@ std::optional<Spedizione> Spedizione::leggi(const std::string& testo) {
             t.riga = n(0, RIGHE - 1), t.colonna = n(0, 2), t.superato = n(0, 1), t.voto = static_cast<char>(n('-', 'Z'));
             for (int* v : {&t.secondi, &t.abbattuti, &t.nemici, &t.silenziose, &t.sparati, &t.a_segno, &t.subiti, &t.salute}) *v = n(0, 9999999);
             t.colpa = static_cast<Colpa>(n(0, static_cast<int>(Colpa::QUANTE))), t.fatto = static_cast<Incarico>(n(0, static_cast<int>(Incarico::QUANTI) - 1));
+            if (versione == 2 && t.colpa == Colpa::palombaro) t.colpa = Colpa::QUANTE;       // quel numero voleva dire nessuno
             for (int& v : t.per_causa) v = n(0, 9999);
             if (q && r.diario.size() < DIARIO && t.colonna < static_cast<int>(r.piani[static_cast<std::size_t>(t.riga)].size())) r.diario.push_back(t);
         } else if (parola == "fine") { fine = true; continue; }
@@ -333,7 +336,7 @@ std::optional<Spedizione> Spedizione::leggi(const std::string& testo) {
 }
 
 std::string riepilogo(const Spedizione& s, const Contorno& c) {
-    constexpr const char* LUOGO[] = {"castello", "bunker", "officine"};
+    constexpr const char* LUOGO[] = {"castello", "bunker", "officine", "cisterne"};
     constexpr const char* MISURA[] = {"piccolo", "medio", "grande"};
     constexpr const char* CON[] = {"pistola", "mitra", "fucile", "rotante", "doppietta", "balestra", "lanciarazzi", "lanciafiamme", "coltello", "scoppi", "fuoco amico"};
     static_assert(std::size(CON) == static_cast<std::size_t>(Causa::QUANTE));

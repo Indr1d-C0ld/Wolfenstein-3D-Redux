@@ -24,7 +24,7 @@ const char* nome(Suono s) {
                                  "dolore_nemico", "morte_nemico", "dolore", "morte", "raccogli", "leva", "quadro", "saracinesca", "scoppio", "bossolo", "fuoco_vivo", "scatto", "vittoria", "porta", "porta_chiude", "chiusa", "chiave", "tesoro", "segreto", "sparo_pistola", "sparo_fucile", "sparo_rotante", "smorzato", "otturatore", "impugna", "cassa", "monta", "siero", "piene", "raro0", "raro1", "raro2", "raro3", "raro4",
                                  "coltello", "lama", "lancio", "rimbalzo", "abbaio", "ringhio", "morso", "guaito", "ordine", "grido", "perfetta", "inceppata", "sfiora", "trascina", "giri", "fiala", "schianto", "sveglia", "colpo_legno", "vetro", "coccio", "spruzzo", "crollo", "sfrigola", "sfiato",
                                  "incarico", "mancato", "innesco", "scasso", "morse", "motore", "gorgoglio", "bussa",
-                                 "sparo_doppietta", "corda", "sparo_razzo", "getto", "pianta", "incendio", "abbaglio"};
+                                 "sparo_doppietta", "corda", "sparo_razzo", "getto", "pianta", "incendio", "abbaglio", "guazzo", "scossa", "idrovora"};
     return n[static_cast<std::size_t>(s)];
 }
 
@@ -33,14 +33,16 @@ float ingombro(const std::string& n) {
     struct Voce { const char* nome; float r; };
     constexpr Voce v[] = {{"fusto", 0.21f}, {"tavola", 0.38f}, {"piantana", 0.16f}, {"colonna", 0.27f}, {"alberello", 0.17f}, {"lavabo", 0.21f}, {"spighe", 0.14f}, {"giara", 0.17f}, {"tavolo", 0.35f}, {"armatura", 0.26f},
                           {"branda", 0.36f}, {"botte", 0.27f}, {"pozzo", 0.36f}, {"pozzo_secco", 0.36f}, {"stendardo", 0.14f}, {"stufa", 0.21f}, {"lance", 0.36f}, {"vaso", 0.17f}, {"cassa1", 0.27f}, {"cassa2", 0.27f}, {"cassa3", 0.27f},
-                          {"radio", 0.27f}, {"forziere", 0.27f}, {"munizionamento", 0.36f}, {"prigioniero", 0.24f}, {"generatore", 0.33f}, {"coltura", 0.22f}};
+                          {"radio", 0.27f}, {"forziere", 0.27f}, {"munizionamento", 0.36f}, {"prigioniero", 0.24f}, {"generatore", 0.33f}, {"coltura", 0.22f},
+                          {"idrovora", 0.36f}, {"valvola", 0.21f}, {"bombole", 0.27f}, {"scafandro", 0.26f}, {"barca", 0.36f}, {"boa", 0.22f}, {"cavo", 0.18f}, {"remi", 0.26f}};
     for (const Voce& k : v) if (n == k.nome) return k.r;
     return 0;
 }
 
 const Tratti& tratti(Tipo t) {
     constexpr static Tratti v[] = {{60, 1.0f, 0, 2, 7, 45, 1.0f}, {80, 0.95f, 6, 3, 4, 28, 0.8f}, {50, 1.2f, -6, 2, 7, 40, 0.7f}, {70, 1.05f, 0, 3, 4, 10, 0.0f}, {25, 1.6f, 0, 1, 8, 100, 0.0f},
-                                   {660, 1.0f, 0, 0, 1, 0, 0.0f}, {560, 1.0f, 0, 0, 15, 0, 0.0f}, {820, 1.0f, 0, 0, 24, 0, 0.0f}};
+                                   {660, 1.0f, 0, 0, 1, 0, 0.0f}, {560, 1.0f, 0, 0, 15, 0, 0.0f}, {820, 1.0f, 0, 0, 24, 0, 0.0f},
+                                   {900, 1.0f, 0, 0, 30, 0, 0.0f}};
     return v[static_cast<std::size_t>(t)];
 }
 
@@ -78,7 +80,7 @@ Mondo::Mondo(Mappa m, std::uint32_t seme, int guardie_iniziali, const Corredo& c
         a.chi = p.chi, a.grado = p.grado, a.dorme = p.dorme, a.vita = a.massima = vita_di(p.tipo, p.grado, !p.chi.empty());
         if (capo(p.tipo) || !p.chi.empty()) {                // chi ha un nome ha anche un'arma che vale la pena prendergli; quella unica una volta per notte
             const Rarita q = !capo(p.tipo) ? (p.grado > 1 ? Rarita::cimelio : Rarita::scelto) : g.uniche == 0 && p.grado >= 2 ? Rarita::unico : Rarita::cimelio;
-            a.arma = forgia(p.tipo == Tipo::castellano ? Modello::rotante : p.tipo == Tipo::primario ? Modello::pistola : p.tipo == Tipo::fonditore ? Modello::fucile : Modello::pistola, q, fortuna_);
+            a.arma = forgia(p.tipo == Tipo::castellano ? Modello::rotante : p.tipo == Tipo::primario ? Modello::pistola : p.tipo == Tipo::fonditore ? Modello::fucile : p.tipo == Tipo::palombaro ? Modello::balestra : Modello::pistola, q, fortuna_);
             if (q == Rarita::unico) g.uniche = static_cast<std::uint16_t>(g.uniche | 1 << static_cast<int>(a.arma.modello));
             tesori += static_cast<int>(std::count_if(a.addosso.begin(), a.addosso.end(), [](const std::string& s) { return s == "medaglia" || s == "scrigno"; }));
             return;
@@ -113,6 +115,7 @@ Mondo::Mondo(Mappa m, std::uint32_t seme, int guardie_iniziali, const Corredo& c
         guardie.push_back(a);
     }
     forma_squadre(guardie), forma_squadre(rinforzi_);
+    riempie();
     if (impegno.quale = incarico_di(m_); impegno.quale != Incarico::nessuno) impegno.stato = Impegno::aperto, impegno.serve = posati(m_, impegno.quale);
 }
 
@@ -139,6 +142,7 @@ std::uint64_t Mondo::firma() const {
     for (const Guardia& a : guardie) if (a.brucia || a.abbagliato) mescola(static_cast<std::uint64_t>(a.brucia * 1024 + a.abbagliato));
     mescola(static_cast<std::uint64_t>(g.granate * 4096 + g.lama * 64 + g.lancio));
     if (impegno.quale != Incarico::nessuno) mescola(static_cast<std::uint64_t>(impegno.stato * 64 + impegno.fatti)), mescola(static_cast<std::uint64_t>((impegno.innesco + 1) * 8192 + impegno.gesto)), mescola(static_cast<std::uint64_t>(impegno.fuoco));
+    if (m_.allagabile()) num(livello), mescola(static_cast<std::uint64_t>(pompe * 2 + 1));
     return h;
 }
 
@@ -340,7 +344,8 @@ void Mondo::muovi_giocatore(const Comandi& c) {
     const float alta = g.basso ? ALTEZZA_BASSA : ALTEZZA;
     if (c.abbassati) g.basso = true;
     else if (g.basso && libero(g.p, RAGGIO, ALTEZZA, 0.0f)) g.basso = false;
-    g.occhi += ((g.basso ? OCCHI_BASSI : OCCHI) - g.occhi) * 0.18f;
+    const float acqua = immerso(g.p);
+    g.occhi += (std::max(g.basso ? OCCHI_BASSI : OCCHI, acqua > 0 ? acqua + 0.14f : 0.0f) - g.occhi) * 0.18f;        // abbassati nell'acqua fonda si tiene fuori la testa
 
     float ax = c.avanti, ay = c.lato;
     if (const float n = norma(ax, ay); n > 1.0f) ax /= n, ay /= n;
@@ -348,6 +353,7 @@ void Mondo::muovi_giocatore(const Comandi& c) {
     if (g.basso) passo = 1.9f / TIC;
     if (g.ricarica > 0) passo *= 0.85f;
     if (g.trascina >= 0) passo *= 0.62f;
+    if (acqua > 0) passo *= impaccio(g.p);
     passo *= scheda(g.arma()).peso * (g.siero > 0 ? 1.25f : 1.0f) * g.doti.piu(Vantaggio::corsa);
     const float cs = std::cos(g.ang), sn = std::sin(g.ang);
     const float tx = (cs * ax - sn * ay) * passo, ty = (sn * ax + cs * ay) * passo;
@@ -421,8 +427,10 @@ void Mondo::muovi_giocatore(const Comandi& c) {
         if (std::floor(vecchio / FALCATA) != std::floor(g.passo / FALCATA)) {
             const Cella& k = m_.at(static_cast<int>(g.p.x), static_cast<int>(g.p.y));
             const bool ferro = (k.soletta() && g.p.z > k.s0) || k.pav == Sup::grata || k.pav == Sup::pav_lamiera;
-            suona(ferro ? Suono::passo_metallo : Suono::passo, g.p, g.basso ? 0.15f : c.corri ? 1.0f : 0.5f);
-            if (!g.basso || !g.doti[Vantaggio::felpato]) rumore(g.p, (g.basso ? 0.9f : c.corri ? 10.0f : 4.5f) * g.doti.meno(Vantaggio::passo));     // abbassati ci si può portare alle spalle di qualcuno
+            const bool guado = immerso(g.p) > 0.03f;
+            g.guadi += guado;
+            suona(guado ? Suono::guazzo : ferro ? Suono::passo_metallo : Suono::passo, g.p, g.basso ? 0.15f : c.corri ? 1.0f : 0.5f);
+            if (!g.basso || !g.doti[Vantaggio::felpato]) rumore(g.p, (g.basso ? 0.9f : c.corri ? 10.0f : 4.5f) * (guado ? 1.35f : 1.0f) * g.doti.meno(Vantaggio::passo));     // abbassati ci si può portare alle spalle di qualcuno
         }
     }
     if (m_.at(static_cast<int>(g.p.x), static_cast<int>(g.p.y)).colata && g.p.z < 0.0f && tempo % 7 == 0) ferisci(9, g.p, Colpa::colata);
@@ -620,13 +628,13 @@ void Mondo::sparo_giocatore(const Scheda& s, bool ultimo) {
 }
 
 const char* nome(Colpa c) {
-    constexpr const char* n[] = {"una guardia", "uno scelto", "un ufficiale", "un mutante", "un cane", "il Castellano", "il Primario", "il Fonditore", "una caduta", "uno scoppio", "le fiamme", "il veleno", "la colata", "nessuno"};
+    constexpr const char* n[] = {"una guardia", "uno scelto", "un ufficiale", "un mutante", "un cane", "il Castellano", "il Primario", "il Fonditore", "una caduta", "uno scoppio", "le fiamme", "il veleno", "la colata", "il Palombaro", "la corrente nell'acqua", "nessuno"};
     return n[static_cast<std::size_t>(c)];
 }
 
 void Mondo::ferisci(int danno, const Punto& da, Colpa di) {
     if (esito != Esito::in_corso || danno <= 0) return;
-    const bool fuoco = di >= Colpa::scoppio;
+    const bool fuoco = di >= Colpa::scoppio && di <= Colpa::colata;
     g.colpa = di;
     danno = std::max(1, g.doti.meno(Vantaggio::scorza, fuoco ? g.doti.meno(Vantaggio::ignifugo, danno) : danno));
     g.subiti += danno;
@@ -703,7 +711,7 @@ void Mondo::usa(const Comandi& c) {
     serratura_ = Serra::nessuna;
     // un comando si usa solo dal lato e dall'altezza in cui lo si vede: la leva della Fonderia è sul ballatoio
     const Sup vista = davanti_ != Uso::niente ? m_.at(k.cx, k.cy).fascia(k.p.z, k.faccia) : Sup::niente;
-    if ((davanti_ == Uso::leva && (leva || vista != Sup::leva)) || (davanti_ == Uso::quadro && vista != Sup::quadro) || (davanti_ == Uso::uscita && vista != Sup::uscita)) davanti_ = Uso::niente;
+    if ((davanti_ == Uso::leva && (leva || vista != Sup::leva)) || (davanti_ == Uso::quadro && vista != Sup::quadro) || (davanti_ == Uso::uscita && vista != Sup::uscita) || (davanti_ == Uso::pompa && vista != Sup::pompa)) davanti_ = Uso::niente;
     Porta* const porta = davanti_ == Uso::porta && porta_di(m_.indice(k.cx, k.cy)) >= 0 ? &porte[static_cast<std::size_t>(porta_di(m_.indice(k.cx, k.cy)))] : nullptr;
     if (porta && !apribile(*porta, true)) serratura_ = m_.at(k.cx, k.cy).serra;
     const bool segreta = davanti_ == Uso::segreto;
@@ -729,6 +737,10 @@ void Mondo::usa(const Comandi& c) {
         if (!corrente) sganciata = true;
         suona(Suono::quadro, k.p);
         rumore(k.p, 6.0f);
+    } else if (davanti_ == Uso::pompa) {
+        pompe = !pompe, ++g.pompate;
+        suona(Suono::leva, k.p), suona(!pompe ? Suono::gorgoglio : corrente ? Suono::idrovora : Suono::scatto, k.p), rumore(k.p, 7.0f);
+        notizia = !pompe ? "Pompe ferme: l'acqua sale." : corrente ? "Pompe in moto: l'acqua scende." : "Le pompe non partono: manca la corrente.";
     } else if (porta) {
         if (serratura_ != Serra::nessuna) suona(Suono::chiusa, k.p, 0.8f);
         else porta->sbloccata = true, apri(*porta);
@@ -783,7 +795,7 @@ void Mondo::tic(const Comandi& c) {
     }
     for (const Discesa& q : segrete_)
         if (Cella& k = m_.at(q.cella % m_.larghezza(), q.cella / m_.larghezza()); q.scende && k.f > 0) k.f = std::max(0.0f, k.f - 0.012f);
-    muovi_porte();
+    muovi_porte(), muovi_acqua();
     if (allarme > 0) --allarme;
 
     muovi_corpi(), muovi_grani();

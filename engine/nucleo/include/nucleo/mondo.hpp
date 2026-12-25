@@ -2,6 +2,7 @@
 // La partita: giocatore, guardie, oggetti, particelle. Passo fisso a 70 tic al secondo, come la 041.
 // Nessun riferimento a grafica o SDL: chi disegna legge lo stato, chi suona legge gli eventi.
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <string>
@@ -33,7 +34,7 @@ enum class Suono : std::uint8_t {
     coltello, lama, lancio, rimbalzo, abbaio, ringhio, morso, guaito, ordine, grido, perfetta, inceppata, sfiora, trascina, giri, fiala, schianto, sveglia,
     colpo_legno, vetro, coccio, spruzzo, crollo, sfrigola, sfiato,
     incarico, mancato, innesco, scasso, morse, motore, gorgoglio, bussa,
-    sparo_doppietta, corda, sparo_razzo, getto, pianta, incendio, abbaglio, QUANTI
+    sparo_doppietta, corda, sparo_razzo, getto, pianta, incendio, abbaglio, guazzo, scossa, idrovora, QUANTI
 };
 const char* nome(Suono s);
 struct Evento { Suono suono; Punto p; float forza = 1; };
@@ -61,9 +62,9 @@ const char* nome(Merito::Tipo t);
 // Con che cosa cade un nemico: prima le armi, nell'ordine dei modelli. Il fuoco che resta a terra è di chi l'ha acceso
 enum class Causa : std::uint8_t { pistola, mitra, fucile, rotante, doppietta, balestra, segnalatore, lanciafiamme, lama, scoppio, altrui, QUANTE };
 // Chi o che cosa ha ferito chi gioca: prima i nemici, nell'ordine dei tipi. Da `scoppio` in poi protegge ciò che è ignifugo
-enum class Colpa : std::uint8_t { guardia, ss, ufficiale, mutante, cane, castellano, primario, fonditore, caduta, scoppio, fiamme, veleno, colata, QUANTE };
+enum class Colpa : std::uint8_t { guardia, ss, ufficiale, mutante, cane, castellano, primario, fonditore, caduta, scoppio, fiamme, veleno, colata, palombaro, scossa, QUANTE };       // in fondo i nuovi: nei salvataggi sta il numero
 const char* nome(Colpa c);                                  // come si legge dopo «per colpa di»
-inline Colpa colpa_di(Tipo t) { return static_cast<Colpa>(t); }
+inline Colpa colpa_di(Tipo t) { return t == Tipo::palombaro ? Colpa::palombaro : static_cast<Colpa>(t); }
 inline Causa causa_di(Modello m) { return static_cast<Causa>(static_cast<int>(m) - 1); }
 
 struct Tracciante { Punto a, b; std::int16_t vita; bool nemico; };
@@ -101,6 +102,7 @@ struct Giocatore : Corredo {
     std::vector<int> reperti;              // quelli nuovi, presi in questo piano
     bool fiatato = false;                  // l'ultimo fiato si spende una volta
     int perfette = 0, doppioni = 0;        // ricariche al momento giusto; reperti che si avevano già
+    int fulminati = 0, pompate = 0, guadi = 0;       // passi nell'acqua; nemici presi dalla corrente nell'acqua; volte che ha mosso il comando delle pompe
     int ripresi = 0, accesi = 0, abbagliati = 0, sfondate = 0;           // dardi raccolti; nemici in fiamme e accecati; porte aperte a schioppettate
     Punto occhio() const { return {p.x, p.y, p.z + occhi - scalino}; }
 };
@@ -284,6 +286,14 @@ public:
     std::string notizia;                    // che cosa si è appena preso o montato: chi disegna la mostra e la svuota
     int tempo = 0;
     bool corrente = true, leva = false, invulnerabile = false;
+    // l'acqua delle Cisterne: acqua.cpp
+    bool pompe = true;                      // il comando; per aspirare serve anche la corrente
+    float livello = -9;                     // il pelo, adesso
+    bool aspira() const { return corrente && pompe; }
+    float immerso(const Punto& p) const;    // quanto è sotto il pelo chi ha i piedi lì; 0 all'asciutto
+    struct Cavo { int cosa = 0, tempo = 0; };
+    std::vector<Cavo> cavi;                 // quando l'acqua li tocca e c'è corrente, a intervalli scaricano
+    static constexpr int AVVISO = 150, SCARICA = 200, GIRO = 260;        // tic: comincia a frizzare, colpisce, ricomincia
     int apertura = 0;                       // saracinesca: 0 chiusa, 100 aperta
     int allarme = 0;                        // tic di allarme che restano
     Condotta ora, fama;                     // come si sta giocando, e che cosa si dice già
@@ -314,6 +324,8 @@ public:
     std::vector<int> cammino(int da, int a, Passo chi = Passo::guardie, const std::vector<std::uint8_t>* costo = nullptr) const;       // dall'arrivo alla partenza, senza la partenza
     std::vector<std::int16_t> distanze(int da, Passo chi = Passo::guardie, int limite = 30000, const std::vector<std::uint8_t>* costo = nullptr) const;     // costo: quanto pesa in più entrare in un nodo, da 0 a 14
 
+    float visto() const { return esposizione_ * g.doti.meno(Vantaggio::ombra) * (g.basso && immerso(g.p) > 0.25f ? 0.45f : 1.0f); }       // quanto la luce tradisce chi gioca
+    void colpisci(Guardia& a, int danno, const Punto& da, Parte parte, int sorpresa = 2, bool zitto = false);
 private:
     void muovi_giocatore(const Comandi& c);
     void arma(const Comandi& c);
@@ -354,7 +366,6 @@ private:
     void fase(Guardia& a, Fase f, int attesa = 0);
     bool avanza(Guardia& a, float velocita);
     void vai(Guardia& a, int nodo);
-    void colpisci(Guardia& a, int danno, const Punto& da, Parte parte, int sorpresa = 2, bool zitto = false);
     void disarma(Guardia& a);
     void premi_vicino(const Punto& o, const Punto& d, float fine, float quanto);       // fuoco di copertura
     bool a_mani(const Comandi& c);          // coltello e granata: vero finché occupano le mani
@@ -385,7 +396,11 @@ private:
     void ferisci(int danno, const Punto& da, Colpa di);
     void merita(Merito::Tipo t, int punti);
     void vanta(const Guardia& a, bool testa, bool sorpreso, bool zitto, float d);      // chi è caduto, e come
-    float visto() const { return esposizione_ * g.doti.meno(Vantaggio::ombra); }       // quanto la luce tradisce chi gioca
+    // acqua.cpp
+    void riempie();
+    void muovi_acqua();
+    void folgora(const Punto& p, float raggio, int danno, int suo, Colpa di);        // la corrente corre nell'acqua
+    float impaccio(const Punto& p) const { return 1.0f - 0.55f * std::min(1.0f, immerso(p) * 2.0f); }
     // animo.cpp
     void da_un_carattere(Guardia& a, std::uint32_t quale);
     void osserva();
@@ -446,6 +461,7 @@ private:
     std::vector<Guardia> rinforzi_;
     struct Botto { Punto p; int fra, danno; float raggio; int suo; };
     std::vector<Botto> botti_;              // un deposito non salta tutto insieme
+    std::vector<std::pair<int, float>> galleggia_;      // cosa, e la quota a cui si posa quando l'acqua manca
     std::vector<int> aperte_;      // celle sotto il cielo, dove piove
 };
 

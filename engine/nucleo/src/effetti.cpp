@@ -56,6 +56,13 @@ void Mondo::schegge(const Punto& p, const Punto& verso, Materia che, float forza
 
 void Mondo::impatto(const Colpito& k, const Punto& dir, float forza, bool muto) {
     if (k.faccia == 6) return;
+    if (m_.allagabile() && k.p.z < livello - 0.01f) {       // il colpo si ferma nell'acqua: resta lo spruzzo sul pelo
+        const float su = dir.z < -1e-4f ? (livello - k.p.z) / dir.z : 0.0f;
+        const Punto q{k.p.x + dir.x * su, k.p.y + dir.y * su, livello + 0.02f};
+        urti.push_back({q, {0, 0, 1}, Materia::acqua, forza, vista_.intero()}), schegge(q, {0, 0, 1}, Materia::acqua, forza);
+        if (!muto) suona(resa(Materia::acqua).voce, q, resa(Materia::acqua).forte);
+        return;
+    }
     const Cella& c = m_.at(k.cx, k.cy);
     const Sup s = k.faccia == 4 ? c.pav : k.faccia == 5 ? c.sof : c.fascia(k.p.z, k.faccia);
     const Materia che = k.faccia == 4 && c.colata ? Materia::fuso : k.faccia == 4 && c.bagnato ? Materia::acqua : materia(s);

@@ -55,7 +55,7 @@ void Editor::comincia(Mappa m, const std::string& file) {
     q_ = larga_ * 32 <= CW && alta_ * 32 <= CH ? 32 : 16;
     centra(static_cast<float>(larga_) / 2, static_cast<float>(alta_) / 2);
     mira_ = b_.mappa().partenza;
-    for (int k = 0; k < 3; ++k) if (b_.mappa().palette == nome(static_cast<Quartiere>(k))) rich_.quartiere = riemp_.quartiere = k;
+    for (int k = 0; k < 4; ++k) if (b_.mappa().palette == nome(static_cast<Quartiere>(k))) rich_.quartiere = riemp_.quartiere = k;
 }
 
 bool Editor::apri(const std::string& file) {
@@ -142,7 +142,7 @@ void Editor::scorciatoie(const Ingresso& in) {
             case 'n': strumento(nemici); break;
             case 'l': strumento(luci); break;
             case 'b': strumento(partenza); break;
-            case '1': case '2': case '3': case '4': case '5': if (strumento_ == oggetti) gruppo_ = k - '1'; break;      // le famiglie degli oggetti
+            case '1': case '2': case '3': case '4': case '5': case '6': if (strumento_ == oggetti) gruppo_ = k - '1'; break;      // le famiglie degli oggetti
             case 'g': nomi_ = !nomi_; break;
             case 'r':
                 if (incolla_) appunti_ = Bozza::ruota(appunti_);
@@ -284,7 +284,7 @@ void Editor::lavora(const Ingresso& in) {
             if (q) { const Punto p = b_.punto(q); dx_ = p.x - mx_, dy_ = p.y - my_, area_ = {}; } else area_ = {cx_, cy_, 0, 0};
         }
         if (strumento_ == passaggi) { b_.gesto("passaggio"); constexpr Serra S[] = {Serra::nessuna, Serra::oro, Serra::argento, Serra::magnete}; if (!b_.passaggio(cx_, cy_, passaggio_ < 4 ? Passaggio::porta : static_cast<Passaggio>(passaggio_ - 3), passaggio_ < 4 ? S[passaggio_] : Serra::nessuna)) avvisa(b_.perche()); }
-        if (strumento_ == comandi) { b_.gesto("comando"); constexpr Uso U[] = {Uso::leva, Uso::quadro, Uso::uscita}; if (!b_.comando(cx_, cy_, U[comando_], faccia_)) avvisa(b_.perche()); }
+        if (strumento_ == comandi) { b_.gesto("comando"); constexpr Uso U[] = {Uso::leva, Uso::quadro, Uso::uscita, Uso::pompa}; if (!b_.comando(cx_, cy_, U[comando_], faccia_)) avvisa(b_.perche()); }
         if (strumento_ == quote && forma_ == 3) { b_.gesto("colonna"); if (!b_.colonna(cx_, cy_)) avvisa(b_.perche()); }
         if (strumento_ == quote && forma_ == 4) { b_.gesto("ringhiera"); if (!b_.ringhiera(cx_, cy_, faccia_)) avvisa(b_.perche()); }
         if (strumento_ == luci) { b_.gesto("luce"); Luce l = luce_; l.p.x = mx_, l.p.y = my_; if (!m.at(cx_, cy_).muro) l.p.z = std::min(l.p.z + m.at(cx_, cy_).piede(), m.at(cx_, cy_).sopra(mx_, my_) - 0.1f); if (b_.luce(l) < 0) avvisa(b_.perche()); }
@@ -345,7 +345,7 @@ void Editor::freccia(int cx, int cy, float ang, int r, std::uint8_t col) {
 void Editor::cella(int x, int y, int x0, int y0) {
     const Mappa& m = b_.mappa();
     const Cella& k = m.at(x, y);
-    static const int NEUTRA = Tabelle::tinta(1, 1, 1), LUNA = Tabelle::tinta(0.6f, 0.8f, 1.3f);
+    static const int NEUTRA = Tabelle::tinta(1, 1, 1), BAGNATA = Tabelle::tinta(0.45f, 1.0f, 1.15f), LUNA = Tabelle::tinta(0.6f, 0.8f, 1.3f);
     auto aperta = [&](int a, int b) { return m.dentro(a, b) && !m.at(a, b).muro; };
     if (k.muro) {
         bool vicino = false;
@@ -361,7 +361,7 @@ void Editor::cella(int x, int y, int x0, int y0) {
             const int bx = f == 1 ? x0 + q_ - g : x0, by = f == 3 ? y0 + q_ - g : y0;
             if (f < 2) tessera(bx, y0, g, q_, im, NEUTRA, 46, q_ / 4);
             else tessera(x0, by, q_, g, im, NEUTRA, 46, 0, q_ / 4);
-            const std::uint8_t filo = p == Sup::uscita ? c(Scena::verde) : p == Sup::leva ? c(Scena::bianco) : p == Sup::quadro ? c(Scena::rosso) : c(Scena::nero);
+            const std::uint8_t filo = p == Sup::uscita ? c(Scena::verde) : p == Sup::leva ? c(Scena::bianco) : p == Sup::quadro ? c(Scena::rosso) : p == Sup::pompa ? c(Scena::ciano) : c(Scena::nero);
             const int n = comando(p) ? std::max(2, q_ / 8) : 1;
             if (f == 0) t_->rettangolo_pieno(x0, y0, n, q_, filo);
             else if (f == 1) t_->rettangolo_pieno(x0 + q_ - n, y0, n, q_, filo);
@@ -377,7 +377,7 @@ void Editor::cella(int x, int y, int x0, int y0) {
         for (int i = 0; i < q_; i += 4) t_->rettangolo_pieno(x0 + i, y0, 2, 1, c(Scena::ambra)), t_->rettangolo_pieno(x0 + i, y0 + q_ - 1, 2, 1, c(Scena::ambra)), t_->rettangolo_pieno(x0, y0 + i, 1, 2, c(Scena::ambra)), t_->rettangolo_pieno(x0 + q_ - 1, y0 + i, 1, 2, c(Scena::ambra));
         return;
     }
-    tessera(x0, y0, q_, q_, s_->superficie(k.soletta() ? k.sol : k.colata ? Sup::colata : k.pav), k.cielo ? LUNA : NEUTRA, k.colata ? 50 : luce);
+    tessera(x0, y0, q_, q_, s_->superficie(k.soletta() ? k.sol : k.colata ? Sup::colata : k.pav), !k.soletta() && m.allagabile() && k.fondo() < m.acqua_alta ? BAGNATA : k.cielo ? LUNA : NEUTRA, k.colata ? 50 : luce);
     if (k.tondo) {
         const int r = q_ * 2 / 5, cx = x0 + q_ / 2, cy = y0 + q_ / 2;
         for (int j = -r; j <= r; ++j) { const int l = static_cast<int>(std::sqrt(static_cast<float>(r * r - j * j))); t_->linea_orizzontale(cx - l, cx + l, cy + j, c(j < -r / 3 ? Scena::osso : j < r / 3 ? Scena::grigio : Scena::fumo)); }

@@ -13,13 +13,14 @@ namespace {
 struct Nome { const char *chiave, *testo; };
 constexpr std::array<Nome, static_cast<std::size_t>(Conto::QUANTI)> CONTI{{
     {"notti", "Notti cominciate"}, {"vinte", "Notti finite"}, {"prima_alba", "Finite prima dell'alba"}, {"piani", "Piani superati"}, {"cadute", "Ritirate"}, {"secondi", "Tempo in gioco"}, {"metri", "Metri percorsi"},
-    {"guardie", "Guardie"}, {"scelti", "Scelti"}, {"ufficiali", "Ufficiali"}, {"mutanti", "Mutanti"}, {"cani", "Cani"}, {"castellano", "Il Castellano"}, {"primario", "Il Primario"}, {"fonditore", "Il Fonditore"}, {"ricercatori", "Ufficiali che ti cercavano"},
+    {"guardie", "Guardie"}, {"scelti", "Scelti"}, {"ufficiali", "Ufficiali"}, {"mutanti", "Mutanti"}, {"cani", "Cani"}, {"castellano", "Il Castellano"}, {"primario", "Il Primario"}, {"fonditore", "Il Fonditore"}, {"palombaro", "Il Palombaro"}, {"ricercatori", "Ufficiali che ti cercavano"},
     {"pistola", "Con la pistola"}, {"mitra", "Con il mitra"}, {"fucile", "Con il fucile"}, {"rotante", "Con la rotante"}, {"doppietta", "Con la doppietta"}, {"balestra", "Con la balestra"}, {"segnalatore", "Con la lanciarazzi"}, {"lanciafiamme", "Con il lanciafiamme"}, {"lama", "Con il coltello"}, {"scoppi", "Con uno scoppio"}, {"altrui", "Per mano loro"},
     {"sparati", "Colpi sparati"}, {"a_segno", "Colpi a segno"}, {"testa", "Alla testa"}, {"silenziose", "In silenzio"}, {"sorprese", "Colti di sorpresa"}, {"lontani", "Tiri lunghi"}, {"disarmati", "Disarmati"}, {"subiti", "Danni subìti"},
     {"segreti", "Segreti trovati"}, {"casse", "Casse aperte"}, {"tesori", "Tesori raccolti"}, {"moneta", "Valore dei tesori"}, {"reperti", "Reperti trovati"}, {"doppioni", "Doppioni venduti"}, {"rotti", "Arredi fatti a pezzi"}, {"studiati", "Caratteri capiti"}, {"perfette", "Ricariche perfette"},
     {"voto_s", "Piani da S"}, {"voto_a", "Piani da A"}, {"voto_b", "Piani da B"}, {"voto_c", "Piani da C"}, {"voto_d", "Piani da D"}, {"disegnate", "Mappe tue e ritoccate"},
     {"incarichi", "Incarichi compiuti"}, {"radio", "Radio messe a tacere"}, {"carte", "Forzieri aperti"}, {"deposito", "Depositi saltati"}, {"prigioniero", "Prigionieri liberati"}, {"dispaccio", "Dispacci presi"}, {"centrale", "Centrali fermate"}, {"colture", "Colture distrutte"},
-    {"dardi", "Dardi ripresi"}, {"accesi", "Nemici in fiamme"}, {"abbagliati", "Nemici accecati"}, {"sfondate", "Porte sfondate"}}};
+    {"dardi", "Dardi ripresi"}, {"accesi", "Nemici in fiamme"}, {"abbagliati", "Nemici accecati"}, {"sfondate", "Porte sfondate"},
+    {"fulminati", "Fulminati nell'acqua"}, {"pompate", "Comandi delle pompe mossi"}}};
 constexpr const char* GRADO[] = {"Fuggiasco", "Staffetta", "Esploratore", "Incursore", "Sabotatore", "Cacciatore", "Ombra", "Fantasma", "Flagello", "Leggenda"};
 constexpr std::array<Rigore, Carriera::RIGORI> RIGORE{{
     {"Notte serena", "Le regole di sempre."},
@@ -89,7 +90,7 @@ Carriera::Conti Carriera::del_piano(const Mondo& m, int tic) {
     piu(Conto::ricercatori, g.meriti[Merito::nemesi]), piu(Conto::sparati, g.sparati), piu(Conto::a_segno, g.a_segno), piu(Conto::testa, g.alla_testa), piu(Conto::silenziose, g.silenziose), piu(Conto::sorprese, g.meriti[Merito::sorpresa]), piu(Conto::lontani, g.meriti[Merito::lontano]);
     piu(Conto::disarmati, g.disarmati), piu(Conto::subiti, g.subiti), piu(Conto::segreti, m.segreti_trovati), piu(Conto::casse, m.casse_aperte), piu(Conto::tesori, g.tesori), piu(Conto::moneta, g.punti);
     piu(Conto::rotti, m.rotti), piu(Conto::studiati, g.meriti[Merito::studio]), piu(Conto::perfette, g.perfette), piu(Conto::doppioni, g.doppioni);
-    piu(Conto::dardi, g.ripresi), piu(Conto::accesi, g.accesi), piu(Conto::abbagliati, g.abbagliati), piu(Conto::sfondate, g.sfondate);
+    piu(Conto::dardi, g.ripresi), piu(Conto::accesi, g.accesi), piu(Conto::abbagliati, g.abbagliati), piu(Conto::sfondate, g.sfondate), piu(Conto::fulminati, g.fulminati), piu(Conto::pompate, g.pompate);
     if (m.compiuto()) piu(Conto::incarichi, 1), piu(static_cast<Conto>(static_cast<int>(Conto::incarichi) + static_cast<int>(m.impegno.quale)), 1);
     return v;
 }

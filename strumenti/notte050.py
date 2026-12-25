@@ -13,14 +13,14 @@ import palette042 as pa
 from guardia043 import rampa as R
 qui=Path(__file__).resolve().parent;build=qui.parent/'engine/build'
 L,A,T,N=320,400,40,7;CIELO=235
-NOMI=('castello','bunker','officine');INSEGNE=('guarnigione','arsenale','corsia','caveau','buio','comando','bottega')
+NOMI=('castello','bunker','officine','cisterne');INSEGNE=('guarnigione','arsenale','corsia','caveau','buio','comando','bottega')
 RAMPE=[None,R((12,14,28),(30,34,56),(56,62,88),(88,96,122),(128,138,162),(176,184,204)),R((10,12,24),(26,30,48),(48,54,76),(76,84,106),(112,120,142),(156,164,184)),R((12,10,16),(32,26,30),(56,46,44),(86,70,60),(118,98,82),(150,130,108)),
  R((14,18,28),(38,44,58),(68,76,90),(104,114,126),(146,156,166),(190,200,206)),R((18,10,18),(48,22,30),(86,38,40),(126,58,54),(164,88,78),(204,132,114)),R((10,12,26),(28,32,56),(50,56,88),(78,86,122),(112,122,158),(158,168,200)),
  R((8,12,20),(26,34,46),(48,60,76),(80,96,114),(126,144,160),(202,218,226)),R((14,10,12),(38,26,24),(68,46,36),(102,72,52),(138,104,74),(180,144,106)),R((34,42,78),(64,76,118),(100,114,156),(142,158,194),(186,200,226),(232,240,250)),
  R((110,54,18),(176,98,28),(230,150,48),(255,200,88),(255,230,150),(255,248,214)),R((110,22,8),(186,54,12),(240,104,24),(255,164,48),(255,214,102),(255,246,190)),R((8,40,30),(16,88,58),(34,140,84),(82,206,122),(150,244,170),(222,255,214)),
  R((6,12,18),(14,28,32),(24,46,46),(40,70,64),(62,96,82),(90,126,104)),R((4,4,10),(12,12,20),(24,24,34),(42,42,54),(70,70,82),(126,128,138)),R((32,14,10),(78,38,20),(128,70,34),(176,108,52),(214,156,88),(246,214,152)),
  R((14,10,12),(38,26,24),(68,46,36),(102,72,52),(138,104,74),(180,144,106)),R((56,60,66),(102,108,112),(146,152,152),(188,192,186),(222,224,214),(250,250,242)),R((14,20,20),(36,46,44),(62,76,68),(92,108,94),(126,142,122),(172,186,162)),
- R((8,10,22),(20,26,46),(40,50,76),(70,86,112),(120,142,162),(226,240,246)),R((48,26,8),(104,66,18),(162,112,34),(212,164,62),(244,212,110),(255,248,200))]
+ R((8,10,22),(20,26,46),(40,50,76),(70,86,112),(120,142,162),(226,240,246)),R((48,26,8),(104,66,18),(162,112,34),(212,164,62),(244,212,110),(255,248,200)),R((4,16,24),(10,40,52),(20,74,88),(40,116,126),(88,168,170),(190,236,226))]
 def compila():
     e=build/'notte050';build.mkdir(parents=True,exist_ok=True);s=[qui/n for n in ('notte050.cpp','solidi.hpp')]
     if not e.exists() or e.stat().st_mtime<max(q.stat().st_mtime for q in s):subprocess.run(['g++','-std=c++20','-O3','-march=native','-ffast-math','-w','-o',e,s[0],'-pthread'],check=True)
@@ -46,10 +46,10 @@ def luna(n=46):
     return np.dstack([np.clip(c,0,255),np.where(r<=R0,255,0)]).astype('uint8')
 def tutto():
     e=compila();o={}
-    pr=[subprocess.Popen([e,build/f'notte050-{k}.raw','6',str(k)]) for k in range(4)]
+    pr=[subprocess.Popen([e,build/f'notte050-{k}.raw','5',str(k)]) for k in range(5)]
     assert not any(p.wait() for p in pr)
     for k,n in enumerate(NOMI):o['notte.'+n]=colora(np.fromfile(build/f'notte050-{k}.raw','uint8').reshape(A,L,2))
-    q=colora(np.fromfile(build/'notte050-3.raw','uint8').reshape(T*N,T,2))
+    q=colora(np.fromfile(build/'notte050-4.raw','uint8').reshape(T*N,T,2))
     for k,n in enumerate(INSEGNE):o['insegna.'+n]=q[k*T:k*T+T]
     o['notte.luna']=luna();return o
 def ritratti():
@@ -63,7 +63,8 @@ def ritratti():
         for k,v,x,y,q in so.leggi(ca.crudo(t)):
             if k==f and v==1:
                 im=so.colora(q,r);im=im[:112];c=x;im=np.pad(im,((0,0),(60,60),(0,0)))[:,c+60-52:c+60+52];o['ritratto.'+n]=im
-    return o
+    import cisterne056 as ci
+    ci.ritratto(o);return o
 def palette(o,voci=CIELO):
     c,p=[],[]
     for n,im in o.items():
@@ -83,12 +84,12 @@ if __name__=='__main__':
     o={**tutto(),**ritratti()};p=palette(o)
     if sys.argv[1:2]==['foglio']:
         from PIL import Image
-        s=Image.new('RGB',(960,560),(10,14,34));x=0
+        s=Image.new('RGB',(1280,560),(10,14,34));x=0
         for k,n in enumerate(NOMI):im=Image.fromarray(o['notte.'+n]);s.paste(im,(k*320,0),im)
         for n,im in o.items():
             if n.startswith('notte.') and n!='notte.luna':continue
             im=Image.fromarray(im);s.paste(im,(x,410),im);x+=im.width+6
-        s=s.resize((1920,1120),0);s.save(sys.argv[2])
+        s=s.resize((2560,1120),0);s.save(sys.argv[2])
     else:
         import serie042
         q=serie042.Pacco()

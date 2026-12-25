@@ -15,7 +15,7 @@ constexpr int W = LARGHEZZA_TELA, H = ALTEZZA_TELA;
 // altezza vera delle figure: quante celle vale un punto dell'immagine
 constexpr float FIGURA = 0.0043f;
 // le SS del 1992 sono le più alte, il mutante il più basso
-constexpr float STATURA[] = {1.0f, 1.10f, 1.05f, 0.98f, 1.0f, 1.24f, 1.16f, 1.28f};         // chi comanda li guarda tutti dall'alto
+constexpr float STATURA[] = {1.0f, 1.10f, 1.05f, 0.98f, 1.0f, 1.24f, 1.16f, 1.28f, 1.24f};         // chi comanda li guarda tutti dall'alto
 }  // namespace
 
 const char* in_mano(Modello m) { constexpr const char* n[] = {"", "pistola", "mitra", "fucile", "rotante", "doppietta", "balestra", "segnale", "fiamme"}; return n[static_cast<std::size_t>(m)]; }
@@ -45,6 +45,7 @@ Aspetto_nemico figura_nemico(const Guardia& a, std::size_t quale, bool classica,
                 return {suo + (a.da_sparo < 3 ? "fuoco0" : a.da_sparo < 6 ? "fuoco1" : "mira")};
             case Fase::lancia:
                 if (a.tipo == Tipo::primario) return {suo + (a.da_sparo < 12 ? "lancia1" : "mira")};
+                if (a.tipo == Tipo::palombaro) return {suo + (a.tempo < 54 ? "scarica0" : "scarica1")};
                 return {suo + (a.tempo < 38 ? "martello0" : a.tempo < 44 ? "martello1" : "martello2")};
             case Fase::dolore: return {suo + "dolore0"};
             case Fase::ricarica: return {suo + "scoperto"};
@@ -118,6 +119,7 @@ void Scena::aspetto(int i) {
     ris_.leggi(dati_ + "/serie/obiettivi.pak");
     ris_.leggi(dati_ + "/serie/incarichi.pak");
     ris_.leggi(dati_ + "/serie/arsenale.pak");
+    ris_.leggi(dati_ + "/serie/cisterne.pak");
     if (a.serie == "classica") ris_.leggi(dati_ + "/locale/guardia.pak"), ris_.leggi(dati_ + "/locale/cast.pak");
     if (a.serie == "classica" && std::filesystem::exists(dati_ + "/locale/pareti.pak")) ris_.leggi(dati_ + "/locale/pareti.pak");
     constexpr const char* muri[][2] = {{"pietra", "cemento"}, {"pietra_alta", "cemento"}, {"muschio", "cemento"}, {"marmo", "cemento"}, {"marmo_crepa", "cemento"}, {"marmo_scarico", "cemento"}, {"carta", "cemento"}, {"blu", "cemento"}, {"blu_alta", "cemento"}, {"cella_blu", "saracinesca"}, {"cella_ossa", "saracinesca"}, {"legno", "cassa"}, {"acciaio", "lamiera"}, {"divieto", "lamiera"}, {"porta_acciaio", "rivetti"}, {"mattone_rosso", "mattone"}, {"mattone_misto", "mattone"}, {"roccia", "cemento"}, {"tessera", "mattone"}, {"intonaco", "cemento"}, {"grigio", "pavimento"}, {"binario", "lamiera"}};
@@ -387,7 +389,18 @@ void Scena::disegna(Tela& t, const Mondo& m, float fra, bool in_mano) {
             case Cosa::fiamma: figure_.push_back({&im("fiamma." + std::to_string(m.tempo / 5 % 12)), c.p, 0.006f, Figura::accesa}); break;
             case Cosa::vapore: figure_.push_back({&im("vapore." + std::to_string(m.tempo / 5 % 16)), c.p, 0.0085f, Figura::meta, 0, 0, 0, 6}); break;
             case Cosa::tubo: break;
-            case Cosa::arredo: figure_.push_back({&arredo(c.nome, c.p, c.ang), posto, FIGURA, Figura::piena, 0, 0, 0, c.rotta ? -12 : 0, c.rotta}); break;
+            case Cosa::arredo:
+                if (c.nome == "cavo" || c.nome == "boa" || c.nome == "idrovora") {      // il capo che frizza, il lume della boa, il volano che gira
+                    const auto q = std::find_if(m.cavi.begin(), m.cavi.end(), [&](const Mondo::Cavo& k) { return &m.cose[static_cast<std::size_t>(k.cosa)] == &c; });
+                    const int fase = q != m.cavi.end() ? q->tempo : 0;
+                    const bool frizza = fase > Mondo::AVVISO && fase < Mondo::SCARICA + 8, lume = m.tempo / 40 % 3 == 0, altra = c.nome == "cavo" ? frizza && m.tempo / 4 % 2 : c.nome == "boa" ? lume : m.aspira() && m.tempo / 5 % 2;
+                    const Punto su{posto.x, posto.y, posto.z + (c.nome == "boa" ? 0.012f * std::sin(static_cast<float>(m.tempo) * 0.035f + c.p.x) : 0.0f)};
+                    figure_.push_back({&arredo(altra ? c.nome + "_b" : c.nome, c.p, c.ang), su, FIGURA, Figura::piena, 0, 0, 0, frizza ? 14 : 0});
+                    if (frizza) alone({su.x, su.y, std::max(su.z, m.livello) + 0.10f}, 6, 1.1f + 0.3f * std::sin(static_cast<float>(m.tempo) * 0.9f)), lampi_.push_back({{su.x, su.y, m.livello + 0.3f}, 3.2f, fase >= Mondo::SCARICA ? 34 : 8 + m.tempo % 7});
+                    if (c.nome == "boa" && lume) alone({su.x, su.y, su.z + 0.78f}, 8, 0.8f, 0.05f);
+                    break;
+                }
+                figure_.push_back({&arredo(c.nome, c.p, c.ang), posto, FIGURA, Figura::piena, 0, 0, 0, c.rotta ? -12 : 0, c.rotta}); break;
         }
     }
     for (const Bomba& b : m.bombe) {                        // in aria gira su se stessa, a terra rotola e si ferma
@@ -565,7 +578,7 @@ void Scena::disegna(Tela& t, const Mondo& m, float fra, bool in_mano) {
 
     for (const Nube& n : m.nubi)                            // un barlume nel cuore del vapore: si trova anche al buio. Fin dove arriva lo dicono i banchi
         alone({n.p.x, n.p.y, n.p.z + 0.42f}, 5, 0.95f * std::min(1.0f, static_cast<float>(n.vita) / 60.0f), 0.0f);
-    resa_.disegna(t, m.mappa(), cam, {m.corrente, m.leva, m.tempo}, figure_, lampi_);
+    resa_.disegna(t, m.mappa(), cam, {m.corrente, m.leva, m.tempo, m.mappa().allagabile() ? m.livello : -9.0f, m.pompe}, figure_, lampi_);
     if (in_mano && m.esito != Esito::persa) arma(t, m, fra);
 }
 
@@ -801,7 +814,7 @@ void Scena::interfaccia(Tela& t, const Mondo& m, bool mirino) {
         break;
     }
     const bool alle_spalle = m.preda() >= 0 && g.lama == 0;
-    const char* invito = alle_spalle ? "V  Elimina in silenzio" : g.trascina >= 0 ? "X  Lascia il corpo" : m.davanti() == Uso::leva ? "E  Apri la saracinesca" : m.davanti() == Uso::quadro ? (m.corrente ? "E  Stacca la corrente" : "E  Riattacca la corrente") : m.davanti() == Uso::uscita ? "E  Sali sul montacarichi"
+    const char* invito = alle_spalle ? "V  Elimina in silenzio" : g.trascina >= 0 ? "X  Lascia il corpo" : m.davanti() == Uso::leva ? "E  Apri la saracinesca" : m.davanti() == Uso::quadro ? (m.corrente ? "E  Stacca la corrente" : "E  Riattacca la corrente") : m.davanti() == Uso::pompa ? (m.pompe ? "E  Ferma le pompe: l'acqua sale" : "E  Accendi le pompe: l'acqua scende") : m.davanti() == Uso::uscita ? "E  Sali sul montacarichi"
                          : m.davanti() == Uso::saracinesca ? (m.mappa().sale.empty() ? "Chiusa. La leva è sul ballatoio, accanto all'altoforno" : "Saracinesca chiusa. Cerca la leva")
                          : m.davanti() == Uso::porta ? (m.serratura() == Serra::oro ? "Serve la chiave d'oro" : m.serratura() == Serra::argento ? "Serve la chiave d'argento" : m.serratura() == Serra::magnete ? "Porta magnetica. Stacca la corrente al quadro" : "E  Apri") : nullptr;
     if (!invito && m.vicina() < 0 && m.corpo() >= 0 && m.allarme == 0) invito = "X  Trascina il corpo";

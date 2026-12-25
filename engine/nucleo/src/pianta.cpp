@@ -11,7 +11,8 @@ namespace officina {
 Livello::Livello(const Richiesta& r, int tentativo) : rich_(r), tentativo_(tentativo) {
     rich_.grandezza = std::clamp(r.grandezza, 1, 3);
     Dado d = Livello::flusso(0);
-    q_ = r.quartiere >= 0 ? static_cast<Quartiere>(r.quartiere % static_cast<int>(Quartiere::QUANTI)) : static_cast<Quartiere>(Dado(r.seme * 2654435761u + 7u).fino(static_cast<int>(Quartiere::QUANTI)));
+    q_ = r.quartiere >= 0 ? static_cast<Quartiere>(r.quartiere % static_cast<int>(Quartiere::QUANTI)) : static_cast<Quartiere>(Dado(r.seme * 2654435761u + 7u).fino(3));
+    if (r.quartiere < 0 && Dado(r.seme * 2246822519u + 13u).fino(4) == 0) q_ = Quartiere::cisterne;       // un sorteggio a parte: gli altri semi restano dove erano
     constexpr int W[] = {38, 50, 62}, H[] = {33, 44, 53};
     const auto g = static_cast<std::size_t>(rich_.grandezza - 1);
     w_ = W[g] + d.fino(5), h_ = H[g] + d.fino(5);
@@ -46,10 +47,11 @@ bool Livello::costruisci() {
     if (!incarico()) return false;
     viste();
     mappa.palette = nome(q_);
-    constexpr const char* T[] = {"Castello", "Bunker", "Officine"};
+    constexpr const char* T[] = {"Castello", "Bunker", "Officine", "Cisterne"};
     mappa.titolo = std::string(T[static_cast<std::size_t>(q_)]) + ", seme " + std::to_string(rich_.seme);
     if (rich_.carattere == Indole::buio || rich_.al_buio)                 // la corrente c'è, ma quasi tutte le lampade sono spente
         for (Luce& l : mappa.luci) if (l.gruppo == Gruppo::elettrica) l.r *= 0.30f, l.g *= 0.32f, l.b *= 0.42f, l.raggio *= 0.8f;
+    if (q_ == Quartiere::cisterne) mappa.acqua_bassa = -0.42f, mappa.acqua_alta = -0.06f, mappa.acqua_ferma = rich_.carattere == Indole::buio || flusso(16).si(0.35f);
     mappa.completa();
     return true;
 }

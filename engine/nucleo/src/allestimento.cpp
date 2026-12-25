@@ -56,7 +56,7 @@ bool Livello::posa(const std::string& che, int x, int y, float ang, float dx, fl
 bool Livello::al_muro(const std::string& che, int i, Dado& d, float sporge, bool angolo) {
     std::vector<Casella> v = celle(i);
     d.mescola(v);
-    const bool alto = che == "armatura" || che == "stendardo" || che == "lance" || che == "stufa" || che == "colonna";
+    const bool alto = che == "armatura" || che == "stendardo" || che == "lance" || che == "stufa" || che == "colonna" || che == "scafandro" || che == "remi";
     float voto = -1e9f;
     Casella scelta;
     int muro = -1;
@@ -171,6 +171,14 @@ void Livello::arreda_sala(int i, Dado& d) {
         }
         return true;
     };
+    auto in_acqua = [&](const char* che, float quota) {     // sul fondo della vasca, oppure sul gradino
+        std::vector<Casella> v = celle(i);
+        std::erase_if(v, [&](const Casella& c) { return mappa.at(c.x, c.y).f != quota || mappa.at(c.x, c.y).soletta(); });
+        d.mescola(v);
+        for (const Casella& c : v) if (posa(che, c.x, c.y, static_cast<float>(d.fino(24) * 15))) return true;
+        return false;
+    };
+    auto boa = [&](float quota) { if (in_acqua("boa", quota)) { const Punto p = mappa.oggetti.back().p; accendi(p.x, p.y, 0.45f, {1.3f, 0.22f, 0.14f}, 3.2f, Gruppo::tremula); } };
     auto file_di = [&](const std::string& che, int quante, float ang_piu = 0) {            // brande e simili: in fila lungo lo stesso muro
         for (int f : lx ? std::array{2, 3, 0, 1} : std::array{0, 1, 2, 3}) {
             std::vector<Casella> v = celle(i);
@@ -322,6 +330,21 @@ void Livello::arreda_sala(int i, Dado& d) {
             al_muro("fusto", i, d, 0, true), al_muro("barile", i, d), tavolo({"caricatore"}, false), al_muro("lavabo", i, d);
             resto = {"fusto", "botte", "giara", "macerie", "vaso"};
             break;
+        case Ruolo::cisterna:
+            fila("lampada", 6.0f, {1.35f, 2.0f, 1.9f}, 7.5f, Gruppo::elettrica);
+            for (int k = 0; k < 1 + r.area() / 90; ++k) in_acqua("cavo", -0.25f);
+            in_acqua("barca", -0.5f), boa(-0.5f);
+            if (r.area() > 90) boa(-0.5f), in_acqua("barca", -0.5f);
+            al_muro("cima", i, d), al_muro("valvola", i, d), al_muro(d.si(0.5f) ? "remi" : "scafandro", i, d), al_muro("bombole", i, d);
+            resto = {"cima", "valvola", "fusto", "botte", "macerie", "remi", "giara"};
+            break;
+        case Ruolo::pompe:
+            fila("lampada", 6.0f, CALDA, 6.5f, Gruppo::elettrica);
+            for (int k = 0; k < 1 + r.area() / 45; ++k) if (!al_centro("idrovora", i, d)) al_muro("idrovora", i, d);
+            al_muro("valvola", i, d), al_muro("valvola", i, d), al_muro("bombole", i, d), al_muro("fusto", i, d, 0, true);
+            if (d.si(0.5f)) in_acqua("cavo", -0.25f);
+            resto = {"valvola", "fusto", "cima", "barile", "macerie", "lavabo"};
+            break;
         case Ruolo::arena:
             // si combatte girando in tondo: il centro resta sgombro, il corredo sta lungo i muri
             fila(castello ? "lampadario" : "lampada", 5.0f, castello ? CALDA : FREDDA, 8.5f, castello ? Gruppo::tremula : Gruppo::elettrica);
@@ -334,6 +357,10 @@ void Livello::arreda_sala(int i, Dado& d) {
                 for (int k = 0; k < 3; ++k) al_muro("lavabo", i, d), al_muro("fusto", i, d);
                 for (int k = 0; k < 3; ++k) for (const Casella& c : celle(i)) if (verso_muro(c.x, c.y) >= 0 && d.si(0.10f) && appendi("gabbia", c.x, c.y)) break;
                 resto = {"fusto", "lavabo", "resti", "giara"};
+            } else if (q_ == Quartiere::cisterne) {
+                boa(-0.25f), boa(-0.25f), in_acqua("barca", -0.25f);
+                for (int k = 0; k < 2; ++k) al_muro("scafandro", i, d), al_muro("bombole", i, d), al_muro("remi", i, d), al_muro("valvola", i, d);
+                resto = {"cima", "bombole", "fusto", "valvola"};
             } else {
                 for (int y = r.y - 1; y <= r.y + r.h; ++y)
                     for (int x = r.x - 1; x <= r.x + r.w; ++x)
@@ -371,13 +398,13 @@ void Livello::arreda_corridoio(int i, Dado& d) {
     const int lungo = lx ? r.w : r.h, largo = lx ? r.h : r.w;
     // lumi sull'asse, uno ogni cinque o sei celle
     const int quanti_lumi = std::max(1, (lungo + 2) / 6);
-    const char* che = q_ == Quartiere::officine ? "lampada" : "lume";
+    const bool ind = q_ == Quartiere::officine || q_ == Quartiere::cisterne;
+    const char* che = ind ? "lampada" : "lume";
     for (int k = 0; k < quanti_lumi; ++k) {
         const float l = static_cast<float>(lungo) * (static_cast<float>(k) + 0.5f) / static_cast<float>(quanti_lumi), m = static_cast<float>(largo) * 0.5f;
         const float x = static_cast<float>(r.x) + (lx ? l : m), y = static_cast<float>(r.y) + (lx ? m : l);
         const Cella& c = mappa.at(static_cast<int>(x), static_cast<int>(y));
         const float t = c.c + c.rialzo;
-        const bool ind = q_ == Quartiere::officine;
         mappa.oggetti.push_back({che, {x, y, ind ? t - 0.02f : t - APPESO}, 0});
         accendi(x, y, ind ? t - 0.42f : t - 0.34f, k % 3 == 2 ? FREDDA : CALDA, 5.2f, Gruppo::elettrica);
         if (k % 2 == 0) accendi(x, y, 0.9f, ROSSA, 5.0f, Gruppo::emergenza);
@@ -386,7 +413,8 @@ void Livello::arreda_corridoio(int i, Dado& d) {
     static const std::vector<std::vector<std::string>> CORREDI[] = {
         {{"armatura", "stendardo", "vaso"}, {"alberello", "vaso", "giara"}, {"botte", "giara", "resti"}, {"ossa", "macerie", "giara", "scheletro"}, {"piantana", "colonna", "spighe"}},
         {{"fusto", "barile", "vaso"}, {"alberello", "vaso", "spighe"}, {"lavabo", "fusto", "ciotola"}, {"stendardo", "giara", "vaso"}, {"botte", "macerie", "barile"}},
-        {{"fusto", "barile", "macerie"}, {"botte", "giara", "fusto"}, {"macerie", "vapore", "barile"}, {"lance", "botte", "giara"}, {"lavabo", "giara", "barile"}}};
+        {{"fusto", "barile", "macerie"}, {"botte", "giara", "fusto"}, {"macerie", "vapore", "barile"}, {"lance", "botte", "giara"}, {"lavabo", "giara", "barile"}},
+        {{"valvola", "fusto", "cima"}, {"scafandro", "bombole", "vaso"}, {"remi", "botte", "cima"}, {"macerie", "valvola", "giara"}, {"lavabo", "barile", "bombole"}}};
     const auto& corredi = CORREDI[static_cast<std::size_t>(q_)];
     std::size_t quale = static_cast<std::size_t>(d.fino(static_cast<int>(corredi.size())));
     auto usato = [&](std::size_t k) {
@@ -418,7 +446,7 @@ void Livello::arreda() {
         const Rett r = nodi_[i].r;
         mappa.sale.push_back({nome(nodi_[i].ruolo), r.x, r.y, r.w, r.h});
     }
-    mappa.ambiente = q_ == Quartiere::officine ? std::array{0.095f, 0.095f, 0.115f} : std::array{0.10f, 0.10f, 0.12f};
+    mappa.ambiente = q_ == Quartiere::officine ? std::array{0.095f, 0.095f, 0.115f} : q_ == Quartiere::cisterne ? std::array{0.085f, 0.115f, 0.125f} : std::array{0.10f, 0.10f, 0.12f};
     mappa.luna_colore = {0.55f, 0.72f, 1.15f}, mappa.luna = {0.34f, 0.22f, 0.91f};
     // si comincia dove la prima sala si vede meglio, con una porta davanti
     const Mappa::Vista v = inquadra(inizio_, 5.0f);
@@ -550,7 +578,7 @@ void Livello::comandante() {
     for (const Casella& c : celle(fine_, false)) if (larga(c, 1)) if (const float v = std::min(10.0f, dalle_porte(c)) + (larga(c, 2) ? 1.5f : 0.0f) + d.fra(0, 1.0f); v > voto) voto = v, scelta = c;
     if (voto < 0) return;                                   // se ne accorge il controllo
     Posto p;
-    p.tipo = q_ == Quartiere::castello ? Tipo::castellano : q_ == Quartiere::bunker ? Tipo::primario : Tipo::fonditore;
+    p.tipo = q_ == Quartiere::castello ? Tipo::castellano : q_ == Quartiere::bunker ? Tipo::primario : q_ == Quartiere::officine ? Tipo::fonditore : Tipo::palombaro;
     p.p = {static_cast<float>(scelta.x) + 0.5f, static_cast<float>(scelta.y) + 0.5f, mappa.at(scelta.x, scelta.y).f}, p.ang = guarda(scelta), p.chi = rich_.capo, p.grado = rich_.grado;
     mappa.posti.push_back(p);
     stato(scelta.x, scelta.y) = usata;

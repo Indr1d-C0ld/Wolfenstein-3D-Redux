@@ -11,11 +11,11 @@ using enum Sup;
 
 }  // namespace
 
-const std::array<Mestiere, 13> MESTIERI{{
-    {Ruolo::refettorio, 6, 2, 2, 48, 400, 6, 1.75f}, {Ruolo::cucina, 3, 2, 1, 20, 72, 4, 1.45f},     {Ruolo::studio, 4, 3, 2, 16, 70, 4, 1.45f},     {Ruolo::caserma, 3, 5, 3, 24, 100, 4, 1.40f},
-    {Ruolo::celle, 4, 2, 0, 42, 170, 6, 1.35f},      {Ruolo::laboratorio, 1, 6, 3, 28, 150, 5, 1.70f}, {Ruolo::infermeria, 1, 4, 1, 20, 80, 4, 1.50f}, {Ruolo::armeria, 3, 4, 3, 20, 100, 4, 1.50f},
-    {Ruolo::magazzino, 2, 3, 6, 24, 400, 4, 1.80f},  {Ruolo::caldaia, 1, 2, 6, 42, 200, 6, 2.00f},   {Ruolo::cripta, 5, 0, 1, 25, 130, 5, 1.10f},    {Ruolo::cortile, 3, 1, 3, 49, 400, 7, 2.60f},
-    {Ruolo::cabina, 1, 2, 3, 16, 50, 4, 1.40f}}};
+const std::array<Mestiere, 15> MESTIERI{{
+    {Ruolo::refettorio, {6, 2, 2, 2}, 48, 400, 6, 1.75f}, {Ruolo::cucina, {3, 2, 1, 2}, 20, 72, 4, 1.45f},     {Ruolo::studio, {4, 3, 2, 2}, 16, 70, 4, 1.45f},     {Ruolo::caserma, {3, 5, 3, 3}, 24, 100, 4, 1.40f},
+    {Ruolo::celle, {4, 2, 0, 2}, 42, 170, 6, 1.35f},      {Ruolo::laboratorio, {1, 6, 3, 3}, 28, 150, 5, 1.70f}, {Ruolo::infermeria, {1, 4, 1, 2}, 20, 80, 4, 1.50f}, {Ruolo::armeria, {3, 4, 3, 3}, 20, 100, 4, 1.50f},
+    {Ruolo::magazzino, {2, 3, 6, 4}, 24, 400, 4, 1.80f},  {Ruolo::caldaia, {1, 2, 6, 2}, 42, 200, 6, 2.00f},   {Ruolo::cripta, {5, 0, 1, 3}, 25, 130, 5, 1.10f},    {Ruolo::cortile, {3, 1, 3, 1}, 49, 400, 7, 2.60f},
+    {Ruolo::cabina, {1, 2, 3, 2}, 16, 50, 4, 1.40f},      {Ruolo::cisterna, {0, 0, 0, 14}, 42, 400, 6, 2.20f}, {Ruolo::pompe, {0, 0, 0, 7}, 20, 110, 4, 1.80f}}};
 
 Pelle pelle_di(Ruolo r, Quartiere q, Dado& d) {
     const bool c = q == Quartiere::castello, o = q == Quartiere::officine;
@@ -24,6 +24,22 @@ Pelle pelle_di(Ruolo r, Quartiere q, Dado& d) {
         tessera_p{tessera, tessera, pavimento, soffitto, {}}, intonaco_p{intonaco, intonaco, pavimento, grigio, {}}, mattone_p{mattone, mattone, pavimento, soffitto, {mattone_scuro}},
         scuro_p{mattone_scuro, mattone_scuro, pav_lamiera, soffitto, {tubi, tubi, mattone}}, lamiera_p{lamiera, lamiera, pav_lamiera, lamiera, {rivetti, tubi}}, rivetti_p{rivetti, rivetti, pav_lamiera, lamiera, {lamiera}},
         cemento_p{cemento, cemento, pavimento, soffitto, {striscia, tubi}};
+    if (q == Quartiere::cisterne) {                         // piastrelle dove si sta all'asciutto, calcare e condotte dove si lavora
+        const Pelle bianca{piastrella, piastrella, pavimento, soffitto, {manometri}}, cava{calcare, calcare, selciato, calcare, {condotta, condotta, oblo}}, tecnica{piastrella, calcare, pav_lamiera, calcare, {condotta, manometri, oblo}};
+        switch (r) {
+            case Ruolo::cisterna: { Pelle p = d.si(0.5f) ? cava : tecnica; p.pav = pavimento; return p; }
+            case Ruolo::pompe: return tecnica;
+            case Ruolo::arena: { Pelle p = cava; p.pav = pavimento; return p; }
+            case Ruolo::cucina: case Ruolo::infermeria: case Ruolo::refettorio: case Ruolo::laboratorio: return bianca;
+            case Ruolo::studio: return d.si(0.5f) ? legno_p : bianca;
+            case Ruolo::caserma: return d.si(0.5f) ? intonaco_p : bianca;
+            case Ruolo::celle: return blu_p;
+            case Ruolo::cortile: { Pelle p = cava; p.sof = Sup::cielo; return p; }
+            case Ruolo::cripta: case Ruolo::caldaia: return cava;
+            case Ruolo::tesoreria: case Ruolo::armeria: case Ruolo::montacarichi: return rivetti_p;
+            default: return tecnica;
+        }
+    }
     auto fra = [&](std::vector<Pelle> v) { return d.uno_di(v); };
     switch (r) {
         case Ruolo::refettorio: return c ? fra({pietra_p, pietra_p, marmo_p}) : o ? mattone_p : intonaco_p;
@@ -47,11 +63,11 @@ Pelle pelle_di(Ruolo r, Quartiere q, Dado& d) {
 }
 
 const char* nome(Ruolo r) {
-    constexpr const char* n[] = {"corridoio", "ingresso", "montacarichi", "refettorio", "cucina", "studio", "caserma", "celle", "laboratorio", "infermeria", "armeria", "magazzino", "caldaia", "cripta", "cortile", "tesoreria", "cabina", "arena"};
+    constexpr const char* n[] = {"corridoio", "ingresso", "montacarichi", "refettorio", "cucina", "studio", "caserma", "celle", "laboratorio", "infermeria", "armeria", "magazzino", "caldaia", "cripta", "cortile", "tesoreria", "cabina", "arena", "cisterna", "pompe"};
     return n[static_cast<std::size_t>(r)];
 }
 const char* nome(Quartiere q) {
-    constexpr const char* n[] = {"castello", "bunker", "officine"};
+    constexpr const char* n[] = {"castello", "bunker", "officine", "cisterne"};
     return n[static_cast<std::size_t>(q)];
 }
 
@@ -64,7 +80,10 @@ void Livello::ruoli() {
         p_mattone{mattone, mattone, pavimento, soffitto, {mattone_scuro}}, p_lamiera{lamiera, lamiera, pav_lamiera, lamiera, {tubi}}, p_cemento{cemento, cemento, pavimento, soffitto, {striscia}}, p_rivetti{rivetti, rivetti, pav_lamiera, lamiera, {lamiera}};
     if (q_ == Quartiere::castello) vie = {p_pietra, p_legno, p_blu, p_marmo, p_rosso};
     else if (q_ == Quartiere::bunker) vie = {p_acciaio, p_intonaco, p_tessera, p_rosso, p_marmo};
-    else vie = {p_mattone, p_lamiera, p_cemento, p_rivetti, p_mattone};
+    else if (q_ == Quartiere::cisterne) {
+        const Pelle bianca{piastrella, piastrella, pavimento, soffitto, {manometri}}, cava{calcare, calcare, selciato, calcare, {condotta, oblo}}, tubiera{calcare, piastrella, pav_lamiera, soffitto, {condotta, manometri}};
+        vie = {bianca, cava, tubiera, p_cemento, p_mattone};
+    } else vie = {p_mattone, p_lamiera, p_cemento, p_rivetti, p_mattone};
     d.mescola(vie);
 
     std::vector<int> sale;
@@ -96,14 +115,14 @@ void Livello::ruoli() {
         float somma = 0;
         for (const Mestiere& m : MESTIERI) {
             if (n.r.area() < m.min || n.r.area() > m.max || std::min(n.r.w, n.r.h) < m.lato) continue;
-            float p = static_cast<float>(q_ == Quartiere::castello ? m.castello : q_ == Quartiere::bunker ? m.bunker : m.officine);
+            float p = static_cast<float>(m.peso[static_cast<std::size_t>(q_)]);
             // il carattere del piano: più armerie in un arsenale, più corsie in una corsia
             if (rich_.carattere == Indole::arsenale) p *= m.r == Ruolo::armeria ? 5.0f : m.r == Ruolo::caserma ? 2.5f : 1.0f;
             if (rich_.carattere == Indole::corsia) p *= m.r == Ruolo::infermeria ? 6.0f : m.r == Ruolo::laboratorio ? 3.0f : m.r == Ruolo::cripta ? 2.0f : 1.0f;
             if (rich_.carattere == Indole::caveau) p *= m.r == Ruolo::studio ? 4.0f : m.r == Ruolo::refettorio || m.r == Ruolo::magazzino ? 1.8f : 1.0f;
-            for (int k = usati[m.r]; k > 0; --k) p *= 0.30f;
+            for (int k = usati[m.r]; k > 0; --k) p *= m.r == Ruolo::cisterna ? 0.55f : 0.30f;
             // chi ha i comandi sta dove hanno senso
-            if (n.premio == 3) p *= m.r == Ruolo::caldaia || m.r == Ruolo::magazzino || m.r == Ruolo::cabina ? 9.0f : 0.4f;
+            if (n.premio == 3) p *= m.r == Ruolo::caldaia || m.r == Ruolo::magazzino || m.r == Ruolo::cabina || m.r == Ruolo::pompe ? 9.0f : 0.4f;
             if (n.premio == 4) p = m.r == Ruolo::cabina ? 60.0f : m.r == Ruolo::caldaia || m.r == Ruolo::laboratorio ? p * 5 : p * 0.2f;
             if (n.premio == 1 || n.premio == 2) p *= m.r == Ruolo::studio || m.r == Ruolo::cripta || m.r == Ruolo::laboratorio || m.r == Ruolo::armeria ? 4.0f : m.r == Ruolo::cortile ? 0.0f : 1.0f;
             for (const Lato& l : lati_)                     // mai lo stesso mestiere in due sale che si toccano
@@ -130,8 +149,8 @@ void Livello::posa_celle() {
             c.f = 0, c.c = n.c, c.pav = n.pelle.pav, c.sof = n.pelle.sof, c.lato = n.pelle.lato, c.alto = n.pelle.alto;
             if (n.ruolo == Ruolo::cortile) c.cielo = c.bagnato = true;
             // in castello e nei passaggi di mattoni i corridoi hanno la volta
-            const bool pietre = c.lato == pietra || c.lato == blu || c.lato == marmo || c.lato == mattone || c.lato == mattone_rosso;
-            if (n.corridoio && pietre && std::min(n.r.w, n.r.h) <= 3) c.volta = n.r.w > n.r.h ? Cella::lungo_x : Cella::lungo_y, c.c = 1.0f, c.rialzo = 0.38f, c.sof = c.lato == mattone ? mattone : c.lato == mattone_rosso ? mattone_rosso : pietra;
+            const bool pietre = c.lato == pietra || c.lato == blu || c.lato == marmo || c.lato == mattone || c.lato == mattone_rosso || c.lato == calcare;
+            if (n.corridoio && pietre && std::min(n.r.w, n.r.h) <= 3) c.volta = n.r.w > n.r.h ? Cella::lungo_x : Cella::lungo_y, c.c = 1.0f, c.rialzo = 0.38f, c.sof = c.lato == mattone ? mattone : c.lato == mattone_rosso ? mattone_rosso : c.lato == calcare ? calcare : pietra;
             mappa.at(x, y) = c;
             stato(x, y) = libera;
         }
@@ -157,6 +176,7 @@ void Livello::posa_varchi() {
                 c.volta = l.lungo_x ? Cella::lungo_x : Cella::lungo_y, c.c = 0.95f, c.rialzo = 0.28f, c.sof = pietra;
                 if (q_ != Quartiere::castello) c.sof = mattone_rosso;
                 if (q_ == Quartiere::officine) c.sof = mattone;
+                if (q_ == Quartiere::cisterne) c.sof = calcare;
             }
             mappa.at(q.x, q.y) = c;
             // davanti a ogni passaggio resta libero
@@ -206,7 +226,14 @@ void Livello::struttura() {
     Dado d = flusso(6);
     for (std::size_t i = 0; i < nodi_.size(); ++i) {
         const Nodo& n = nodi_[i];
-        if (n.corridoio) continue;
+        if (n.corridoio) {                                  // nelle Cisterne in mezzo a un corridoio largo può correre un canale
+            const bool lx = n.r.w > n.r.h;
+            if (q_ != Quartiere::cisterne || std::min(n.r.w, n.r.h) != 3 || !d.si(0.5f)) continue;
+            for (const Casella& c : celle(static_cast<int>(i), false)) mappa.at(c.x, c.y).lato = vasca;
+            for (const Casella& c : celle(static_cast<int>(i)))
+                if (lx ? c.y == n.r.y + 1 && c.x > n.r.x && c.x < n.r.x + n.r.w - 1 : c.x == n.r.x + 1 && c.y > n.r.y && c.y < n.r.y + n.r.h - 1) mappa.at(c.x, c.y).f = -0.25f, mappa.at(c.x, c.y).pav = fondo;
+            continue;
+        }
         const Rett r = n.r;
         const bool lx = r.w >= r.h;                         // il lato lungo va da ovest a est
         const int lungo = lx ? r.w : r.h, corto = lx ? r.h : r.w;
@@ -215,7 +242,7 @@ void Livello::struttura() {
         auto tonda = [&](int l, int s) {
             const Casella c = cella(l, s);
             if (stato(c.x, c.y) != libera) return;
-            at(c).tondo = true, at(c).lato = at(c).alto = q_ == Quartiere::officine ? pilastro : marmo, stato(c.x, c.y) = piena;
+            at(c).tondo = true, at(c).lato = at(c).alto = q_ == Quartiere::officine ? pilastro : q_ == Quartiere::cisterne ? calcare : marmo, stato(c.x, c.y) = piena;
             if (q_ == Quartiere::officine) at(c).alto = cemento;
             if (!collegata(n)) at(c).tondo = false, at(c).lato = n.pelle.lato, at(c).alto = n.pelle.alto, stato(c.x, c.y) = libera;
         };
@@ -232,6 +259,24 @@ void Livello::struttura() {
                     else if (quota < 0) at(c).lato = bordo;
                 }
             return true;
+        };
+        // Una vasca: un giro asciutto lungo i muri, un gradino, il fondo. Le passerelle la scavalcano a filo del pavimento
+        auto bacino = [&](float gradino_, float giu) {
+            if (corto < 5 || lungo < 5) return false;
+            for (const Casella& c : celle(static_cast<int>(i), false)) {
+                const int m = std::min({c.x - r.x, c.y - r.y, r.x + r.w - 1 - c.x, r.y + r.h - 1 - c.y});
+                at(c).lato = vasca;
+                if (m > 0) at(c).f = m == 1 ? gradino_ : giu, at(c).pav = fondo;
+            }
+            return true;
+        };
+        auto passerella = [&](int l, int s, bool di_traverso) {     // da una sponda all'altra, passando per (l, s)
+            for (int k = 1; k < (di_traverso ? corto : lungo) - 1; ++k) {
+                const Casella c = di_traverso ? cella(l, k) : cella(k, s);
+                if (di(c.x, c.y) < 0) continue;
+                at(c).s0 = -0.12f, at(c).s1 = 0.0f, at(c).sol = grata;
+                if (stato(c.x, c.y) == libera) stato(c.x, c.y) = riservata;
+            }
         };
         auto ballatoio = [&]() {                            // una passerella sul lato lungo, con la scala in linea
             if (lungo < 10 || corto < 6) return false;
@@ -341,7 +386,29 @@ void Livello::struttura() {
                 if (!(corto >= 7 && d.si(0.6f) && fossa(-0.25f, cemento, striscia, 2))) sagoma();
                 break;
             case Ruolo::tesoreria: if (corto >= 6) fossa(0.25f, marmo, gradino, 2); break;
+            case Ruolo::cisterna: {
+                if (!bacino(-0.25f, -0.5f)) break;
+                const int l = lungo / 2 + d.tra(-1, 1);
+                passerella(l, 0, true);
+                if (corto >= 10) passerella(0, corto / 2, false);
+                if (lungo >= 14) passerella(l > lungo / 2 ? 3 : lungo - 4, 0, true);
+                for (int q = 2; q < lungo - 2; q += 5) if (corto >= 8) for (int s : {2, corto - 3}) if (!at(cella(q, s)).soletta()) tonda(q, s);
+                break;
+            }
+            case Ruolo::pompe: if (!(corto >= 6 && d.si(0.6f) && fossa(-0.25f, fondo, vasca, 2)) && lungo >= 7) pilastri(3); break;
             case Ruolo::arena: {
+                if (q_ == Quartiere::cisterne) {            // un bacino basso con quattro isole asciutte: chi ci sta sopra non prende la scossa
+                    bacino(-0.25f, -0.25f);
+                    for (int a : {lungo / 4, lungo - 1 - lungo / 4})
+                        for (int b : {corto / 4, corto - 1 - corto / 4}) {
+                            const int s = std::clamp(b, 2, corto - 3), l = std::clamp(a, 2, lungo - 3);
+                            for (int u = 0; u < 2; ++u)
+                                for (int w = 0; w < 2; ++w)
+                                    if (const Casella c = cella(l < lungo / 2 ? l + u : l - u, s < corto / 2 ? s + w : s - w); di(c.x, c.y) >= 0) at(c).f = 0, at(c).pav = pav_lamiera, at(c).lato = calcare;
+                            tonda(l, s);
+                        }
+                    break;
+                }
                 // due file di colonne e qualche cassa bassa: ripari che si vedono, con giri larghi intorno
                 const int s0 = corto >= 11 ? 3 : 2;
                 for (int l = 2 + (lungo - 5) % 4 / 2; l < lungo - 1; l += 4) tonda(l, s0), tonda(l, corto - 1 - s0);
@@ -419,32 +486,44 @@ void Livello::pelli() {
                 if (nodi_[static_cast<std::size_t>(n)].ruolo == Ruolo::arena && q_ == Quartiere::officine && c.uso == Uso::niente && (f > 1 ? x : y) % 4 == 1) c.pelle[k] = forno, c.pelle_alta[k] = mattone_scuro;
             }
         }
-    // leva, quadro e montacarichi: sulla parete più lontana dalle porte, davanti a una cella libera
-    for (std::size_t i = 0; i < nodi_.size(); ++i) {
-        Nodo& n = nodi_[i];
-        if (n.premio < 3) continue;
-        float voto = -1e9f;
-        Casella muro, davanti;
-        int faccia = -1;
-        for (const Casella& c : celle(static_cast<int>(i))) {
-            if (mappa.at(c.x, c.y).f != 0 || mappa.at(c.x, c.y).soletta()) continue;
-            for (int f = 0; f < 4; ++f) {
-                const int x = c.x + DX[f], y = c.y + DY[f];
-                if (di(x, y) != -1 || mappa.at(x, y).uso != Uso::niente || x < 0 || y < 0) continue;
-                float q = d.fra(0, 1.5f);
-                for (int e : n.passaggi) for (const Casella& p : lati_[static_cast<std::size_t>(e)].varco) q += 0.25f * std::min(8.0f, conti::ipotenusa(static_cast<float>(p.x - c.x), static_cast<float>(p.y - c.y)));
-                for (int s : {-1, 1}) if (di(x + (f > 1 ? s : 0), y + (f < 2 ? s : 0)) == -1 && di(c.x + (f > 1 ? s : 0), c.y + (f < 2 ? s : 0)) >= 0) q += 1.2f;      // non in un angolo
-                if (q > voto) voto = q, muro = {x, y}, davanti = c, faccia = f ^ 1;
-            }
+    for (std::size_t i = 0; i < nodi_.size(); ++i)
+        if (const int p = nodi_[i].premio; p >= 3) comando(static_cast<int>(i), p == 3 ? Uso::leva : p == 4 ? Uso::quadro : Uso::uscita, p == 3 ? leva : p == 4 ? quadro : uscita, p == 3 ? std::array{1.5f, 1.0f, 0.6f} : p == 4 ? std::array{0.9f, 1.05f, 1.2f} : std::array{0.62f, 0.98f, 0.70f}, d);
+    if (q_ != Quartiere::cisterne) return;
+    // il comando delle pompe: in ogni sala macchine e nell'arena; se il piano non ne ha, dove c'è l'acqua o appena si può
+    int messi = 0;
+    auto prova = [&](auto&& buona, int quanti_c) {
+        for (std::size_t i = 0; i < nodi_.size() && messi < quanti_c; ++i)
+            if (!nodi_[i].corridoio && !nodi_[i].segreto && buona(nodi_[i])) messi += comando(static_cast<int>(i), Uso::pompa, pompa, {0.55f, 1.0f, 0.95f}, d);
+    };
+    prova([](const Nodo& n) { return n.ruolo == Ruolo::pompe || n.ruolo == Ruolo::arena; }, 99);
+    if (messi < 2) prova([](const Nodo& n) { return n.ruolo == Ruolo::cisterna; }, 2);
+    if (!messi) prova([](const Nodo& n) { return n.ruolo != Ruolo::cortile; }, 1);
+}
+
+// Sulla parete più lontana dalle porte, davanti a una cella libera; se non c'è posto se ne accorge il controllo
+bool Livello::comando(int i, Uso u, Sup s, std::array<float, 3> colore, Dado& d) {
+    const Nodo& n = nodi_[static_cast<std::size_t>(i)];
+    float voto = -1e9f;
+    Casella muro, davanti;
+    int faccia = -1;
+    for (const Casella& c : celle(i)) {
+        if (mappa.at(c.x, c.y).f != 0 || mappa.at(c.x, c.y).soletta()) continue;
+        for (int f = 0; f < 4; ++f) {
+            const int x = c.x + DX[f], y = c.y + DY[f];
+            if (di(x, y) != -1 || mappa.at(x, y).uso != Uso::niente || x < 0 || y < 0) continue;
+            float q = d.fra(0, 1.5f);
+            for (int e : n.passaggi) for (const Casella& p : lati_[static_cast<std::size_t>(e)].varco) q += 0.25f * std::min(8.0f, conti::ipotenusa(static_cast<float>(p.x - c.x), static_cast<float>(p.y - c.y)));
+            for (int k : {-1, 1}) if (di(x + (f > 1 ? k : 0), y + (f < 2 ? k : 0)) == -1 && di(c.x + (f > 1 ? k : 0), c.y + (f < 2 ? k : 0)) >= 0) q += 1.2f;      // non in un angolo
+            if (q > voto) voto = q, muro = {x, y}, davanti = c, faccia = f ^ 1;
         }
-        if (faccia < 0) continue;                           // se ne accorge il controllo
-        Cella& c = mappa.at(muro.x, muro.y);
-        c.uso = n.premio == 3 ? Uso::leva : n.premio == 4 ? Uso::quadro : Uso::uscita;
-        c.pelle[static_cast<std::size_t>(faccia)] = n.premio == 3 ? leva : n.premio == 4 ? quadro : uscita;
-        stato(davanti.x, davanti.y) = riservata;
-        const float lx = static_cast<float>(davanti.x) + 0.5f + 0.30f * static_cast<float>(DX[faccia]), ly = static_cast<float>(davanti.y) + 0.5f + 0.30f * static_cast<float>(DY[faccia]);
-        accendi(lx, ly, 0.85f, n.premio == 3 ? std::array{1.5f, 1.0f, 0.6f} : n.premio == 4 ? std::array{0.9f, 1.05f, 1.2f} : std::array{0.62f, 0.98f, 0.70f}, 2.4f, Gruppo::fissa);
     }
+    if (faccia < 0) return false;
+    Cella& c = mappa.at(muro.x, muro.y);
+    c.uso = u, c.pelle[static_cast<std::size_t>(faccia)] = s;
+    stato(davanti.x, davanti.y) = riservata;
+    const float lx = static_cast<float>(davanti.x) + 0.5f + 0.30f * static_cast<float>(DX[faccia]), ly = static_cast<float>(davanti.y) + 0.5f + 0.30f * static_cast<float>(DY[faccia]);
+    accendi(lx, ly, 0.85f, colore, 2.4f, Gruppo::fissa);
+    return true;
 }
 
 }  // namespace officina

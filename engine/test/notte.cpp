@@ -111,7 +111,7 @@ TEST_SUITE("spedizione") {
     }
     TEST_CASE("ogni carattere di piano, arena compresa, supera il collaudo in ogni quartiere") {
         std::vector<std::future<std::string>> v;
-        for (int q = 0; q < 3; ++q)
+        for (int q = 0; q < 4; ++q)
             for (int k = 0; k < static_cast<int>(Indole::QUANTI); ++k)
                 v.push_back(std::async(std::launch::async, [q, k] {
                     Richiesta r{static_cast<std::uint32_t>(100 + 17 * q + k), 2, q};
@@ -127,7 +127,7 @@ TEST_SUITE("spedizione") {
         for (auto& f : v) CHECK(f.get() == "");
     }
     TEST_CASE("finché chi comanda è vivo il montacarichi non parte; caduto lui, si esce") {
-        for (const Tipo t : {Tipo::castellano, Tipo::primario, Tipo::fonditore}) {
+        for (const Tipo t : {Tipo::castellano, Tipo::primario, Tipo::fonditore, Tipo::palombaro}) {
             Mondo m = sala({{t, {5.5f, 1.5f, 0}, 0}}, 3);
             REQUIRE(m.comandante() == 0);
             m.invulnerabile = true, m.g.p = {18.4f, 3.5f, 0}, m.g.ang = 0;
@@ -163,10 +163,10 @@ TEST_SUITE("spedizione") {
     }
     TEST_CASE("chi comanda ha una figura per ogni gesto e per ogni lato, e sulla mappa ogni quartiere ha la sua palette") {
         Risorse r;
-        r.leggi(std::string(DATI) + "/serie/soldati.pak"), r.leggi(std::string(DATI) + "/serie/capi.pak");
+        r.leggi(std::string(DATI) + "/serie/soldati.pak"), r.leggi(std::string(DATI) + "/serie/capi.pak"), r.leggi(std::string(DATI) + "/serie/cisterne.pak");
         r.colora(Palette::carica(std::string(DATI) + "/palette/fonderia.pal"));
         std::set<std::string> fatte;
-        for (const Tipo t : {Tipo::castellano, Tipo::primario, Tipo::fonditore})
+        for (const Tipo t : {Tipo::castellano, Tipo::primario, Tipo::fonditore, Tipo::palombaro})
             for (int f = 0; f <= static_cast<int>(Fase::morto); ++f)
                 for (int casi = 0; casi < 12; ++casi)
                     for (const int tempo : {0, 6, 14, 30, 60, 200}) {
@@ -218,7 +218,7 @@ TEST_SUITE("spedizione") {
             }
             CAPTURE(nome(static_cast<Brano>(b)));
             CHECK(assalto > 1.0);                           // si sente
-            if (b >= static_cast<int>(Brano::castello) && b <= static_cast<int>(Brano::officine)) CHECK(assalto > calma);
+            if (b >= static_cast<int>(Brano::castello) && b <= static_cast<int>(Brano::cisterne)) CHECK(assalto > calma);
         }
     }
 }
@@ -432,7 +432,7 @@ TEST_SUITE("effetti") {
     }
     TEST_CASE("la scena disegna ogni momento di uno scontro, arene comprese, senza chiedere immagini che non ci sono") {
         std::vector<std::future<std::string>> v;
-        for (int q = 0; q < 3; ++q)
+        for (int q = 0; q < 4; ++q)
             v.push_back(std::async(std::launch::async, [q]() -> std::string {
                 try {
                     Richiesta r{static_cast<std::uint32_t>(70 + q), 1, q};

@@ -14,7 +14,7 @@ constexpr float PI = 3.14159265358979f;
 using S = Scena;
 constexpr std::array<const char*, 11> NOMI{"Seleziona", "Sala", "Muro", "Passaggi", "Comandi", "Superfici", "Quote", "Oggetti", "Nemici", "Luci", "Partenza"};
 constexpr std::array<const char*, 11> TASTI{"V", "S", "W", "P", "K", "T", "H", "O", "N", "L", "B"};
-constexpr std::array<const char*, 5> PALETTE{"castello", "bunker", "officine", "fonderia", "quartieri"};
+constexpr std::array<const char*, 6> PALETTE{"castello", "bunker", "officine", "cisterne", "fonderia", "quartieri"};
 
 struct Pronto { const char* nome; Sup lato, alto, pav, sof; };
 constexpr Pronto PRONTI[] = {
@@ -22,10 +22,11 @@ constexpr Pronto PRONTI[] = {
     {"Legno", Sup::legno, Sup::legno, Sup::legno, Sup::soffitto}, {"Marmo", Sup::marmo, Sup::marmo, Sup::pavimento, Sup::soffitto}, {"Prigione", Sup::blu, Sup::blu_alta, Sup::selciato, Sup::soffitto},
     {"Acciaio", Sup::acciaio, Sup::acciaio, Sup::pav_lamiera, Sup::lamiera}, {"Mattone rosso", Sup::mattone_rosso, Sup::mattone_rosso, Sup::pavimento, Sup::soffitto}, {"Piastrelle", Sup::tessera, Sup::tessera, Sup::pavimento, Sup::soffitto},
     {"Mattone", Sup::mattone, Sup::mattone, Sup::pavimento, Sup::soffitto}, {"Caldaia", Sup::mattone_scuro, Sup::mattone_scuro, Sup::pav_lamiera, Sup::soffitto}, {"Lamiera", Sup::lamiera, Sup::rivetti, Sup::pav_lamiera, Sup::lamiera},
-    {"Cemento", Sup::cemento, Sup::cemento, Sup::pavimento, Sup::soffitto}, {"Rivetti", Sup::rivetti, Sup::rivetti, Sup::pav_lamiera, Sup::lamiera}};
+    {"Cemento", Sup::cemento, Sup::cemento, Sup::pavimento, Sup::soffitto}, {"Rivetti", Sup::rivetti, Sup::rivetti, Sup::pav_lamiera, Sup::lamiera},
+    {"Cisterna", Sup::calcare, Sup::calcare, Sup::piastrella, Sup::calcare}};
 constexpr Sup STESE[] = {Sup::pietra, Sup::pietra_alta, Sup::muschio, Sup::roccia, Sup::marmo, Sup::marmo_crepa, Sup::marmo_scarico, Sup::carta, Sup::legno, Sup::blu, Sup::blu_alta, Sup::cella_blu, Sup::cella_ossa, Sup::mattone_rosso, Sup::mattone_misto,
                          Sup::mattone, Sup::mattone_scuro, Sup::cemento, Sup::striscia, Sup::tessera, Sup::acciaio, Sup::divieto, Sup::lamiera, Sup::rivetti, Sup::tubi, Sup::ventola, Sup::forno, Sup::neon, Sup::pavimento, Sup::pav_lamiera, Sup::selciato, Sup::soffitto, Sup::trave,
-                         Sup::gradino, Sup::pilastro, Sup::cassa, Sup::cassa_bassa, Sup::cielo};
+                         Sup::gradino, Sup::pilastro, Sup::cassa, Sup::cassa_bassa, Sup::piastrella, Sup::calcare, Sup::vasca, Sup::fondo, Sup::condotta, Sup::manometri, Sup::oblo, Sup::cielo};
 
 struct Famiglia { const char* nome; std::vector<const char*> che; };
 const std::vector<Famiglia>& famiglie() {
@@ -34,7 +35,8 @@ const std::vector<Famiglia>& famiglie() {
         {"Luci e appesi", {"lume", "lampadario", "lampada", "piantana", "pentole", "gabbia", "gabbia_ossa", "appeso", "fiamma", "vapore"}},
         {"Da usare", {"caricatore", "cartucce", "pallettoni", "dardi", "razzi", "tanica", "granata", "cura", "pasto", "siero", "vita", "mappa", "modulo", "chiave_oro", "chiave_argento", "pistola", "mitra", "fucile", "rotante", "doppietta", "balestra", "segnalatore", "lanciafiamme", "cassa1", "cassa2", "cassa3"}},
         {"Valori", {"croce", "medaglia", "calice", "scrigno", "corona", "veste", "reperto"}},
-        {"Incarichi", {"radio", "forziere", "munizionamento", "prigioniero", "generatore", "coltura", "carica", "combinazione", "dispaccio"}}};
+        {"Incarichi", {"radio", "forziere", "munizionamento", "prigioniero", "generatore", "coltura", "carica", "combinazione", "dispaccio"}},
+        {"Acqua", {"idrovora", "valvola", "bombole", "scafandro", "remi", "cima", "barca", "boa", "cavo"}}};
     return v;
 }
 const std::vector<std::string>& valori() {                  // i tesori, gli abiti e tutti i reperti
@@ -53,7 +55,8 @@ std::string leggibile(const std::string& t) {
         {"pistola", "Pistola, di rarità a sorte"}, {"mitra", "Mitra, di rarità a sorte"}, {"fucile", "Fucile, di rarità a sorte"}, {"rotante", "Rotante, di rarità a sorte"}, {"doppietta", "Doppietta, di rarità a sorte"}, {"balestra", "Balestra, di rarità a sorte"}, {"segnalatore", "Pistola lanciarazzi, di rarità a sorte"}, {"lanciafiamme", "Lanciafiamme, di rarità a sorte"}, {"cassa1", "Cassa comune: due pezzi, se ne prende uno"}, {"cassa2", "Cassa buona: due pezzi, se ne prende uno"}, {"cassa3", "Cassa ricca: due pezzi, se ne prende uno"},
         {"croce", "Croce, vale 100"}, {"medaglia", "Medaglia, vale 250"}, {"calice", "Calice, vale 500"}, {"scrigno", "Scrigno, vale 1000"}, {"corona", "Corona, vale 5000"}, {"veste", "Un capo d'abbigliamento a sorte"}, {"reperto", "Un reperto a sorte"},
         {"radio", "Radio: farla tacere"}, {"forziere", "Forziere con le carte: si apre ascoltandolo"}, {"munizionamento", "Deposito: vuole una carica, o una granata"}, {"prigioniero", "Prigioniero: tagliargli le corde"}, {"generatore", "Generatore: vanno fermati tutti"},
-        {"coltura", "Coltura: vanno svuotate tutte"}, {"carica", "La carica per il deposito"}, {"combinazione", "La combinazione del forziere"}, {"dispaccio", "Il dispaccio: meglio addosso a un ufficiale"}};
+        {"coltura", "Coltura: vanno svuotate tutte"}, {"carica", "La carica per il deposito"}, {"combinazione", "La combinazione del forziere"}, {"dispaccio", "Il dispaccio: meglio addosso a un ufficiale"},
+        {"idrovora", "Idrovora: gira finché le pompe vanno"}, {"scafandro", "Scafandro appeso"}, {"bombole", "Bombole d'aria"}, {"cima", "Cima arrotolata"}, {"barca", "Barca: galleggia"}, {"boa", "Boa: galleggia, con la sua luce"}, {"cavo", "Cavo scoperto: fulmina chi sta nell'acqua lì vicino"}};
     for (const auto& [a, b] : v) if (t == a) return b;
     if (t.starts_with("r_")) if (const int k = reperto_di(t.substr(2)); k >= 0) return std::string(reperto(k).nome) + ", reperto";
     std::string q = t;
@@ -92,7 +95,7 @@ bool Editor::gradini(int x, int y, int w, const std::string& s, float& v, float 
     s_->piccolo.disegna(*t_, x, y, s, c(S::osso));
     char r[32];
     std::snprintf(r, sizeof r, passo >= 1 ? "%.0f%s" : "%.2f%s", static_cast<double>(v), dopo);
-    const float era = v;
+    const float era = std::clamp(std::round(v / passo) * passo, minimo, massimo);        // arrotondare quello che si legge non è una modifica
     if (bottone(x + w - 84, y - 3, 14, 13, "-")) v -= passo;
     if (bottone(x + w - 14, y - 3, 14, 13, "+")) v += passo;
     s_->piccolo.disegna(*t_, x + w - 42, y, r, c(S::bianco), Allinea::centro);
@@ -264,8 +267,8 @@ void Editor::pannelli() {
 
 int Editor::pann_sup(int y, Sup& s) {
     int k = 0;
-    for (Sup q : STESE) { if (quadretto(PX + 10 + k % 6 * 36, y + k / 6 * 36, 32, q, s == q)) s = q; ++k; }
-    return y + (k + 5) / 6 * 36 + 4;
+    for (Sup q : STESE) { if (quadretto(PX + 10 + k % 7 * 31, y + k / 7 * 31, 28, q, s == q)) s = q; ++k; }
+    return y + (k + 6) / 7 * 31 + 4;
 }
 
 void Editor::pann_strumento(int y) {
@@ -317,8 +320,8 @@ void Editor::pann_strumento(int y) {
             nota("Il muro deve essere spesso una cella, con una sala per parte e muro ai due lati.");
             break;
         case comandi:
-            elenco({{"Leva", "Alza le saracinesche e dà l'allarme."}, {"Quadro", "Stacca la corrente: si apre la porta magnetica e cala il buio."}, {"Uscita", "Il montacarichi. Senza, la mappa non si finisce."}}, comando_, 3);
-            quadretto(x + 41, y, 130, comando_ == 0 ? Sup::leva : comando_ == 1 ? Sup::quadro : Sup::uscita, false), y += 140;
+            elenco({{"Leva", "Alza le saracinesche e dà l'allarme."}, {"Quadro", "Stacca la corrente: si apre la porta magnetica e cala il buio."}, {"Uscita", "Il montacarichi. Senza, la mappa non si finisce."}, {"Pompe", "Ferma e riaccende le pompe. L'acqua si regola nella scheda Mappa."}}, comando_, 2);
+            quadretto(x + 41, y, 130, comando_ == 0 ? Sup::leva : comando_ == 1 ? Sup::quadro : comando_ == 2 ? Sup::uscita : Sup::pompa, false), y += 140;
             nota("Si mette sulla faccia del muro che guarda la sala, e porta una piccola luce sua.");
             break;
         case superfici:
@@ -342,7 +345,7 @@ void Editor::pann_strumento(int y) {
             nota("In questo strumento la pianta mostra le quote, da vicino.");
             break;
         case oggetti: {
-            for (int k = 0; k < 5; ++k) if (bottone(x + k % 2 * 108, y + k / 2 * 20, 104, 17, famiglie()[static_cast<std::size_t>(k)].nome, gruppo_ == k)) gruppo_ = k;
+            for (int k = 0; k < static_cast<int>(famiglie().size()); ++k) if (bottone(x + k % 2 * 108, y + k / 2 * 20, 104, 17, famiglie()[static_cast<std::size_t>(k)].nome, gruppo_ == k)) gruppo_ = k;
             y += 66;
             std::vector<std::string> v;
             if (gruppo_ == 3) v = valori(); else for (const char* k : famiglie()[static_cast<std::size_t>(gruppo_)].che) v.emplace_back(k);
@@ -369,9 +372,10 @@ void Editor::pann_strumento(int y) {
 bool Editor::pann_posto(int& y, Posto& p) {
     const int x = PX + 10, w = PW - 20;
     bool si = false;
-    constexpr const char* CHI[] = {"Guardia", "Scelto: mitra, preciso", "Ufficiale: comanda la squadra", "Mutante: non sente dolore", "Cane: veloce, non apre le porte", "Il Castellano: comanda. L'uscita aspetta che cada", "Il Primario: comanda. L'uscita aspetta che cada", "Il Fonditore: comanda. L'uscita aspetta che cada"};
+    constexpr const char* CHI[] = {"Guardia", "Scelto: mitra, preciso", "Ufficiale: comanda la squadra", "Mutante: non sente dolore", "Cane: veloce, non apre le porte", "Il Castellano: comanda. L'uscita aspetta che cada", "Il Primario: comanda. L'uscita aspetta che cada", "Il Fonditore: comanda. L'uscita aspetta che cada", "Il Palombaro: comanda. L'uscita aspetta che cada"};
+    static_assert(std::size(CHI) == static_cast<std::size_t>(Tipo::QUANTI));
     for (int k = 0; k < static_cast<int>(Tipo::QUANTI); ++k)
-        if (con_icona(x + k % 4 * 54, y + k / 4 * 68, 50, 64, k == static_cast<int>(Tipo::cane) ? "oggetto.cane_fermo.0" : std::string("n.") + nome(static_cast<Tipo>(k)) + ".fermo.0", static_cast<int>(p.tipo) == k, CHI[k])) p.tipo = static_cast<Tipo>(k), si = true;
+        if (con_icona(x + k % 5 * 44, y + k / 5 * 68, 41, 64, k == static_cast<int>(Tipo::cane) ? "oggetto.cane_fermo.0" : std::string("n.") + nome(static_cast<Tipo>(k)) + ".fermo.0", static_cast<int>(p.tipo) == k, CHI[k])) p.tipo = static_cast<Tipo>(k), si = true;
     y += 140;
     int g = (static_cast<int>(std::lround(p.ang * 180 / PI)) % 360 + 360) % 360;
     if (gradini(x, y, w, "Guarda verso", g, 15, 0, 345, "Zero è est, novanta è sud. Anche col tasto R.", "°")) p.ang = static_cast<float>(g) * PI / 180, si = true;
@@ -524,8 +528,8 @@ void Editor::pann_mappa(int y) {
     if (campo(x, y, w, 11, s, "Il nome della mappa, e del suo file.")) b_.gesto("titolo", 501), b_.cambia().titolo = s;
     y += 26;
     int p = 0;
-    for (int k = 0; k < 5; ++k) if (m.palette == PALETTE[static_cast<std::size_t>(k)]) p = k;
-    if (giostra(x, y, w, "Palette", p, {"castello", "bunker", "officine", "fonderia", "quartieri"}, "I 256 colori del luogo, e la sua musica.")) b_.gesto("palette", 502), b_.cambia().palette = PALETTE[static_cast<std::size_t>(p)], chiede_ = Chiede::scena;
+    for (int k = 0; k < static_cast<int>(PALETTE.size()); ++k) if (m.palette == PALETTE[static_cast<std::size_t>(k)]) p = k;
+    if (giostra(x, y, w, "Palette", p, {"castello", "bunker", "officine", "cisterne", "fonderia", "quartieri"}, "I 256 colori del luogo, e la sua musica.")) b_.gesto("palette", 502), b_.cambia().palette = PALETTE[static_cast<std::size_t>(p)], chiede_ = Chiede::scena;
     y += 20;
     float a = std::max({m.ambiente[0], m.ambiente[1], m.ambiente[2]});
     if (gradini(x, y, w, "Luce di fondo", a, 0.02f, 0.0f, 0.6f, "Quanto si vede dove non arriva nessuna lampada.")) {
@@ -536,7 +540,26 @@ void Editor::pann_mappa(int y) {
     y += 20;
     float l = std::max({m.luna_colore[0], m.luna_colore[1], m.luna_colore[2]});
     if (gradini(x, y, w, "Luna", l, 0.1f, 0.0f, 2.0f, "Quanto entra dalle sale senza soffitto.")) b_.gesto("luna", 504), b_.cambia().luna_colore = {l * 0.43f, l * 0.6f, l};
-    y += 30;
+    y += 20;
+    if (bool acqua = m.allagabile(); spunta(x, y, "Acqua che sale e scende", acqua, "Riempie tutto ciò che sta sotto la sua quota. Serve il comando delle pompe.")) {
+        b_.gesto("acqua", 505);
+        Mappa& q = b_.cambia();
+        const Mappa asciutta;
+        q.acqua_bassa = acqua ? -0.42f : asciutta.acqua_bassa, q.acqua_alta = acqua ? -0.06f : asciutta.acqua_alta, q.acqua_ferma = false;
+    }
+    y += 18;
+    if (m.allagabile()) {
+        constexpr float PASSO = 0.02f;
+        float giu = m.acqua_bassa, su = m.acqua_alta;
+        bool ferma = m.acqua_ferma;
+        gradini(x, y, w, "Quando pompano", giu, PASSO, -2.0f, 3.9f, "La quota dell'acqua con le pompe accese."), y += 18;
+        gradini(x, y, w, "Quando sono ferme", su, PASSO, -1.9f, 4.0f, "La quota a cui arriva. Oltre 0,55 sopra il fondo si cammina molto piano."), y += 18;
+        const bool a_mano = std::abs(giu - m.acqua_bassa) > PASSO * 0.9f || std::abs(su - m.acqua_alta) > PASSO * 0.9f;       // l'arrotondamento da solo non cambia la mappa
+        if (a_mano && giu < su - PASSO * 0.5f) b_.gesto("quota dell'acqua", 506), b_.cambia().acqua_bassa = giu, b_.cambia().acqua_alta = su;
+        if (spunta(x, y, "Si comincia con le pompe ferme", ferma)) b_.gesto("pompe", 507), b_.cambia().acqua_ferma = ferma;
+        y += 18;
+    }
+    y += 10;
     s_->piccolo.disegna(*t_, x, y, "Misure: ora " + std::to_string(m.larghezza()) + " × " + std::to_string(m.altezza()), c(S::osso)), y += 16;
     gradini(x, y, w, "Larghezza", larga_, 2, Bozza::MINIMO, Bozza::MASSIMO), y += 18, gradini(x, y, w, "Altezza", alta_, 2, Bozza::MINIMO, Bozza::MASSIMO), y += 20;
     if (bottone(x, y, w, 19, "Ridimensiona", false, "Ciò che c'è resta al centro. Quello che esce si perde, ma si può annullare.", larga_ != m.larghezza() || alta_ != m.altezza())) {
@@ -567,7 +590,7 @@ void Editor::pann_genera(int y) {
     int g = rich_.grandezza - 1, q = rich_.quartiere + 1, i = static_cast<int>(rich_.carattere);
     if (giostra(x, y, w, "Grandezza", g, {"piccolo", "medio", "grande"})) rich_.grandezza = g + 1;
     y += 18;
-    if (giostra(x, y, w, "Quartiere", q, {"a sorte", "castello", "bunker", "officine"})) rich_.quartiere = q - 1;
+    if (giostra(x, y, w, "Quartiere", q, {"a sorte", "castello", "bunker", "officine", "cisterne"})) rich_.quartiere = q - 1;
     y += 18;
     if (giostra(x, y, w, "Indole", i, {"guarnigione", "arsenale", "corsia", "caveau", "buio", "comando"}, "Che cosa ha di particolare. Comando: in fondo c'è un'arena.")) rich_.carattere = static_cast<Indole>(i);
     y += 18, gradini(x, y, w, "Grado", rich_.grado, 1, 0, 6, "Quanti sono e quanto valgono."), y += 18;
@@ -580,7 +603,7 @@ void Editor::pann_genera(int y) {
             const bool altra = m.palette != b_.mappa().palette;
             const int lw = m.larghezza(), lh = m.altezza();
             b_.gesto("genera"), b_.sostituisci(std::move(m)), preso_ = {}, area_ = {}, larga_ = lw, alta_ = lh, riemp_.quartiere = std::max(0, rich_.quartiere);
-            for (int k = 0; k < 3; ++k) if (b_.mappa().palette == nome(static_cast<Quartiere>(k))) riemp_.quartiere = k;
+            for (int k = 0; k < 4; ++k) if (b_.mappa().palette == nome(static_cast<Quartiere>(k))) riemp_.quartiere = k;
             q_ = 8, centra(static_cast<float>(lw) / 2, static_cast<float>(lh) / 2), avvisa("Fatto. CTRL Z per tornare a prima.");
             if (altra) chiede_ = Chiede::scena;
         } catch (const std::exception& e) { avvisa(std::string("Con queste dosi non riesce: ") + e.what() + "."); }
@@ -596,7 +619,7 @@ void Editor::pann_riempi(int y) {
     std::vector<std::string> v{"adatto"};
     for (const std::string& k : mestieri()) v.push_back(k);
     giostra(x, y, w, "Mestiere", mestiere_, v, "Che stanza è. Adatto: decide dalla misura."), y += 18;
-    giostra(x, y, w, "Quartiere", riemp_.quartiere, {"castello", "bunker", "officine"}, "Decide arredi, materiali e presidio."), y += 18;
+    giostra(x, y, w, "Quartiere", riemp_.quartiere, {"castello", "bunker", "officine", "cisterne"}, "Decide arredi, materiali e presidio."), y += 18;
     gradini(x, y, w, "Grado", riemp_.grado, 1, 0, 6), y += 20;
     spunta(x, y, "Arredi e luci", riemp_.arredi), spunta(x + 112, y, "Nemici", riemp_.nemici), y += 16;
     spunta(x, y, "Bottino", riemp_.bottino), spunta(x + 112, y, "Materiali", riemp_.pelli, "Cambia anche pareti, pavimento e soffitto."), y += 16;

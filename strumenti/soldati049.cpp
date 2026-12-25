@@ -542,7 +542,9 @@ static void dipingi(const Ossa& k, int tipo, Pezzo z, V p, V n, Mat& m, float& v
     if (z == BRACCIO || z == BRACCIO_) { const V l = k.f[z].dentro(p); if (std::abs(l.y - 0.4f) < 0.13f && l.z > 0) v *= 0.62f; }
     if (z == AVAMBRACCIO || z == AVAMBRACCIO_) { const V l = k.f[z].dentro(p); if (std::abs(l.y - 5.45f) < 0.15f) v *= 0.55f; }
 }
-#ifdef CAPI
+#ifdef PALOMBARO
+#include "palombaro056.hpp"
+#elif defined CAPI
 #include "capi050.hpp"
 #else
 #define CORPO uomo

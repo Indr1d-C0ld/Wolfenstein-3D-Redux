@@ -2,9 +2,9 @@
 
 [Italian project overview](../README.md) · [Download](#download) · [Building](#building) · [The game](#the-game) · [Officina 041 for ECWolf](#officina-041-for-ecwolf) · [License](../LICENSE) · [ECWolf notices](ECWolf-NOTICES.txt)
 
-![Colonel Varn, one of the three commanders](images/050-castellano.png)
+![Colonel Varn, one of the four commanders](images/050-castellano.png)
 
-**Officina** is a single-player procedural first-person shooter with its own engine. One night, nine floors, three commanders: you go in at 22:00, and castle, bunker and workshops grow from a seed, with their own keys, secrets and a garrison of people who differ from one another. Slip through the dark with a knife or sweep the corridors with the rotary gun: the garrison learns how you play. Dawn is at six.
+**Officina** is a single-player procedural first-person shooter with its own engine. One night, nine floors, three commanders: you go in at 22:00, and castle, bunker, workshops and cisterns grow from a seed, with their own keys, secrets and a garrison of people who differ from one another. Slip through the dark with a knife or sweep the corridors with the rotary gun: the garrison learns how you play. Dawn is at six.
 
 It is an independent, unofficial tribute to VGA games for DOS, and to Wolfenstein 3D above all. **You do not need the original game to play**: engine, figures, weapons, levels, sounds and music are in this repository. The in-game text is Italian.
 
@@ -37,7 +37,7 @@ engine/build/officina data
 Tests and timings run from the same folder.
 
 ~~~sh
-engine/build/prove                 # 129 tests: rules, weapons, generator, simulated games, tasks, training, editor, achievements, 256 colours
+engine/build/prove                 # 141 tests: rules, weapons, generator, cisterns, simulated games, tasks, training, editor, achievements, 256 colours
 engine/build/officina-banco data tempi 8
 ~~~
 
@@ -73,7 +73,7 @@ New players find **La prima notte** (The first night) at the top of the menu: a 
 
 ![The night map: three districts, branching routes and a commander at the end of each](images/050-notte.png)
 
-You go in at 22:00 and dawn breaks at 06:00. In between lie nine floors in three districts, joined by branching routes. Before choosing a floor you see its character, size, garrison strength, likely finds and the task that awaits you.
+You go in at 22:00 and dawn breaks at 06:00. In between lie nine floors in three districts, drawn from four: castle, bunker, workshops and cisterns. Branching routes join them. Before choosing a floor you see its character, size, garrison strength, likely finds and the task that awaits you.
 
 - **Six kinds of floor.** Garrison, arsenal, ward, vault, blackout and command differ in enemies, loot and light.
 - **The clock.** A small floor costs half an hour, a large one more than an hour. Resting restores health and costs 45 minutes. After dawn the garrison goes up a rank.
@@ -87,10 +87,29 @@ When the night is over, **Copia il riepilogo** (Copy the summary), or `C` on the
 
 At the end of each district the goods lift only moves once the commander is down. Each has a gesture that gives warning and a moment when he is exposed.
 
-| Colonel Varn, the Castellan | Doctor Raske, the Head Physician | Master Grell, the Founder |
-|---|---|---|
-| ![The Castellan with his two rotary guns](images/050-castellano.png) | ![The Head Physician among the vapours of his vials](images/050-primario.png) | ![The Founder among the foundry vents](images/050-fonditore.png) |
-| Sweeps the hall with two rotary guns, then has to let them cool. The armour holds until it breaks open. | Keeps his distance, throws vials of poisonous vapour and wakes his subjects. | Lobs grenades. Up close he slams a hammer, which you avoid by jumping. |
+| Colonel Varn, the Castellan | Doctor Raske, the Head Physician |
+|---|---|
+| ![The Castellan with his two rotary guns](images/050-castellano.png) | ![The Head Physician among the vapours of his vials](images/050-primario.png) |
+| Sweeps the hall with two rotary guns, then has to let them cool. The armour holds until it breaks open. | Keeps his distance, throws vials of poisonous vapour and wakes his subjects. |
+
+| Master Grell, the Founder | Commodore Sund, the Diver |
+|---|---|
+| ![The Founder among the foundry vents](images/050-fonditore.png) | ![The Diver in his flooded basin](images/056-palombaro.png) |
+| Lobs grenades. Up close he slams a hammer, which you avoid by jumping. | Fires harpoons and, once wounded, opens the sluices. He drives his harpoon into the water and the discharge hits anyone standing in it. The helmet deflects shots, the air tanks on his back do not. |
+
+### The Cisterns
+
+![A flooded cistern with its walkway, buoy and boat](images/056-cisterna.png)
+
+Three nights out of four, one of the districts is the Cisterns: basins among pillars, walkways, pump rooms and channels along the corridors.
+
+- **The water rises and falls.** There is a single level for the whole floor. A red handwheel stops or restarts the pumps, and the water takes about half a minute to follow. Cut the power and the pumps stop, so it rises anyway.
+- **Being in it.** You move slowly and make noise. Crouching makes you harder to see, and nobody finds a body lying under water. Fire goes out, boats and buoys float.
+- **Bare cables.** They sizzle, then discharge: anyone in the water nearby is shocked, garrison included. On dry ground, or with the power off, nothing happens.
+
+| Pumps running: the bottom almost dry | The pump room and its handwheel |
+|---|---|
+| ![The basin at low water](images/056-asciutta.png) | ![The pump handwheel and a pump](images/056-pompe.png) |
 
 ### Tasks
 
@@ -152,10 +171,10 @@ Every enemy gets a **temperament** and seven traits from the seed: courage, fury
 
 ![Four rooms from generated levels, repository assets only](images/046-livelli.png)
 
-The same seed always gives the same level, on Linux and on Windows alike. Choose a size (small, medium, large) and a district: **Castello** (castle), **Bunker** or **Officine** (works), each with its own materials, typical rooms and palette.
+The same seed always gives the same level, on Linux and on Windows alike. Choose a size (small, medium, large) and a district: **Castello** (castle), **Bunker**, **Officine** (works) or **Cisterne** (cisterns), each with its own materials, typical rooms and palette.
 
 - **Mission.** Two to four locks per level: gold key, silver key, portcullis with a lever, magnetic door with an electrical panel. None can be bypassed. Loops, shortcuts and secret passages keep the route from being a single line.
-- **Rooms with a purpose.** Sixteen kinds, from refectory to crypt, with vaults, columns, pits, galleries and courtyards. Furniture comes in recognisable groups.
+- **Rooms with a purpose.** Eighteen kinds, from refectory to pump room, with vaults, columns, pits, galleries and courtyards. Furniture comes in recognisable groups.
 - **Never deserted.** An independent checker rereads every level and rejects bare rooms, empty stretches, dead ends without a reward, unlit rooms and ammunition shortages.
 - **Doses.** Enemies, elites, dogs, ammunition, care, treasure, crates, lights and locks can be set before generating, from none to triple.
 - **Plan and summary.** `Tab` shows what you have seen, with doors coloured by lock. The exit screen gives the share of enemies, secrets and treasure.
@@ -166,6 +185,7 @@ The same seed always gives the same level, on Linux and on Windows alike. Choose
 |---|---|
 | 1,420 seeds checked (300 small, 1,000 medium, 120 large) | all valid, 1.3–1.4 attempts on average |
 | Average medium level | 39 rooms and corridors, 468 objects of 46 kinds, 42 enemies, 4 crates |
+| A further 500 Cisterns seeds (100 small, 300 medium, 100 large) | all valid, 1.3–1.4 attempts on average |
 | 704 games by a simulated player | 583 won, 121 lost, none stuck |
 
 The simulated player is there to find dead stops. Pace and difficulty still need manual play.
@@ -260,12 +280,12 @@ Every floor ends with a grade from D to S, weighing discovery, craft, skin and t
 
 ### Achievements
 
-![The achievements page: four of eight reached in the Arsenale (arsenal) chapter](images/052-obiettivi.png)
+![The achievements page: four of eight reached in the Cisterne (cisterns) chapter](images/052-obiettivi.png)
 
-One hundred and twelve achievements in fourteen chapters: the night, the commanders, shadow, assault, weapons, materials, secrets and treasure, collection, wardrobe, rigour, craft, tasks, arsenal and editor. You can finish a floor without firing a shot, blow up four barrels, drag a body into the dark or dress in nothing but heirlooms.
+One hundred and twenty achievements in fifteen chapters: the night, the commanders, shadow, assault, weapons, materials, secrets and treasure, collection, wardrobe, rigour, craft, tasks, arsenal, cisterns and editor. You can finish a floor without firing a shot, blow up four barrels, drag a body into the dark or dress in nothing but heirlooms.
 
-- **Four metals.** Iron, bronze, silver and gold show how hard each one is, and each metal has its own frame. Twelve are iron and come almost at once, twenty are gold.
-- **Fifteen are hidden.** The page shows a padlock until you reach them.
+- **Four metals.** Iron, bronze, silver and gold show how hard each one is, and each metal has its own frame. Thirteen are iron and come almost at once, twenty-one are gold.
+- **Sixteen are hidden.** The page shows a padlock until you reach them.
 - **Notice.** It slides in from the side, away from the crosshair and the messages, with its own sound; the gold one is longer. When several arrive together they appear one at a time.
 - **Page.** Open the dossier and go to «Obiettivi»; up and down choose the chapter. It shows date, metal and progress.
 - **What counts.** The night and generated levels with normal doses. Tests started from the editor, levels with altered doses, the Foundry and the Districts do not count. A map you drew, played from «Un livello solo», counts only towards the editor chapter.
@@ -273,9 +293,9 @@ One hundred and twelve achievements in fourteen chapters: the night, the command
 
 ![The notice of an achievement during a fight](images/052-avviso.png)
 
-![The icons of the ninety-seven visible achievements and the padlock of the hidden ones](images/052-icone.png)
+![The icons of the one hundred and four visible achievements and the padlock of the hidden ones](images/052-icone.png)
 
-Nine careers of the simulated player, nine nights each: 20 to 27 achievements after the first night, 56 to 65 after the ninth, 71 different ones in all. The others ask for stealth, secrets, rigours or the editor, which it does not use: for each of the one hundred and twelve an automatic test builds the situation that earns it and the one that just misses.
+Nine careers of the simulated player, nine nights each: 24 to 32 achievements after the first night, 64 to 71 after the ninth, 82 different ones in all. The others ask for stealth, secrets, rigours or the editor, which it does not use: for each of the one hundred and twenty an automatic test builds the situation that earns it and the one that just misses.
 
 ### The map editor
 
@@ -286,6 +306,7 @@ It opens from the title screen and works on the same maps the generator writes. 
 - **Eleven tools.** Select, room, wall, passages, controls, surfaces, heights, objects, enemies, lights and start. Every action can be undone and redone.
 - **Copy and turn.** An area can be copied, turned by a quarter, mirrored and pasted with everything inside.
 - **Fill.** Draw the walls and leave furniture, lights, enemies and loot to the generator, in one room or the whole map.
+- **Water.** Switch it on in the «Mappa» panel and set its two levels; the controls include the pumps, the objects include boats, buoys and cables.
 - **Check.** It tells you whether the map can be finished, what is missing and where.
 - **Try.** `F5` plays it at once, `Shift F5` starts from under the mouse, `F6` walks through it without enemies. Then you return to the editor.
 
@@ -323,7 +344,7 @@ The weapon you carry decides how you play. With a silenced P38 you move through 
 |---|---|---|
 | ![Knife behind a guard](images/048-coltello.png) | ![Stick grenade thrown at two enemies](images/048-granata.png) | ![Active reload bar and nearby grenade marker](images/048-ricarica.png) |
 
-One hundred and eighty whole nights played by the simulated player, tasks and new weapons included, 1,620 floors: all finished, 174 of them before dawn, 117 without a fall.
+One hundred and eighty nights given to the simulated player, Cisterns included: 179 finished, 173 of them before dawn, 129 without a fall. In one the simulated player got wedged among the furniture of a Bunker floor; 24 others all finished that same floor.
 
 The same player tackles the same levels in two ways. Averages over games won, 80 medium levels per style:
 

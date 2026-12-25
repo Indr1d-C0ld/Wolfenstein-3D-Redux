@@ -69,7 +69,7 @@ struct Scelta {
     }
 };
 constexpr std::array<const char*, 3> LUOGHI{"", "fonderia", "quartieri"}, NOMI_LUOGHI{"Livello nuovo", "Fonderia", "Quartieri"}, MISURE{"piccolo", "medio", "grande"};
-constexpr std::array<const char*, 4> NOMI_QUARTIERI{"a sorte", "castello", "bunker", "officine"};
+constexpr std::array<const char*, 5> NOMI_QUARTIERI{"a sorte", "castello", "bunker", "officine", "cisterne"};
 std::string nome_incarico(int k) { return k < 0 ? "a sorte" : k == 0 ? "nessuno" : mansione(static_cast<Incarico>(k)).titolo; }
 struct Dose { const char* nome; int Dosi::*quale; const char* testo; };
 constexpr std::array<Dose, 9> DOSI{{{"Nemici", &Dosi::nemici, "Quanti sono."}, {"Scelti e ufficiali", &Dosi::scelti, "Quanti di loro valgono di più."}, {"Cani", &Dosi::cani, "Quanti cani."}, {"Colpi", &Dosi::colpi, "Munizioni a terra."}, {"Cure", &Dosi::cure, "Cassette e pasti."},
@@ -95,7 +95,7 @@ struct Opzioni {
             if (n == "luogo") scelta.mappa = LUOGHI[static_cast<std::size_t>(std::clamp(v, 0, 2))];
             if (n == "seme") scelta.seme = std::clamp(v, 1, SEME_MASSIMO);
             if (n == "grandezza") scelta.grandezza = std::clamp(v, 1, 3);
-            if (n == "quartiere") scelta.quartiere = std::clamp(v, -1, 2);
+            if (n == "quartiere") scelta.quartiere = std::clamp(v, -1, 3);
             if (n == "incarico") scelta.incarico = std::clamp(v, -1, static_cast<int>(Incarico::QUANTI) - 1);
             if (n.size() == 2 && n[0] == 'd' && n[1] >= '0' && n[1] <= '8') scelta.dosi.*DOSI[static_cast<std::size_t>(n[1] - '0')].quale = std::clamp(v, 0, n[1] == '8' ? 4 : Dosi::MASSIMO);
         }
@@ -229,7 +229,7 @@ public:
         if (mondo.g.salute < 25 && t == 2) t = 3;
         if (t >= teso) teso = t, da_teso = 0;
         else if (++da_teso > 5 * TIC) --teso, da_teso = 0;
-        audio.musica(comando ? Brano::comando : mappa.palette == "castello" || mappa.palette == "quartieri" ? Brano::castello : mappa.palette == "bunker" ? Brano::bunker : Brano::officine, teso);
+        audio.musica(comando ? Brano::comando : mappa.palette == "castello" || mappa.palette == "quartieri" ? Brano::castello : mappa.palette == "bunker" ? Brano::bunker : mappa.palette == "cisterne" ? Brano::cisterne : Brano::officine, teso);
     }
 
     void tic(const Comandi& c) { mondo.tic(c), scena.tic(mondo), suoni(), ++passi; if (scuola && scuola->tic(mondo)) audio.suona("incarico", 0.5f); if (passi % 10 == 0) musica(); }
@@ -306,7 +306,7 @@ int main(int n, char** a) try {
                   "  --scuola 1                            la prima notte, per imparare\n"
                   "  --genera SEME                         un livello solo\n"
                   "  --grandezza 1|2|3                     piccolo, medio, grande\n"
-                  "  --quartiere castello|bunker|officine\n"
+                  "  --quartiere castello|bunker|officine|cisterne\n"
                   "  --incarico nessuno|radio|carte|deposito|prigioniero|dispaccio|centrale|colture\n"
                   "  --mappa fonderia|quartieri|FILE.map   una mappa scritta a mano\n"
                   "  --mostra editor|fascicolo             apre subito quella pagina\n"
@@ -322,13 +322,13 @@ int main(int n, char** a) try {
     const int fili = std::clamp(SDL_GetNumLogicalCPUCores() / 2, 2, 12);
     const std::string dati = trova_dati(n, a);
     if (!std::filesystem::exists(dati + "/mappe/fonderia.map")) throw std::runtime_error("Non trovo la cartella «data», che deve stare accanto al programma. Se il gioco viene da uno zip, va estratto tutto.");
-    for (int i = 1; i + 1 < n; ++i) {                       // --mappa quartieri, oppure --genera 1234 [--grandezza 1..3] [--quartiere castello|bunker|officine]
+    for (int i = 1; i + 1 < n; ++i) {                       // --mappa quartieri, oppure --genera 1234 [--grandezza 1..3] [--quartiere castello|bunker|officine|cisterne]
         const std::string v = a[i], q = a[i + 1];
         if (v == "--mappa") opz.scelta.mappa = q;
         if (v == "--scuola") opz.scelta.scuola = q != "0";
         if (v == "--genera") opz.scelta.mappa.clear(), opz.scelta.seme = std::clamp(std::atoi(q.c_str()), 1, SEME_MASSIMO);
         if (v == "--grandezza") opz.scelta.grandezza = std::clamp(std::atoi(q.c_str()), 1, 3);
-        if (v == "--quartiere") for (int k = 0; k < 4; ++k) if (q == NOMI_QUARTIERI[static_cast<std::size_t>(k)]) opz.scelta.quartiere = k - 1;
+        if (v == "--quartiere") for (int k = 0; k < 5; ++k) if (q == NOMI_QUARTIERI[static_cast<std::size_t>(k)]) opz.scelta.quartiere = k - 1;
         if (v == "--incarico") for (int k = 0; k < static_cast<int>(Incarico::QUANTI); ++k) if (q == nome(static_cast<Incarico>(k))) opz.scelta.incarico = k;
     }
     Audio audio(dati + "/suoni");
@@ -580,7 +580,7 @@ int main(int n, char** a) try {
         else if (q == "Seme della notte") seme_scelto = std::clamp(seme_scelto + d, 0, SEME_MASSIMO), sovrascrive = false;
         else if (q == "Grandezza") opz.scelta.grandezza = (opz.scelta.grandezza - 1 + d + 3) % 3 + 1;
         else if (q == "Incarico") { constexpr int N = static_cast<int>(Incarico::QUANTI) + 1; opz.scelta.incarico = (opz.scelta.incarico + 1 + d + N) % N - 1; }
-        else if (q == "Quartiere") opz.scelta.quartiere = (opz.scelta.quartiere + 1 + d + 4) % 4 - 1;
+        else if (q == "Quartiere") opz.scelta.quartiere = (opz.scelta.quartiere + 1 + d + 5) % 5 - 1;
         else return;
         partita->applica(), audio.suona("scatto", 0.6f);
     };

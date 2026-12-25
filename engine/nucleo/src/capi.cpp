@@ -1,6 +1,7 @@
 // Chi comanda un distretto. Tre maniere diverse di stare in un'arena, ognuna con un gesto che avvisa e un momento in cui è scoperta:
 // il Castellano spazza la sala con due rotanti e poi deve lasciarle raffreddare; il Primario tiene le distanze, lancia fiale e
-// sveglia i suoi; il Fonditore cammina, tira granate a parabola e da vicino batte il martello, che si evita con un salto.
+// sveglia i suoi; il Fonditore cammina, tira granate a parabola e da vicino batte il martello, che si evita con un salto;
+// il Palombaro apre le chiuse, nell'acqua è svelto e la elettrizza: ci si salva all'asciutto, o rimettendo in moto le pompe.
 #include <algorithm>
 #include <cmath>
 
@@ -42,6 +43,11 @@ int Mondo::incassa(Guardia& a, int danno, const Punto& da, Parte parte) {
     if (a.tipo == Tipo::castellano && a.stadio == 0 && davanti && parte != Parte::testa) {      // la corazza regge finché non si apre
         k = 0.55f;
         suona(Suono::colpo_metallo, a.p, 0.7f), grana({a.p.x, a.p.y, a.p.z + 0.7f}, Grana::scintilla, 6, 0.03f, {std::cos(a.ang), std::sin(a.ang), 0.3f});
+    }
+    if (a.tipo == Tipo::palombaro) {                        // l'elmo di rame devia; le bombole no
+        if (davanti && parte == Parte::testa) k = 0.40f, suona(Suono::colpo_metallo, a.p, 0.9f), grana({a.p.x, a.p.y, a.p.z + 0.95f}, Grana::scintilla, 8, 0.03f, {std::cos(a.ang), std::sin(a.ang), 0.3f});
+        if (!davanti) k = 1.45f, suona(Suono::sfiato, a.p, 0.7f), grana({a.p.x - 0.2f * std::cos(a.ang), a.p.y - 0.2f * std::sin(a.ang), a.p.z + 0.65f}, Grana::fumo, 6, 0.02f, {-std::cos(a.ang), -std::sin(a.ang), 0.4f});
+        if (immerso(a.p) < 0.04f) k *= 1.2f;                // all'asciutto il peso dello scafandro è tutto suo
     }
     if (!davanti) k *= 1.25f;
     if (a.fase == Fase::ricarica) k *= 1.5f;                // il momento buono
@@ -144,6 +150,7 @@ void Mondo::capo_agisce(Guardia& a, bool vede, float d) {
         suona(Suono::grido, a.p, 1.4f);
         if (a.tipo == Tipo::castellano && s == 1) notizia = "La corazza si apre.", suona(Suono::schianto, a.p, 0.8f), grana({a.p.x, a.p.y, a.p.z + 0.7f}, Grana::scintilla, 40, 0.06f, {0, 0, 0.4f});
         if (a.tipo == Tipo::primario) sveglia(a, s + 1);
+        if (a.tipo == Tipo::palombaro && m_.allagabile()) pompe = false, notizia = "Il Palombaro apre le chiuse: l'acqua sale.", suona(Suono::gorgoglio, a.p, 1.5f);
     }
     const int st = a.stadio;
     auto scoperto = [&](int quanto) { fase(a, Fase::ricarica, quanto); };
@@ -227,6 +234,42 @@ void Mondo::capo_agisce(Guardia& a, bool vede, float d) {
                 if (vede && d > 2.6f && a.tempo > 50 - 10 * st) fase(a, Fase::mira, 26);
             }
             break;
+        case Tipo::palombaro: {
+            const bool bagnato = immerso(a.p) > 0.04f;
+            if (a.fase == Fase::mira) {                     // prende la mira, poi per un istante non la cambia più: è il momento di spostarsi
+                if (a.tempo < a.attesa - 9) volta(a, verso, 0.06f);
+                if (a.tempo >= a.attesa) {
+                    a.da_sparo = 0, --a.raffica;
+                    const float cs = std::cos(a.ang), sn = std::sin(a.ang), dd = std::max(1.0f, d);
+                    const Punto o{a.p.x + cs * 0.4f + sn * 0.1f, a.p.y + sn * 0.4f - cs * 0.1f, a.p.z + 0.66f};
+                    suona(Suono::corda, a.p, 1.3f), suona(Suono::sfiato, a.p, 0.6f), rumore(a.p, 20.0f);
+                    proiettile(o, a.ang, (g.p.z + (g.basso ? 0.28f : 0.45f) - o.z) / dd, tratti(a.tipo).danno, a);
+                    fase(a, Fase::spara);
+                }
+            } else if (a.fase == Fase::spara) {
+                if (a.tempo >= 22) { if (a.raffica > 0 && vede) fase(a, Fase::mira, 26); else scoperto(58 - 8 * st); }
+            } else if (a.fase == Fase::lancia) {            // alza la fiocina che scintilla e la pianta a terra
+                volta(a, verso, 0.03f);
+                if (a.tempo % 8 == 1 && a.tempo < 52) grana({a.p.x + std::cos(a.ang) * 0.4f, a.p.y + std::sin(a.ang) * 0.4f, a.p.z + 0.6f}, Grana::scintilla, 5, 0.03f, {0, 0, 0.5f});
+                if (a.tempo == 26) suona(Suono::sfrigola, a.p, 1.4f);
+                if (a.tempo == 54) {
+                    const Punto q{a.p.x + std::cos(a.ang) * 0.5f, a.p.y + std::sin(a.ang) * 0.5f, a.p.z};
+                    if (bagnato) folgora(q, 6.5f, 60, 26 + 3 * st, Colpa::palombaro);
+                    else suona(Suono::scossa, q, 0.9f), grana({q.x, q.y, q.z + 0.05f}, Grana::scintilla, 30, 0.05f, {0, 0, 0.5f});
+                    if (!bagnato && g.a_terra && lontano(g.p, q) < 1.7f && std::abs(g.p.z - a.p.z) < 0.5f) ferisci(tratti(a.tipo).danno, a.p, colpa_di(a.tipo));
+                }
+                if (a.tempo >= 72) scoperto(90 - 12 * st);
+            } else if (a.fase == Fase::ricarica) {          // riprende fiato, con una mano sull'elmo
+                volta(a, verso, 0.018f);
+                if (a.tempo % 12 == 0) grana({a.p.x, a.p.y, a.p.z + 1.05f}, Grana::fumo, 1, 0.008f, {0, 0, 0.8f});
+                if (a.tempo >= a.attesa) fase(a, Fase::sposta);
+            } else {
+                insegue(a, ANDATURA * (bagnato ? 1.35f + 0.18f * static_cast<float>(st) : 0.72f));
+                if (a.calma == 0 && a.tempo > 12 && (d < 2.2f || (bagnato && immerso(g.p) > 0.04f && d < 5.5f))) a.calma = (5 - st) * TIC, fase(a, Fase::lancia);
+                else if (vede && d > 1.8f && d < 14.0f && a.tempo > 44 - 8 * st) a.raffica = 1 + st, fase(a, Fase::mira, 38 - 4 * st);
+            }
+            break;
+        }
         default:
             if (a.fase == Fase::mira) {
                 volta(a, verso, 0.05f);

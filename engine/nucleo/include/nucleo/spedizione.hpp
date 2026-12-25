@@ -55,7 +55,8 @@ struct Spedizione {
     static constexpr int RIPOSO = 45, RITIRATA = 30, CURA_RIPOSO = 40, CURA_AMICO = 35, FERITE_MASSIME = 50;
     enum class Stato : std::uint8_t { mappa, dentro, finita };
 
-    explicit Spedizione(std::uint32_t seme = 1, int rigore = 0);
+    explicit Spedizione(std::uint32_t seme = 1, int rigore = 0, int quartieri = QUARTIERI);
+    static constexpr int QUARTIERI = 4;                     // la notte ne tocca tre; quelle cominciate prima delle Cisterne ne avevano tre in tutto
 
     // --- la mappa, sempre uguale per lo stesso seme
     std::uint32_t seme = 1;
@@ -64,6 +65,7 @@ struct Spedizione {
     const Piano& attuale() const { return piano(riga, strada[static_cast<std::size_t>(riga)]); }
     Quartiere distretto(int quale) const { return piani[static_cast<std::size_t>(quale)][0].quartiere; }
 
+    int quartieri = QUARTIERI;
     int rigore = 0;                                         // quanto è dura questa notte: le regole stanno in carriera.cpp
 
     // --- dove si è arrivati
