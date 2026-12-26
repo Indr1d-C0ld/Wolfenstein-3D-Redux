@@ -21,6 +21,8 @@ constexpr Dote_ NEMICI[] = {{"vita", &Tratti::vita, nullptr, 1, 5000}, {"svelto"
                             {"danno", &Tratti::danno, nullptr, 0, 90}, {"piega", &Tratti::piega, nullptr, 0, 100}, {"saldo", nullptr, &Tratti::saldo, 0, 3}};
 constexpr const char* AMBIENTE[] = {"muri", "porte", "arredi", "scoppi"};
 static_assert(std::size(AMBIENTE) == Regole::AMBIENTE);
+constexpr const char* FISICA[] = {"gravita", "spinte", "urti"};
+static_assert(std::size(FISICA) == Regole::FISICA);
 
 Regole& tavola() { static Regole r = di_serie(); return r; }
 std::string corto(float v) { std::ostringstream o; o.imbue(std::locale::classic()), o << std::setprecision(5) << v; return o.str(); }
@@ -71,7 +73,7 @@ Esito_regole applica(Regole& r, const std::string& testo) {
     std::istringstream in(testo);
     int n = 0;
     std::size_t arma = 0, nemico = 0, sezione = 0;
-    enum { fuori, armi, nemici, ambiente, fogge } dove = fuori;
+    enum { fuori, armi, nemici, ambiente, fisica, fogge } dove = fuori;
     auto guaio = [&](const std::string& s) { if (e.guai.size() < 12) e.guai.push_back("regole.txt, riga " + std::to_string(n) + ": " + s); };
     for (std::string riga; std::getline(in, riga);) {
         ++n;
@@ -81,6 +83,7 @@ Esito_regole applica(Regole& r, const std::string& testo) {
         std::string che, v;
         if (!(p >> che)) continue;
         if (che == "ambiente") { dove = ambiente; continue; }
+        if (che == "fisica") { dove = fisica; continue; }
         std::getline(p >> std::ws, v);
         while (!v.empty() && (v.back() == '\r' || v.back() == ' ' || v.back() == '\t')) v.pop_back();
         if (v.empty()) { guaio("dopo «" + che + "» manca il valore"); continue; }
@@ -102,7 +105,7 @@ Esito_regole applica(Regole& r, const std::string& testo) {
             if (dove == fuori) guaio("«" + v + (che == "arma" ? "» non è un'arma" : "» non è un nemico"));
             continue;
         }
-        if (dove == fuori) { guaio("«" + che + "» non sta sotto un'arma, un nemico o l'ambiente"); continue; }
+        if (dove == fuori) { guaio("«" + che + "» non sta sotto un'arma, un nemico, l'ambiente o la fisica"); continue; }
         if (dove == armi && che == "nome") {
             std::size_t lettere = 0;
             for (const char c : v) lettere += (static_cast<unsigned char>(c) & 0xc0) != 0x80;
@@ -130,6 +133,8 @@ Esito_regole applica(Regole& r, const std::string& testo) {
             for (const Foggia::Misura& m : Foggia::MISURE) if (che == m.nome && entro(-60, 100)) r.fogge[arma][sezione].*m.dove = static_cast<int>(std::lround(x)), ++e.cambiate;
         } else if (dove == ambiente) {
             for (std::size_t k = 0; k < r.ambiente.size(); ++k) if (che == AMBIENTE[k] && entro(0, 1000)) r.ambiente[k] = static_cast<int>(x), ++e.cambiate;
+        } else if (dove == fisica) {
+            for (std::size_t k = 0; k < r.fisica.size(); ++k) if (che == FISICA[k] && (k == Regole::gravita ? entro(10, 300) : entro(0, 1000))) r.fisica[k] = static_cast<int>(x), ++e.cambiate;
         } else
             for (const Dote_& m : NEMICI)
                 if (che == m.nome && entro(m.minimo, m.massimo)) { Tratti& s = r.nemici[nemico]; if (m.intera) s.*m.intera = static_cast<int>(std::lround(x)); else s.*m.reale = x; ++e.cambiate; }
@@ -165,6 +170,8 @@ std::string scrivi(const Regole& r, bool commento) {
     }
     o << "ambiente\n";
     for (std::size_t k = 0; k < r.ambiente.size(); ++k) o << c << AMBIENTE[k] << " " << r.ambiente[k] << "\n";
+    o << "\nfisica\n";
+    for (std::size_t k = 0; k < r.fisica.size(); ++k) o << c << FISICA[k] << " " << r.fisica[k] << "\n";
     return o.str();
 }
 

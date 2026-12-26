@@ -11,7 +11,7 @@
 namespace officina {
 
 namespace {
-constexpr float PI = 3.14159265358979f, GRAVITA = 9.0f / (TIC * TIC), SCALINO = 0.3f, VARCO = 0.94f;
+constexpr float PI = 3.14159265358979f, SCALINO = 0.3f, VARCO = 0.94f;
 constexpr int DX[] = {-1, 1, 0, 0}, DY[] = {0, 0, -1, 1};
 constexpr std::size_t TROPPI = 1500, MUCCHI = 70, MACCHIE = 40;
 constexpr int LEGGERO = 15;                                 // chili: fin qui si porta in mano
@@ -170,7 +170,7 @@ void Mondo::travolge_crollo(const Punto& p, float raggio, int danno, int suo) {
 void Mondo::cede(int x, int y, const Punto& da) {
     ferite_[static_cast<std::size_t>(m_.indice(x, y))] = 0;
     if (m_.at(x, y).porta != Cella::piana) return divelle(x, y, da);
-    if (m_.at(x, y).tondo) return abbatte_colonna(x, y);
+    if (m_.at(x, y).tondo) return abbatte_colonna(x, y, da);
     if (di_casse(m_.at(x, y))) return sfascia(x, y);
     const bool mio = causa_ != Causa::altrui;
     const float cx = static_cast<float>(x) + 0.5f, cy = static_cast<float>(y) + 0.5f;
@@ -212,6 +212,7 @@ void Mondo::cede(int x, int y, const Punto& da) {
         if (m_.at(x + DX[k], y + DY[k]).muro) continue;
         const Punto verso{static_cast<float>(DX[k]), static_cast<float>(DY[k]), 0.5f}, bocca{cx + 0.52f * verso.x, cy + 0.52f * verso.y, f + 0.5f};
         schegge(bocca, verso, che, 3.4f), grana(bocca, Grana::polvere, 22, 0.030f, verso), grana(bocca, Grana::fumo, 5, 0.010f, verso);
+        detriti({cx + 0.62f * verso.x, cy + 0.62f * verso.y, f + 0.45f}, {verso.x * 0.7f, verso.y * 0.7f, 0.2f}, che, 7, k == lato ? 1.7f : 2.6f, 0.20f);
         mucchio({cx + 0.72f * verso.x + vista_.fra(-0.12f, 0.12f), cy + 0.72f * verso.y + vista_.fra(-0.12f, 0.12f), f + 0.05f});
         segni.push_back({x + DX[k], y + DY[k], 4, cx + 0.8f * verso.x, cy + 0.8f * verso.y, Segno::cocci, vista_.intero(), che, std::atan2(verso.y, verso.x), 1.4f});
     }
@@ -220,7 +221,7 @@ void Mondo::cede(int x, int y, const Punto& da) {
     rumore(da, 16.0f);
 }
 
-void Mondo::abbatte_colonna(int x, int y) {
+void Mondo::abbatte_colonna(int x, int y, const Punto& da) {
     Cella& c = m_.at(x, y);
     const Punto p{static_cast<float>(x) + 0.5f, static_cast<float>(y) + 0.5f, c.f};
     const Materia che = materia(c.lato);
@@ -232,8 +233,22 @@ void Mondo::abbatte_colonna(int x, int y) {
     grana({p.x, p.y, p.z + 0.3f}, Grana::polvere, 34, 0.034f, {0, 0, 0.4f}), grana({p.x, p.y, p.z + 0.6f}, Grana::fumo, 10, 0.012f, {0, 0, 0.4f});
     urti.push_back({{p.x, p.y, p.z + 0.5f}, {0, 0, 1}, che, 2.8f, vista_.intero()});
     segni.push_back({x, y, 4, p.x, p.y, Segno::cocci, vista_.intero(), che, 0, 1.5f});
+    // cade a pezzi dalla parte opposta al colpo: chi sta in cima va più lontano, e se trova un'altra colonna le va addosso
+    Punto via{p.x - da.x, p.y - da.y, 0};
+    if (const float l = std::hypot(via.x, via.y); l > 0.05f) via = via * (1.0f / l); else via = {1, 0, 0};
+    const int rocchi = std::clamp(static_cast<int>(alta / 0.316f), 3, 7);       // tanti quanti ne servono per arrivare al soffitto
+    for (int k = 0; k < rocchi; ++k) {
+        const float su = static_cast<float>(k) / static_cast<float>(rocchi - 1);
+        cose.push_back(crea("rocchio", {p.x + via.x * 0.03f * static_cast<float>(k), p.y + via.y * 0.03f * static_cast<float>(k), p.z + 0.002f + 0.316f * static_cast<float>(k)}, crolli_.fra(0, 2 * PI)));
+        const std::size_t i = cose.size() - 1;
+        incorpora(i), cose[i].fermo = false;
+        Corpo& b = fisica.corpi[static_cast<std::size_t>(cose[i].corpo)];
+        b.v = {via.x * (0.5f + 2.6f * su), via.y * (0.5f + 2.6f * su), 0}, b.w = Punto{-via.y, via.x, 0} * (0.6f + 2.6f * su);
+        b.mio = causa_ != Causa::altrui, fisica.sveglia(cose[i].corpo);
+    }
+    detriti({p.x, p.y, p.z + 0.5f}, {via.x * 0.6f, via.y * 0.6f, 0.3f}, Materia::pietra, 10, 1.6f, 0.30f);
     const float v = vista_.fra(0, 2 * PI);
-    for (int k = 0; k < 3; ++k) mucchio({p.x + 0.42f * std::cos(v + 2.1f * static_cast<float>(k)), p.y + 0.42f * std::sin(v + 2.1f * static_cast<float>(k)), p.z + 0.05f});
+    for (int k = 0; k < 2; ++k) mucchio({p.x + 0.42f * std::cos(v + 2.1f * static_cast<float>(k)), p.y + 0.42f * std::sin(v + 2.1f * static_cast<float>(k)), p.z + 0.05f});
     travolge_crollo(p, 1.6f, 95, 40), rumore(p, 18.0f);
 }
 
@@ -254,10 +269,11 @@ void Mondo::sfascia(int x, int y) {
     cambiate.push_back(m_.indice(x, y)), danni += 45, ++g.casse_rotte;
     const Punto p{static_cast<float>(x) + 0.5f, static_cast<float>(y) + 0.5f, c.f};
     for (int k = 0; k < 3; ++k) schegge({p.x + vista_.fra(-0.35f, 0.35f), p.y + vista_.fra(-0.35f, 0.35f), c.f + (era - c.f) * vista_.uno()}, {vista_.fra(-1, 1), vista_.fra(-1, 1), 0.8f}, Materia::legno, 2.0f);
+    detriti({p.x, p.y, (c.f + era) * 0.5f}, {0, 0, 0.5f}, Materia::legno, 6, 1.9f, 0.32f);
     urti.push_back({{p.x, p.y, (c.f + era) * 0.5f}, {0, 0, 1}, Materia::legno, 2.4f, vista_.intero()});
     segni.push_back({x, y, 4, p.x, p.y, Segno::cocci, vista_.intero(), Materia::legno, 0, 1.4f});
     suona(Suono::crollo, p, 1.3f), rumore(p, 9.0f);
-    for (Cosa& q : cose) if (q.presente && static_cast<int>(q.p.x) == x && static_cast<int>(q.p.y) == y && q.p.z > era - 0.05f && q.p.z < era + 0.4f) q.p.z += c.f - era, q.trema = 14;
+    for (Cosa& q : cose) if (q.presente && q.corpo < 0 && static_cast<int>(q.p.x) == x && static_cast<int>(q.p.y) == y && q.p.z > era - 0.05f && q.p.z < era + 0.4f) q.p.z += c.f - era, q.trema = 14;
     for (Guardia& a : guardie) if (static_cast<int>(a.p.x) == x && static_cast<int>(a.p.y) == y && std::abs(a.p.z - era) < 0.1f) a.p.z = c.f;
     if (resta || fortuna_.fino(100) >= 28) return;
     constexpr const char* DENTRO[] = {"serbatoio", "cartucce", "serbatoio", "pasto", "granata", "cura", "medaglia"};
@@ -291,6 +307,7 @@ void Mondo::divelle(int x, int y, const Punto& da) {
 Mondo::Maneggio Mondo::maneggio(const Cosa& c) const {
     if (!c.presente || c.tipo != Cosa::arredo || !c.fatta) return Maneggio::niente;
     if (c.nome == "tavolo" || c.nome == "tavola" || c.nome == "panca") return Maneggio::ribalta;
+    if (const Corpo* b = corpo_di(c); b && b->inv > 0 && b->a.z.z < 0.6f && b->massa > static_cast<float>(LEGGERO) && c.miccia < 0) return Maneggio::raddrizza;
     if (c.fatta->lume && !c.rotta && (c.nome == "piantana" || c.nome == "lampione" || c.nome == "lume")) return Maneggio::spegni;
     if (c.nome == "lavabo" && !c.aperta) return Maneggio::bevi;
     if (c.nome == "campana") return c.trema > 0 ? Maneggio::niente : Maneggio::rintocca;
@@ -313,7 +330,7 @@ int Mondo::cosa_davanti(bool da_prendere) const {
 }
 
 void Mondo::scende_da(const Punto& p) {
-    for (Cosa& q : cose) if (q.presente && q.p.z > p.z + 0.3f && q.p.z < p.z + 0.62f && lontano(q.p, p) < 0.45f) q.p.z = p.z, q.trema = 12;
+    for (Cosa& q : cose) if (q.presente && q.corpo < 0 && q.p.z > p.z + 0.3f && q.p.z < p.z + 0.62f && lontano(q.p, p) < 0.45f) q.p.z = p.z, q.trema = 12;
 }
 
 // Un tavolo sul fianco: il piano guarda da quella parte, e chi si abbassa dietro è coperto
@@ -321,7 +338,7 @@ void Mondo::ribalta(std::size_t i, float ang) {
     Cosa& c = cose[i];
     const Punto p = c.p;
     const bool lunga = c.nome == "panca";
-    c.nome = lunga ? "panca_giu" : "ribaltato", c.fatta = fibra(c.nome), c.ang = ang, c.raggio = 0.30f, c.trema = 16;
+    guida(i, ang, false), rovescia(i), c.ang = ang;         // l'oggetto gira davvero: conta come riparo da subito
     suona(Suono::tonfo, p, 1.1f), rumore(p, 8.0f), grana({p.x, p.y, p.z + 0.05f}, Grana::polvere, 10, 0.016f, {0, 0, 0.3f});
     if (!lunga) schegge({p.x, p.y, p.z + 0.4f}, {std::cos(ang), std::sin(ang), 0.6f}, Materia::coccio, 0.7f), suona(Suono::coccio, p, 0.5f);
     scende_da(p);
@@ -349,6 +366,7 @@ bool Mondo::maneggia() {
     Cosa& c = cose[i];
     switch (maneggio(c)) {
         case Maneggio::ribalta: ribalta(i, g.ang), ++g.ribaltati; break;
+        case Maneggio::raddrizza: guida(i, g.ang, true), suona(Suono::trascina, c.p, 0.8f), rumore(c.p, 5.0f); break;
         case Maneggio::spegni: spegne(i, *c.fatta, false), c.rotta = true, ++g.spente, suona(Suono::scatto, c.p, 0.5f); break;
         case Maneggio::bevi:
             c.aperta = true, c.trema = 6, suona(Suono::gorgoglio, c.p, 0.5f), grana({c.p.x, c.p.y, c.p.z + 0.5f}, Grana::goccia, 8, 0.010f, {0, 0, 0.6f}), rumore(c.p, 2.0f);
@@ -356,14 +374,7 @@ bool Mondo::maneggia() {
             else notizia = "Acqua fresca.";
             break;
         case Maneggio::rintocca: c.trema = 90, ++g.rintocchi, suona(Suono::campana, c.p, 1.3f), rumore(c.p, 24.0f), notizia = "La campana chiama: qualcuno verrà a vedere."; break;
-        case Maneggio::abbatti: {
-            const Punto p = c.p, d{std::cos(g.ang), std::sin(g.ang), 0.2f};
-            const bool avevo = causa_ == Causa::altrui;
-            causa_ = Causa::ambiente, rompi(i, d), travolge_crollo({p.x + 0.55f * d.x, p.y + 0.55f * d.y, p.z}, 0.75f, 70, 0);
-            suona(Suono::lamiera, p, 1.4f), rumore(p, 16.0f);
-            if (avevo) causa_ = Causa::altrui;
-            break;
-        }
+        case Maneggio::abbatti: guida(i, g.ang, false), suona(Suono::trascina, c.p, 0.8f), rumore(c.p, 6.0f); break;      // cade per conto suo, addosso a chi c'è
         case Maneggio::niente: return false;
     }
     return true;
@@ -376,7 +387,8 @@ void Mondo::afferra(const Comandi& c) {
         if (g.trascina < 0 && corpo() < 0)
             if (const int k = cosa_davanti(true); k >= 0) {
                 Cosa& q = cose[static_cast<std::size_t>(k)];
-                std::erase_if(tiri, [k](const Tiro& t) { return t.cosa == k; });
+                scorpora(static_cast<std::size_t>(k)), q.fermo = false;
+                if (!q.era.empty()) q.nome = q.era, q.era.clear(), q.fatta = fibra(q.nome), q.raggio = ingombro(q.nome);
                 g.tiene = k, g.ricarica = 0, g.giri = 0;
                 scende_da(q.p), suona(Suono::trascina, q.p, 0.6f);
             }
@@ -409,105 +421,23 @@ int Mondo::carico() const { return g.tiene < 0 ? 0 : peso(cose[static_cast<std::
 void Mondo::molla(float forza) {
     if (g.tiene < 0) return;
     const bool leggero = carico() <= LEGGERO;
-    const float v = forza * (leggero ? 7.6f : 4.0f) / TIC, z = std::max(-0.2f, g.alzo);
-    Tiro t;
-    t.cosa = g.tiene, t.mio = true;
-    t.v = {std::cos(g.ang) * v + g.vx * forza, std::sin(g.ang) * v + g.vy * forza, forza * ((leggero ? 1.7f : 0.7f) + 5.0f * z) / TIC};
+    const float v = forza * (leggero ? 7.6f : 4.0f), z = std::max(-0.2f, g.alzo);
+    const auto i = static_cast<std::size_t>(g.tiene);
+    if (Cosa& c = cose[i]; leggero && forza > 0) c.p.z = std::max(c.p.z, g.p.z + 0.30f);
+    incorpora(i), cose[i].fermo = false;
+    if (cose[i].corpo >= 0) {
+        Corpo& b = fisica.corpi[static_cast<std::size_t>(cose[i].corpo)];
+        const Punto d{std::cos(g.ang), std::sin(g.ang), 0};
+        b.v = {d.x * v + g.vx * TIC * forza, d.y * v + g.vy * TIC * forza, forza * ((leggero ? 1.7f : 0.7f) + 5.0f * z)};
+        b.w = Punto{-d.y, d.x, 0} * (leggero ? 3.5f * forza : 0.0f);      // ciò che si scaglia gira in aria
+        b.mio = true, b.presi = 0, b.da = 0, fisica.sveglia(cose[i].corpo);
+    }
     if (forza > 0) ++g.lanci, suona(Suono::lancio, g.p, leggero ? 0.8f : 1.1f), rumore(g.p, 4.0f);
     else suona(Suono::trascina, g.p, 0.4f);
-    tiri.push_back(t), g.tiene = -1, g.attesa = std::max(g.attesa, 12);
+    g.tiene = -1, g.attesa = std::max(g.attesa, 12);
 }
 
-// Ciò che è in volo o scivola: colpisce, rimbalza, si rompe, si ferma
-void Mondo::muovi_tiri() {
-    for (std::size_t n = 0; n < tiri.size(); ++n) {
-        Tiro t = tiri[n];
-        const auto i = static_cast<std::size_t>(t.cosa);
-        bool finito = !cose[i].presente && !t.cade;
-        ++t.da, t.v.z -= GRAVITA;
-        if (t.cade && !finito) {                            // un lampadario: viene giù dritto, e sotto c'è chi c'è
-            Cosa& c = cose[i];
-            c.p.z += t.v.z;
-            if (c.p.z <= t.fondo) {
-                c.p.z = t.fondo, c.presente = false, c.resti = 2, finito = true;
-                const Punto p{c.p.x, c.p.y, t.fondo + t.alto};
-                suona(Suono::lamiera, p, 1.2f), suona(Suono::vetro, p, 1.2f), rumore(p, 14.0f);
-                schegge({p.x, p.y, p.z + 0.1f}, {0, 0, 1}, Materia::vetro, 2.4f), urti.push_back({{p.x, p.y, p.z + 0.15f}, {0, 0, 1}, Materia::vetro, 2.2f, vista_.intero()});
-                segni.push_back({static_cast<int>(p.x), static_cast<int>(p.y), 4, p.x, p.y, Segno::cocci, vista_.intero(), Materia::vetro, 0, 1.4f});
-                causa_ = Causa::ambiente, travolge_crollo(p, 0.62f, 110, 34);
-            }
-        } else if (!finito) {
-            const Punto p = cose[i].p;
-            const float forte = std::sqrt(t.v.x * t.v.x + t.v.y * t.v.y + t.v.z * t.v.z) * TIC, piano = std::hypot(t.v.x, t.v.y) * TIC;
-            const bool barile = cose[i].tipo == Cosa::barile;
-            const int pesa = peso(barile ? "barile" : cose[i].nome);
-            const float r = std::max(0.12f, cose[i].raggio * 0.7f);
-            const Fibra* f = cose[i].fatta;
-            const bool fragile = f && (f->che == Materia::coccio || f->che == Materia::vetro);
-            auto sbatte = [&](float quanto) {               // quanto: celle al secondo al momento dell'urto
-                if (quanto < 1.2f) return;
-                suona(barile || (f && f->che == Materia::ferro) ? Suono::lamiera : fragile ? Suono::coccio : Suono::tonfo, p, std::min(1.2f, quanto / 5.0f)), rumore(p, 9.0f);
-                if (barile) { if (quanto > 2.6f) causa_ = Causa::scoppio, danneggia_barile(i, 2); return; }
-                if (!f || !tiene(*f)) return;
-                cose[i].danno += fragile ? tiene(*f) : static_cast<int>(quanto * 5.0f), cose[i].trema = 8;
-                if (cose[i].danno >= tiene(*f)) rompi(i, {t.v.x * 12, t.v.y * 12, 0.4f});
-            };
-            for (Guardia& a : guardie) {                    // il primo che trova
-                if (t.preso || !a.viva() || piano < 1.4f || lontano(a.p, p) > 0.27f + r || p.z - a.p.z > 1.0f || p.z - a.p.z < -0.3f) continue;
-                t.preso = true, causa_ = t.mio ? Causa::ambiente : Causa::altrui;
-                const int danno = static_cast<int>((pesa <= LEGGERO ? 14.0f + 3.0f * static_cast<float>(pesa) : 40.0f + static_cast<float>(pesa)) * std::min(1.2f, piano / (pesa <= LEGGERO ? 6.5f : 3.4f)));
-                const Punto da{a.p.x - t.v.x * 20, a.p.y - t.v.y * 20, a.p.z};
-                suona(Suono::colpo_carne, p), sanguina({a.p.x, a.p.y, std::max(p.z, a.p.z + 0.4f)}, {t.v.x * 9, t.v.y * 9, 0}, danno / 2, false, {}, 0), ++g.centrati;
-                colpisci(a, danno, da, Parte::corpo);
-                if (a.viva() && !capo(a.tipo)) a.cammino.clear(), a.cieco = a.fianco = false, fase(a, Fase::dolore, 46 + caso_.fino(20));
-                sbatte(std::max(forte, 3.0f)), t.v.x *= -0.25f, t.v.y *= -0.25f;
-                break;
-            }
-            if (cose[i].presente && !t.preso && piano > 2.0f)      // e quello che sta in mezzo
-                for (std::size_t k = 0; k < cose.size(); ++k) {
-                    if (k == i || !cose[k].presente || cose[k].raggio <= 0 || std::abs(cose[k].p.z - p.z) > 0.7f || lontano(cose[k].p, p) > r + cose[k].raggio * 0.8f) continue;
-                    if ((cose[k].p.x - p.x) * t.v.x + (cose[k].p.y - p.y) * t.v.y <= 0) continue;
-                    if (cose[k].tipo == Cosa::barile) danneggia_barile(k, 1);
-                    else if (cose[k].fatta && cose[k].tipo == Cosa::arredo) urta(k, {cose[k].p.x, cose[k].p.y, p.z + 0.3f}, {t.v.x * 9, t.v.y * 9, 0}, 20 + pesa);
-                    sbatte(forte), t.v.x *= -0.3f, t.v.y *= -0.3f;
-                    break;
-                }
-            if (cose[i].presente) {
-                Cosa& c = cose[i];
-                auto passa = [&](float x, float y) { return ci_passa({x, y, c.p.z}, r * 0.7f, 0.25f, 0.04f); };
-                const bool x = passa(c.p.x + t.v.x, c.p.y), y = passa(c.p.x, c.p.y + t.v.y);
-                if (x && y && passa(c.p.x + t.v.x, c.p.y + t.v.y)) c.p.x += t.v.x, c.p.y += t.v.y;
-                else {
-                    if (x) c.p.x += t.v.x; else t.v.x *= -0.3f;
-                    if (!x || !y) { if (y && x) c.p.y += t.v.y; else if (!y) t.v.y *= -0.3f; }
-                    sbatte(piano);
-                }
-            }
-            if (cose[i].presente) {
-                Cosa& c = cose[i];
-                const int cx = static_cast<int>(c.p.x), cy = static_cast<int>(c.p.y);
-                const Cella& k = m_.at(cx, cy);
-                float base = m_.appoggio(cx, cy, c.p.z, 0.10f);
-                if (base < -999.0f) base = std::max(k.f, c.p.z);
-                c.p.z = std::min(c.p.z + t.v.z, std::max(base, m_.tetto(cx, cy, c.p.z) - 0.4f));
-                if (c.p.z <= base) {
-                    const float urto = -t.v.z * TIC;
-                    c.p.z = base;
-                    if (k.colata && !k.soletta()) {
-                        c.presente = false, finito = true, danni += prezzo(c.nome);
-                        grana({c.p.x, c.p.y, base + 0.1f}, Grana::brace, 26, 0.045f, {0, 0, 1}), suona(Suono::incendio, c.p);
-                    } else {
-                        t.v.z = 0, t.v.x *= pesa <= LEGGERO ? 0.72f : 0.88f, t.v.y *= pesa <= LEGGERO ? 0.72f : 0.88f;
-                        sbatte(urto + (fragile ? piano * 0.5f : 0.0f));
-                        if (std::hypot(t.v.x, t.v.y) * TIC < 0.3f) finito = true;
-                    }
-                }
-                if (t.da > 6 * TIC) finito = true;
-            } else finito = true;
-        }
-        if (finito) tiri.erase(tiri.begin() + static_cast<std::ptrdiff_t>(n--));
-        else tiri[n].v = t.v, tiri[n].da = t.da, tiri[n].preso = t.preso;
-    }
+void Mondo::sfiata() {
     // il vapore che esce da un tubo bucato scotta chi ci passa davanti
     if (tempo % 14 == 0)
         for (std::size_t k = 0; k < getti.size(); ++k) {

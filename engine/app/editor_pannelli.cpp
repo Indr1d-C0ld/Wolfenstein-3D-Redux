@@ -34,7 +34,7 @@ constexpr Sup STESE[] = {Sup::pietra, Sup::pietra_alta, Sup::muschio, Sup::rocci
 struct Famiglia { const char* nome; std::vector<const char*> che; };
 const std::vector<Famiglia>& famiglie() {
     static const std::vector<Famiglia> v{
-        {"Arredi", {"tavola", "tavolo", "branda", "stufa", "lavabo", "armatura", "lance", "stendardo", "colonna", "botte", "barile", "fusto", "giara", "vaso", "alberello", "spighe", "pozzo", "pozzo_secco", "ciotola", "resti", "ossa", "scheletro", "macerie", "rampicanti"}},
+        {"Arredi", {"tavola", "tavolo", "branda", "stufa", "lavabo", "armatura", "lance", "stendardo", "colonna", "botte", "barile", "fusto", "cassetta", "giara", "vaso", "alberello", "spighe", "pozzo", "pozzo_secco", "ciotola", "resti", "ossa", "scheletro", "macerie", "rampicanti"}},
         {"Luci e appesi", {"lume", "lampadario", "lampada", "piantana", "pentole", "gabbia", "gabbia_ossa", "appeso", "fiamma", "vapore"}},
         {"Da usare", {"caricatore", "cartucce", "pallettoni", "dardi", "razzi", "tanica", "granata", "cura", "pasto", "siero", "vita", "mappa", "modulo", "chiave_oro", "chiave_argento", "pistola", "mitra", "fucile", "rotante", "doppietta", "balestra", "segnalatore", "lanciafiamme", "cassa1", "cassa2", "cassa3"}},
         {"Valori", {"croce", "medaglia", "calice", "scrigno", "corona", "veste", "reperto"}},

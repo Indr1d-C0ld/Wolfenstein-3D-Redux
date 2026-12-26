@@ -25,7 +25,8 @@ constexpr std::array<Nome, static_cast<std::size_t>(Conto::QUANTI)> CONTI{{
     {"fulminati", "Fulminati nell'acqua"}, {"pompate", "Comandi delle pompe mossi"},
     {"travolti", "Finiti sotto un treno"}, {"segnalati", "Segnali mossi"}, {"coperti", "Coperti dal fragore"}, {"sfiorato", "Investimenti subiti"},
     {"brecce", "Muri sfondati"}, {"colonne", "Colonne abbattute"}, {"casse_rotte", "Casse sfasciate"}, {"divelte", "Porte divelte"}, {"ribaltati", "Tavoli rovesciati"}, {"lanci", "Cose scagliate"}, {"centrati", "Nemici centrati lanciando"}, {"sepolti", "Rimasti sotto un crollo"}, {"incendi", "Nafta data alle fiamme"}, {"marchi", "Danni fatti, in marchi"},
-    {"rientri", "Rientri al Mulino"}, {"risparmi", "Marchi portati a casa"}, {"riportate", "Armi riportate"}, {"lavori", "Lavori al Mulino"}, {"contratti", "Contratti onorati"}, {"giornaliere", "Notti del giorno"}, {"serie_tiro", "Serie al poligono"}}};
+    {"rientri", "Rientri al Mulino"}, {"risparmi", "Marchi portati a casa"}, {"riportate", "Armi riportate"}, {"lavori", "Lavori al Mulino"}, {"contratti", "Contratti onorati"}, {"giornaliere", "Notti del giorno"}, {"serie_tiro", "Serie al poligono"},
+    {"schiacciati", "Travolti da qualcosa di pesante"}, {"catena", "Colonne abbattute da un'altra"}, {"lampadari", "Lampadari staccati"}, {"rialzati", "Tavoli rimessi in piedi"}, {"smossi", "Metri di mobili spinti"}}};
 constexpr const char* GRADO[] = {"Fuggiasco", "Staffetta", "Esploratore", "Incursore", "Sabotatore", "Cacciatore", "Ombra", "Fantasma", "Flagello", "Leggenda"};
 constexpr std::array<Rigore, Carriera::RIGORI> RIGORE{{
     {"Notte serena", "Le regole di sempre."},
@@ -99,6 +100,7 @@ Carriera::Conti Carriera::del_piano(const Mondo& m, int tic) {
     piu(Conto::dardi, g.ripresi), piu(Conto::accesi, g.accesi), piu(Conto::abbagliati, g.abbagliati), piu(Conto::sfondate, g.sfondate), piu(Conto::fulminati, g.fulminati), piu(Conto::pompate, g.pompate);
     piu(Conto::travolti, g.travolti), piu(Conto::segnalati, g.segnalati), piu(Conto::coperti, g.coperti), piu(Conto::sfiorato, g.sfiorato);
     piu(Conto::brecce, g.brecce), piu(Conto::colonne, g.colonne), piu(Conto::casse_rotte, g.casse_rotte), piu(Conto::divelte, g.divelte), piu(Conto::ribaltati, g.ribaltati), piu(Conto::lanci, g.lanci), piu(Conto::centrati, g.centrati), piu(Conto::sepolti, m.sepolti), piu(Conto::incendi, g.incendi), piu(Conto::marchi, m.danni);
+    piu(Conto::schiacciati, g.schiacciati), piu(Conto::catena, g.catena), piu(Conto::lampadari, g.lampadari), piu(Conto::rialzati, g.rialzati), piu(Conto::smossi, g.smossi);
     if (m.compiuto()) piu(Conto::incarichi, 1), piu(static_cast<Conto>(static_cast<int>(Conto::incarichi) + static_cast<int>(m.impegno.quale)), 1);
     return v;
 }

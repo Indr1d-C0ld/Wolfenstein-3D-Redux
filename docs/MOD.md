@@ -31,7 +31,7 @@ Le mod stanno in `~/.local/share/Officina/stanza042/mod` su Linux e in `%APPDATA
 ~~~text
 mia-mod-1/
   mod.txt              nome, autore, versione, descrizione
-  regole.txt           le misure di armi, nemici e ambiente
+  regole.txt           le misure di armi, nemici, ambiente e fisica
   immagini/            PNG, più ancore.txt
   suoni/               WAV
   palette/             .pal o .gpl
@@ -157,6 +157,20 @@ Ambiente: si scrive `ambiente` da solo, senza un nome accanto. I valori sono in 
 ambiente
   muri 50
   scoppi 200
+~~~
+
+Fisica: si scrive `fisica` da solo. Anche qui i valori sono in percento.
+
+| Voce | Che cos’è | Da, a |
+|---|---|---|
+| `gravita` | quanto in fretta cadono mobili e macerie; chi cammina non cambia | 10, 300 |
+| `spinte` | quanto spostano colpi, scoppi e passi; 0, resta tutto dov’è | 0, 1000 |
+| `urti` | quanto male fa, e quanto rompe, ciò che cade o rotola | 0, 1000 |
+
+~~~text
+fisica
+  gravita 40
+  spinte 200
 ~~~
 
 ## Quando qualcosa non va

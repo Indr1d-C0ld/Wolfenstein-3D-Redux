@@ -31,7 +31,7 @@ Mods live in `~/.local/share/Officina/stanza042/mod` on Linux and in `%APPDATA%\
 ~~~text
 mia-mod-1/
   mod.txt              name, author, version, description
-  regole.txt           rules: weapon, enemy and environment values
+  regole.txt           rules: weapon, enemy, environment and physics values
   immagini/            images: PNG, plus ancore.txt (anchors)
   suoni/               sounds: WAV
   palette/             .pal or .gpl
@@ -157,6 +157,20 @@ Environment: write `ambiente` on its own, with no name after it. Values are perc
 ambiente
   muri 50
   scoppi 200
+~~~
+
+Physics: write `fisica` on its own. These values are percentages too.
+
+| Entry | What it is | From, to |
+|---|---|---|
+| `gravita` | how fast furniture and rubble fall; walking does not change | 10, 300 |
+| `spinte` | how far shots, blasts and footsteps move things; 0, everything stays put | 0, 1000 |
+| `urti` | how much falling or rolling things hurt and break | 0, 1000 |
+
+~~~text
+fisica
+  gravita 40
+  spinte 200
 ~~~
 
 ## When something is wrong

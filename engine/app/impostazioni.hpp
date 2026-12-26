@@ -30,7 +30,7 @@ struct Impostazioni {
     // schermo
     int intero = 0, riempi = 0, pixel = 0, monitor = 0, grandezza = 0, sincrono = 1, limite = 0, righe = 0, luce = 100, contrasto = 100, colore = 100, gamma = 100;
     // immagine
-    int aspetto = 0, fov = 82, dondolio = 100, scossa = 100, lampi = 100, detriti = 100, ferita = 1, arma = 1, misure = 0, segni = 0;
+    int aspetto = 0, fov = 82, dondolio = 100, scossa = 100, lampi = 100, detriti = 100, pezzi = 160, ferita = 1, arma = 1, misure = 0, segni = 0;
     // interfaccia
     int quadro = 0, mirino = 0, mirino_colore = 0, mirino_grande = 1, mirino_vivo = 1, centro = 1, inviti = 1, indole = 1, punti = 1, avvisi = 1;
     // audio, in centesimi

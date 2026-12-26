@@ -307,7 +307,7 @@ fine
             int murati = 0;
             while (m.esito == Esito::in_corso && m.tempo < 10 * 60 * TIC) {
                 m.tic(g.decidi(m));
-                if (m.tempo % 10 == 0) for (const Guardia& a : m.guardie) murati += a.viva() && mappa.at(static_cast<int>(a.p.x), static_cast<int>(a.p.y)).muro;
+                if (m.tempo % 10 == 0) for (const Guardia& a : m.guardie) murati += a.viva() && m.mappa().at(static_cast<int>(a.p.x), static_cast<int>(a.p.y)).muro;
             }
             return m.esito == Esito::vinta ? murati : -1;
         }));

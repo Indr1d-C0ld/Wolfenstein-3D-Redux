@@ -31,6 +31,7 @@ enum class Conto : std::uint8_t {
     travolti, segnalati, coperti, sfiorato,
     brecce, colonne, casse_rotte, divelte, ribaltati, lanci, centrati, sepolti, incendi, marchi,
     rientri, risparmi, riportate, lavori, contratti, giornaliere, serie_tiro,
+    schiacciati, catena, lampadari, rialzati, smossi,
     QUANTI
 };
 const char* nome(Conto c);                                  // come si legge

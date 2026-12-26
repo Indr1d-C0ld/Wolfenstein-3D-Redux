@@ -71,6 +71,7 @@ const Fibra* fibra(const std::string& n) {
         {"locomotiva", M::ferro, 0, 0, 1.05f, 0.42f, 0.0f, false, nullptr}, {"vagone", M::legno, 0, 0, 1.05f, 0.42f, 0.0f, false, nullptr},
         {"pianale", M::ferro, 0, 0, 0.62f, 0.42f, 0.0f, false, nullptr},
         {"ribaltato", M::legno, 130, 0, 0.66f, 0.38f, 0.3f, false, nullptr}, {"panca_giu", M::legno, 110, 0, 0.32f, 0.38f, 0.4f, false, nullptr},
+        {"rocchio", M::pietra, 150, 0, 0.30f, 0.34f, 0.4f, false, nullptr}, {"cassetta", M::legno, 36, 0, 0.36f, 0.19f, 0.8f, false, "cartucce"},
         {"anta", M::ferro, 0, 0, 0.10f, 0.30f, 1.0f, false, nullptr},
         {"macerie", M::terra, 0, 0, 0.12f, 0.26f, 1.0f, false, nullptr}};
     const auto k = std::find_if(std::begin(v), std::end(v), [&n](const Fibra& f) { return n == f.nome; });
@@ -86,7 +87,7 @@ namespace {
 struct Roba { const char* nome; int peso, prezzo; };
 constexpr Roba ROBA[] = {
     {"vaso", 4, 45}, {"giara", 9, 70}, {"spighe", 5, 30}, {"piantana", 8, 85}, {"valigie", 12, 90}, {"remi", 9, 35}, {"alberello", 14, 40}, {"stendardo", 6, 120},
-    {"botte", 45, 110}, {"tavolo", 38, 180}, {"tavola", 40, 260}, {"ribaltato", 38, 180}, {"panca", 30, 75}, {"panca_giu", 30, 75}, {"branda", 34, 95}, {"fusto", 60, 140}, {"barile", 48, 160}, {"scafandro", 50, 900}, {"macerie", 0, 0}, {"boa", 0, 0},
+    {"botte", 45, 110}, {"tavolo", 38, 180}, {"tavola", 40, 260}, {"ribaltato", 38, 180}, {"panca", 30, 75}, {"panca_giu", 30, 75}, {"branda", 34, 95}, {"fusto", 60, 140}, {"barile", 48, 160}, {"scafandro", 50, 900}, {"macerie", 0, 0}, {"boa", 0, 0}, {"rocchio", 0, 0}, {"cassetta", 11, 25},
     {"armatura", 0, 1400}, {"lance", 0, 210}, {"lavabo", 0, 130}, {"lume", 0, 60}, {"lampada", 0, 25}, {"lampadario", 0, 750}, {"lampione", 0, 240}, {"radio", 0, 1100}, {"generatore", 0, 3200}, {"coltura", 0, 420}, {"barca", 0, 520}, {"cavo", 0, 160},
     {"bombole", 0, 380}, {"stufa", 0, 200}};
 const Roba* roba(const std::string& n) {

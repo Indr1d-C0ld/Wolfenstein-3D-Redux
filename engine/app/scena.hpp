@@ -12,6 +12,7 @@
 #include "grafica/palette.hpp"
 #include "grafica/resa.hpp"
 #include "grafica/risorse.hpp"
+#include "grafica/solidi.hpp"
 #include "grafica/squadra.hpp"
 #include "grafica/tela.hpp"
 #include "nucleo/carriera.hpp"
@@ -166,6 +167,8 @@ private:
     Palette pal_;
     Tabelle tab_;
     Risorse ris_;
+    Solidi solidi_;                                         // ciò che è girato, disegnato quando serve
+    bool barile_suo_ = false;                               // una mod ha messo un barile suo
     Squadra squadra_;
     Resa resa_;
     std::uint8_t ui_[COLORI] = {};

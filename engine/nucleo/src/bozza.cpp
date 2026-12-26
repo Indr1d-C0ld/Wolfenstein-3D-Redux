@@ -419,6 +419,12 @@ float Bozza::posa_a(const std::string& tipo, float x, float y, int salvo) const 
     const Cella& c = m_.at(static_cast<int>(x), static_cast<int>(y));
     if (tipo == "lampada") return c.sopra(x, y) - 0.02f;
     if (sta_appeso(tipo)) return c.sopra(x, y) - APPESO;
+    if (tipo == "cassetta") {                               // una sull'altra
+        float su = c.piede();
+        for (std::size_t k = 0; k < m_.oggetti.size(); ++k)
+            if (const Oggetto& o = m_.oggetti[k]; static_cast<int>(k) != salvo && o.tipo == tipo && std::hypot(o.p.x - x, o.p.y - y) < 0.20f) su = std::max(su, o.p.z + 0.36f);
+        return su + 0.40f < c.sopra(x, y) ? su : c.piede();
+    }
     if (piccolo(tipo))
         for (std::size_t k = 0; k < m_.oggetti.size(); ++k)
             if (const Oggetto& o = m_.oggetti[k]; static_cast<int>(k) != salvo && (o.tipo == "tavolo" || o.tipo == "tavola") && std::hypot(o.p.x - x, o.p.y - y) < (o.tipo == "tavola" ? 0.40f : 0.32f)) return o.p.z + PIANO;

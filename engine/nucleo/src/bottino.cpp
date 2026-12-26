@@ -79,7 +79,8 @@ void Mondo::vanta(const Guardia& a, bool testa, bool sorpreso, bool zitto, float
 }
 
 Cosa Mondo::crea(const std::string& tipo, const Punto& p, float ang) {
-    Cosa c{Cosa::arredo, p, true, 0, -1, tipo, 0, ang};
+    Cosa c;
+    c.tipo = Cosa::arredo, c.p = p, c.nome = tipo, c.ang = ang;
     c.fatta = fibra(tipo);
     if (tipo == "lampada") { c.tipo = Cosa::lampada; return c; }
     if (tipo == "fiamma") { c.tipo = Cosa::fiamma; return c; }

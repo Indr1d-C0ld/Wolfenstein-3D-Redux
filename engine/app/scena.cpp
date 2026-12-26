@@ -118,9 +118,12 @@ void Scena::aspetto(int i) {
     if (a.serie == "classica" && std::filesystem::exists(dati_ + "/locale/pareti.pak")) ris_.leggi(dati_ + "/locale/pareti.pak");
     constexpr const char* muri[][2] = {{"breccia", "mattone"}, {"breccia_pietra", "cemento"}, {"breccia_legno", "cassa"}, {"calcinacci", "pavimento"}, {"pietra", "sasso"}, {"pietra_alta", "sasso"}, {"muschio", "cemento"}, {"marmo", "cemento"}, {"marmo_crepa", "cemento"}, {"marmo_scarico", "cemento"}, {"carta", "parato"}, {"blu", "cemento"}, {"blu_alta", "cemento"}, {"cella_blu", "saracinesca"}, {"cella_ossa", "saracinesca"}, {"legno", "tavolato"}, {"acciaio", "lamiera"}, {"divieto", "lamiera"}, {"porta_acciaio", "rivetti"}, {"mattone_rosso", "cotto"}, {"mattone_misto", "mattone"}, {"roccia", "sasso"}, {"tessera", "mattone"}, {"intonaco", "calce"}, {"grigio", "pavimento"}, {"binario", "lamiera"}};
     for (const auto& k : muri) ris_.ripiego(k[0], k[1]);
-    guai_mod.clear();
+    if (!solidi_.c_e("rocchio")) solidi_.leggi(dati_ + "/serie/solidi.pnt");
+    for (const char* n : {"rocchio", "cassetta"}) for (int k = 0; k < 16; ++k) ris_.aggiungi("oggetto." + std::string(n) + "." + std::to_string(k), solidi_.grezza(n, {(k * 3 + 1) / 2 % Posa::GIRI, 0, 0}));
+    guai_mod.clear(), barile_suo_ = false;
     for (const Coperte::Figura& f : mod_->figure) if (const std::string s = ris_.copri(f.nome, f.g, f.ancora); !s.empty()) guai_mod.push_back({f.di, "immagini/" + f.nome + ".png: " + s});
-    ris_.colora(pal_);
+    for (const Coperte::Figura& f : mod_->figure) barile_suo_ = barile_suo_ || f.nome.starts_with("barile");
+    ris_.colora(pal_), solidi_.colora(pal_);
     resa_.prepara(ris_, tab_);
     const int c[COLORI][3] = {{0, 0, 0}, {250, 248, 238}, {196, 190, 176}, {120, 114, 104}, {56, 52, 50}, {24, 22, 24}, {232, 44, 30}, {255, 196, 60}, {96, 224, 128}, {120, 214, 232}, {92, 156, 255}, {214, 138, 70}};
     for (std::size_t k = 0; k < COLORI; ++k) ui_[k] = tab_.vicino(c[k][0], c[k][1], c[k][2]);
@@ -342,6 +345,25 @@ void Scena::disegna(Tela& t, const Mondo& m, float fra, bool in_mano) {
         const std::string intero = "oggetto." + n;
         return ris_.rovinata(ris_.trova(intero) ? intero : intero + "." + std::to_string(v), stadio, seme % 3, v);
     };
+    // ciò che è inclinato, coricato o in volo si disegna dal suo modello; in piedi vale la figura di sempre
+    solidi_.quadro();
+    auto girato = [&](const Cosa& c, int quale, int stadio, bool sempre) -> const Immagine* {
+        const Corpo* b = m.corpo_di(c);
+        const std::string& n = c.tipo == Cosa::barile ? "barile" : c.era.empty() ? c.nome : c.era;
+        if (!solidi_.c_e(n) || (!sempre && (!b || b->inv <= 0 || b->a.z.z > 0.985f))) return nullptr;
+        Posa p = posa(b ? b->q : Verso::piano(c.ang), std::atan2(cam.p.y - c.p.y, cam.p.x - c.p.x));
+        p.colpi = std::min(stadio, 2);
+        return &solidi_.figura(n, p, quale);
+    };
+    std::vector<std::pair<float, int>> pezzi;               // di muro, le assi, le lamiere
+    for (std::size_t k = 0; k < m.fisica.corpi.size(); ++k) if (const Corpo& b = m.fisica.corpi[k]; !b.tolto && b.cosa < 0) pezzi.emplace_back(std::hypot(b.p.x - cam.p.x, b.p.y - cam.p.y), static_cast<int>(k));
+    if (static_cast<int>(pezzi.size()) > imp.pezzi) std::sort(pezzi.begin(), pezzi.end()), pezzi.resize(static_cast<std::size_t>(imp.pezzi));
+    for (const auto& [quanto, k] : pezzi) {
+        const Corpo& b = m.fisica.corpi[static_cast<std::size_t>(k)];
+        const Punto o = b.centro();
+        if ((o.x - cam.p.x) * cs + (o.y - cam.p.y) * sn < -0.3f || quanto > 22.0f) continue;
+        figure_.push_back({&solidi_.figura(Mondo::nome_pezzo(b.pezzo), posa(b.q, std::atan2(cam.p.y - o.y, cam.p.x - o.x), 2), -1 - k), {o.x, o.y, b.sotto()}, FIGURA});
+    }
     // ciò che è a portata di E o di X si schiarisce appena
     const int sotto_mano = m.esito == Esito::in_corso && imp.inviti && g.tiene < 0 ? std::max(m.cosa_davanti(false), m.cosa_davanti(true)) : -1;
     for (std::size_t n = 0; n < m.cose.size(); ++n) {
@@ -393,7 +415,10 @@ void Scena::disegna(Tela& t, const Mondo& m, float fra, bool in_mano) {
                 }
                 break;
             }
-            case Cosa::barile: figure_.push_back({&im(c.danno > 0 ? "barile_rotto" : "barile"), posto, 0.0088f}); break;
+            case Cosa::barile:
+                if (const Immagine* q = girato(c, static_cast<int>(n), c.danno > 0, !barile_suo_)) figure_.push_back({q, posto, FIGURA, Figura::piena, 0, 0, 0, static_cast<int>(n) == sotto_mano ? 5 : 0});
+                else figure_.push_back({&im(c.danno > 0 ? "barile_rotto" : "barile"), posto, 0.0088f});
+                break;
             case Cosa::lampada: {
                 const bool su = m.corrente && !c.rotta;
                 figure_.push_back({&im("lampada"), posto, 0.0085f, Figura::piena, 0, 0, 0, su ? 14 : 0, c.rotta});
@@ -433,6 +458,12 @@ void Scena::disegna(Tela& t, const Mondo& m, float fra, bool in_mano) {
                 {
                     const int regge = c.fatta ? tiene(*c.fatta) : 0, stadio = c.danno <= 0 || regge <= 0 ? 0 : 3 * c.danno >= 2 * regge ? 2 : 4 * c.danno >= regge ? 1 : 0;
                     const int luce = c.rotta ? -12 : static_cast<int>(n) == sotto_mano ? 5 : 0;
+                    if (c.nome == "lampadario") if (const Corpo* b = m.corpo_di(c); b && (!b->dorme || c.rotta)) {      // dondola, o sta cadendo
+                        const Punto o = b->centro();
+                        figure_.push_back({&solidi_.figura(c.nome, posa(b->q, std::atan2(cam.p.y - o.y, cam.p.x - o.x)), static_cast<int>(n)), {o.x, o.y, b->sotto()}, FIGURA, Figura::piena, 0, 0, 0, luce, c.rotta});
+                        break;
+                    }
+                    if (const Immagine* q = girato(c, static_cast<int>(n), stadio, false)) { figure_.push_back({q, posto, FIGURA, Figura::piena, 0, 0, 0, luce, c.rotta}); break; }
                     figure_.push_back({stadio ? &rovinato(c.nome, c.p, c.ang, stadio, static_cast<int>(n)) : &arredo(c.nome, c.p, c.ang), posto, FIGURA, Figura::piena, 0, 0, 0, luce, c.rotta}); break;
                 }
         }
@@ -950,7 +981,7 @@ void Scena::interfaccia(Tela& t, const Mondo& m, bool mirino) {
     if (!invito && m.vicina() < 0 && m.corpo() >= 0 && m.allarme == 0) invito = "X  Trascina il corpo";
     if (!invito && m.vicina() < 0 && g.tiene < 0) {         // gli arredi: prima quello che ci si fa, poi se si può prendere
         if (const int k = m.cosa_davanti(false); k >= 0) {
-            constexpr const char* GESTI[] = {nullptr, "E  Rovescia", "E  Spegni", "E  Bevi", "E  Suona", "E  Butta giù"};
+            constexpr const char* GESTI[] = {nullptr, "E  Rovescia", "E  Spegni", "E  Bevi", "E  Suona", "E  Butta giù", "E  Rimetti in piedi"};
             invito = GESTI[static_cast<std::size_t>(m.maneggio(m.cose[static_cast<std::size_t>(k)]))];
         } else if (const int p = m.cosa_davanti(true); p >= 0) {
             const Cosa& c = m.cose[static_cast<std::size_t>(p)];

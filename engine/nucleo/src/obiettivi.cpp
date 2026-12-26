@@ -259,6 +259,15 @@ constexpr std::array<Obiettivo, OBIETTIVI> TAVOLA{{
     {"calendario", "Sette su sette", "Finisci la notte del giorno per sette giorni di seguito.", ARGENTO, IN_VISTA, 7, [](const F& f) -> N { return f.carriera.casa.fila; }},
     {"fondamenta", "Dalle fondamenta", "Porta a termine tutti i ventuno lavori del Mulino.", ORO, IN_VISTA, STANZE * GRADI_STANZA, [](const F& f) -> N { return f.carriera.casa.fatte(); }},
     {"natura_morta", "Natura morta", "Un ornamento in ognuno dei sei angoli.", BRONZO, NASCOSTO, ANGOLI, [](const F& f) -> N { return std::count_if(f.carriera.casa.angoli.begin(), f.carriera.casa.angoli.end(), [](int q) { return q > 0; }); }},
+    // --- pesi e cadute
+    {"di_peso", "Di peso", "Spingi o fai rotolare mobili per cinquanta metri.", FERRO, IN_VISTA, 50, somma<Conto::smossi>},
+    {"contrordine", "Contrordine", "Rimetti in piedi dieci tavoli o panche.", BRONZO, IN_VISTA, 10, somma<Conto::rialzati>},
+    {"luce_piena", "Luce in caduta", "Stacca dieci lampadari dal soffitto.", BRONZO, IN_VISTA, 10, somma<Conto::lampadari>},
+    {"catasta", "Magazziniere", "Metti tre cassette una sull'altra, o ritrovale così dopo averne scagliata una.", BRONZO, IN_VISTA, 3, [](const F& f) -> N { return f.mondo && f.mondo->g.lanci > 0 ? f.mondo->catasta() : 0; }},
+    {"domino", "Effetto domino", "Abbatti una colonna facendole cadere addosso un'altra colonna.", ARGENTO, IN_VISTA, 1, somma<Conto::catena>},
+    {"peso_massimo", "Peso massimo", "Quindici nemici uccisi da qualcosa di pesante che cade o rotola.", ARGENTO, IN_VISTA, 15, somma<Conto::schiacciati>},
+    {"birilli", "Birilli", "Prendi tre nemici con lo stesso oggetto, prima che si fermi.", ORO, IN_VISTA, 3, [](const F& f) -> N { return f.mondo ? f.mondo->g.birilli : 0; }},
+    {"ritorno", "Ritorno al mittente", "Esci da un piano dopo esserti preso addosso qualcosa che hai mosso tu.", BRONZO, NASCOSTO, 1, [](const F& f) -> N { return f.superato() && f.mondo->g.autogol > 0; }},
     // --- editor
     {"geometra", "Geometra", "Salva nell'editor una mappa che si può finire.", FERRO, IN_VISTA, 1, [](const F& f) -> N { return disegnata_bene(f); }},
     {"fabbro", "Fabbro", "Disegna una mappa con tre tipi di serratura.", BRONZO, IN_VISTA, 3, [](const F& f) -> N { return disegnata_bene(f) ? f.bozza->serrature : 0; }},
@@ -270,7 +279,7 @@ constexpr std::array<Obiettivo, OBIETTIVI> TAVOLA{{
     {"collana", "La collana", "Cinque mappe tue nella cartella.", ARGENTO, IN_VISTA, 5, [](const F& f) -> N { return f.mappe; }},
     {"assemblea", "Assemblea generale", "Disegna una mappa con tre comandanti, e che si possa finire lo stesso.", BRONZO, NASCOSTO, 3, [](const F& f) -> N { return disegnata_bene(f) ? f.bozza->capi : 0; }},
 }};
-constexpr const char* CAPITOLI[] = {"La notte", "I comandanti", "Ombra", "Assalto", "Armi", "Materia", "Segreti e tesori", "Raccolta", "Guardaroba", "Rigori", "Mestiere", "Incarichi", "Arsenale", "Cisterne", "Scalo", "Rovine", "Armaioli", "Il Mulino", "Editor"};
+constexpr const char* CAPITOLI[] = {"La notte", "I comandanti", "Ombra", "Assalto", "Armi", "Materia", "Segreti e tesori", "Raccolta", "Guardaroba", "Rigori", "Mestiere", "Incarichi", "Arsenale", "Cisterne", "Scalo", "Rovine", "Armaioli", "Il Mulino", "Pesi e cadute", "Editor"};
 constexpr const char* METALLI[] = {"Ferro", "Bronzo", "Argento", "Oro"};
 static_assert(static_cast<std::size_t>(Conto::QUANTI) <= 96);
 }  // namespace

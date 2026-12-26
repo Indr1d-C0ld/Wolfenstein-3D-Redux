@@ -46,6 +46,7 @@ public:
 
     struct Grezza { int w, h, ax, ay; bool viva; std::vector<std::uint8_t> pal, pix; };       // colori suoi, pixel per colonne
     const Grezza* grezza(const std::string& nome) const { const auto k = grezze_.find(nome); return k == grezze_.end() ? nullptr : &k->second; }
+    void aggiungi(const std::string& nome, Grezza g) { grezze_[nome] = std::move(g); }       // disegnata dal gioco invece che letta: prima di colora
     std::vector<std::string> nomi() const;
     // Una mod mette la sua immagine al posto di quella del gioco. Restituisce perché non può, o niente.
     // Senza un'ancora sua vale quella dell'originale, in proporzione

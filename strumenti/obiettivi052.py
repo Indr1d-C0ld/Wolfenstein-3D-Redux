@@ -1,6 +1,6 @@
-"""Le icone dei centocinquantadue obiettivi: emblemi modellati in obiettivi052.hpp, medaglione disegnato qui, colori di oggetti044.py.
+"""Le icone dei centosessanta obiettivi: emblemi modellati in obiettivi052.hpp, medaglione disegnato qui, colori di oggetti044.py.
   obiettivi052.py                        rende tutto (se i modelli sono cambiati) e scrive data/serie/obiettivi.pak
-  obiettivi052.py foglio uscita.png [lato] [numeri ...]     foglio di prova, senza toccare il pacchetto; numeri da 0 a 152
+  obiettivi052.py foglio uscita.png [lato] [numeri ...]     foglio di prova, senza toccare il pacchetto; numeri da 0 a 160
 Il metallo e la forma dicono quanto costa arrivarci (ferro quadro, bronzo tondo, argento scudo, oro stella), il fondo dice il capitolo.
 Ogni icona c'e' due volte, resa apposta per ciascuna misura: ob.<sigla> a 48 punti per l'elenco e l'avviso, og.<sigla> a 96 per la scheda."""
 from pathlib import Path
@@ -11,8 +11,8 @@ import oggetti044 as o
 from guardia043 import rampa as R
 qui=Path(__file__).resolve().parent;root=qui.parent
 MISURE=(48,96)
-SORGENTI=[qui/n for n in ('obiettivi052.hpp','obiettivi052.cpp','reperti051.hpp','terra054.hpp','oggetti044.cpp','solidi.hpp')]
-QUANTI=152;METALLI=('FERRO','BRONZO','ARGENTO','ORO')
+SORGENTI=[qui/n for n in ('obiettivi052.hpp','fisica064.hpp','obiettivi052.cpp','reperti051.hpp','terra054.hpp','oggetti044.cpp','solidi.hpp')]
+QUANTI=160;METALLI=('FERRO','BRONZO','ARGENTO','ORO')
 def tavola():
     """Sigla e metallo di ogni obiettivo, letti dal nucleo: l'elenco vero sta solo la'."""
     t=(root/'engine/nucleo/src/obiettivi.cpp').read_text();t=t[t.index('TAVOLA{{'):t.index('}};\nconstexpr')]
@@ -34,7 +34,7 @@ METALLO=[R((10,12,16),(30,34,40),(56,62,70),(88,96,104),(128,136,142),(184,192,1
          R((26,30,42),(66,74,92),(112,122,142),(160,172,188),(206,216,224),(252,254,250)),R((56,28,4),(120,72,12),(182,122,26),(228,174,54),(250,220,114),(255,252,214))]
 FONDO=[R((4,6,20),(10,16,46),(18,30,78),(34,52,112)),R((18,2,6),(48,6,14),(84,14,24),(122,30,38)),R((4,10,16),(8,24,32),(14,42,50),(28,64,70)),R((28,8,2),(72,24,6),(122,48,10),(172,82,22)),
        R((10,12,16),(28,32,38),(50,56,64),(78,86,94)),R((22,10,8),(54,26,20),(88,46,34),(122,70,52)),R((14,10,4),(38,28,10),(66,50,20),(98,76,34)),R((2,14,10),(6,36,26),(12,62,44),(28,92,66)),
-       R((16,6,22),(40,16,52),(66,30,84),(96,52,116)),R((12,14,20),(34,40,52),(60,70,86),(92,104,122)),R((24,14,4),(62,38,14),(100,66,28),(138,96,48)),R((14,12,4),(42,36,8),(82,70,14),(126,108,26)),R((8,12,4),(26,34,14),(48,62,26),(76,92,42)),R((2,14,18),(6,38,44),(14,68,74),(30,102,104)),R((18,8,14),(48,24,34),(84,46,56),(126,76,82)),R((16,12,10),(42,34,30),(76,64,56),(116,100,88)),R((6,12,22),(16,32,54),(30,56,88),(54,90,126)),R((14,8,4),(40,26,14),(72,50,28),(106,78,46)),R((4,16,34),(10,38,72),(18,62,110),(40,92,148))]
+       R((16,6,22),(40,16,52),(66,30,84),(96,52,116)),R((12,14,20),(34,40,52),(60,70,86),(92,104,122)),R((24,14,4),(62,38,14),(100,66,28),(138,96,48)),R((14,12,4),(42,36,8),(82,70,14),(126,108,26)),R((8,12,4),(26,34,14),(48,62,26),(76,92,42)),R((2,14,18),(6,38,44),(14,68,74),(30,102,104)),R((18,8,14),(48,24,34),(84,46,56),(126,76,82)),R((16,12,10),(42,34,30),(76,64,56),(116,100,88)),R((6,12,22),(16,32,54),(30,56,88),(54,90,126)),R((14,8,4),(40,26,14),(72,50,28),(106,78,46)),R((10,10,16),(28,30,44),(54,58,80),(88,94,122)),R((4,16,34),(10,38,72),(18,62,110),(40,92,148))]
 def forma(m,n):
     """Distanza dal bordo in quarantottesimi, positiva dentro. Una forma per metallo."""
     y,x=(np.mgrid[:n,:n]+.5)*48/n-24;ax,ay=abs(x),abs(y)
@@ -85,6 +85,10 @@ def motivo(cap,n):
         q=np.hypot(x+7,y+9);v+=.085*np.sin(q*.62)+.05*np.sin(np.arctan2(y+9,x+7)*4+.6);v=np.where((q%10.2)<.8,v-.16,v)
     elif cap==17:                                                                                           # il graticcio di casa: calce chiara, travi scure
         v+=.20;t=(abs(x)<2.2)|(abs(y+13)<2.2)|(abs(y-13)<2.2)|((abs(abs(x)*.62-(12-y*1.0)*.62)<1.7)&(abs(y)<13));w=np.roll(t,(max(1,n//48),max(1,n//48)),(0,1));v=np.where(t,.30,v);v=np.where(w&~t,v-.18,v)
+    elif cap==18:                                                                                           # le scie di ciò che cade
+        for i in range(9):
+            sx=-20+5*i+g.uniform(-1,1);su,giu=g.uniform(-22,-8),g.uniform(2,20);v=np.where((abs(x-sx)<.9*np.clip((y-su)/14,.25,1))&(y>su)&(y<giu),v+.24,v)
+        v=np.where(y>15+.8*np.sin(x*.5),.16,v)
     else:                                                                                                   # carta da progetto
         for q in (-12,0,12):v=np.where((abs(x-q)<.5)|(abs(y-q)<.5),v+.16,v)
         v=np.where(abs(np.hypot(x-4,y+4)-13)<.5,v+.26,v)

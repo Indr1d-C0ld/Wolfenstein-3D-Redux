@@ -1,6 +1,7 @@
-// Centocinquantadue emblemi, uno per obiettivo, nell'ordine della tavola di nucleo/obiettivi.cpp: otto per capitolo, numeri da 200 a 351; 352 e' quello
+// Centosessanta emblemi, uno per obiettivo, nell'ordine della tavola di nucleo/obiettivi.cpp: otto per capitolo, numeri da 200 a 359; 360 e' quello
 // degli obiettivi ancora nascosti. Ogni scena sta fra -10 e 10 in larghezza e fra 0 e 18 in altezza; dove serve si riusano gli oggetti del gioco.
 #pragma once
+#include "fisica064.hpp"
 static void modello(int k, S& s);
 static void granata(S& s, V c);
 template <class F> static void mini(S& s, V c, float k, float giro, float rollio, F&& f) {              // una scena piu' piccola, girata attorno alla verticale e poi nel piano dello schermo
@@ -55,7 +56,7 @@ static void cupola(S& s, V c, float r, float alta) {                            
 static void emblema(int n, S& s) {
     const V p = s.p;
     // l'editor resta l'ultimo capitolo anche quando se ne aggiunge uno prima: qui i disegni tengono il numero con cui sono nati
-    if (n >= 136) n = n < 144 ? n + 9 : n - 8;
+    if (n >= 136) n = n < 152 ? n + 9 : n - 16;
     switch (n) {
     // --- la notte
     case 0: {                                                                       // il montacarichi, e la freccia che sale
@@ -618,6 +619,39 @@ static void emblema(int n, S& s) {
     case 152: {                                                                      // il vaso di fiori nella cornice
         for (float y : {1.0f, 17.0f}) s.u(s.cassa({0, y, 0}, {8.4f, 1.0f, 0.9f}, 0.4f), ORO); for (float x : {-7.4f, 7.4f}) s.u(s.cassa({x, 9.0f, 0}, {1.0f, 8.8f, 0.9f}, 0.4f), ORO); s.u(s.cassa({0, 9, -0.8f}, {7.0f, 7.6f, 0.3f}, 0.1f), GEMMAB); s.u(s.cassa({0, 3.2f, 0.2f}, {6.4f, 1.0f, 0.9f}, 0.2f), LEGNOX);
         s.u(tornito(s, {{0, 4.0f}, {1.4f, 4.0f}, {2.6f, 6.2f}, {1.2f, 8.4f}, {1.7f, 9.2f}, {0, 9.2f}}, {0, 0, 0.8f}), BLU); for (const auto& [x, y, m] : {std::tuple{-3.0f, 12.6f, ROSSO}, std::tuple{0.2f, 14.0f, LUCE}, std::tuple{3.2f, 12.2f, ROSSO}}) { s.u(s.asta({x * 0.2f, 9.0f, 0.8f}, {x, y, 1.2f}, 0.34f), FOGLIA); for (int i = 0; i < 5; ++i) { const float a = 1.257f * static_cast<float>(i); s.u(s.palla({x + 1.0f * std::sin(a), y + 1.0f * std::cos(a), 1.4f}, 0.72f), m); } s.u(s.palla({x, y, 2.0f}, 0.62f), ORO); } break; }
+    // --- pesi e cadute
+    case 153: {                                                                      // la cassetta spinta, coi segni sul pavimento
+        mini(s, {2.6f, 0.8f, 0}, 0.50f, 0.5f, -0.06f, [](S& q) { S w; w.p = q.p - V{0, 1.2f, 0}; pezzi_fisica(609, w); w.p = q.p; q.u(w.d, w.m); });
+        s.u(s.cassa({0, 0.3f, 0}, {9.6f, 0.4f, 4.4f}, 0.2f), PIETRA); for (float z : {-1.4f, 1.2f, 3.4f}) s.u(s.asta({-9.0f, 0.8f, z}, {-4.6f, 0.8f, z}, 0.34f), PAGLIA);
+        freccia(s, {-6.0f, 8.2f, 3.0f}, 0.95f, PI / 2, GEMMAV); break; }
+    case 154: {                                                                      // il tavolo che torna in piedi
+        { S q; q.p = piega(p, {-4.6f, 1.0f, 0}, 0.42f); q.p = q.p - V{0.4f, 0.6f, 0}; s.u(q.cily({0, 9.4f, 0}, 0.75f, 7.0f, 0.3f), LEGNOX), s.u(q.anello({0, 9.4f, 0}, 7.0f, 0.55f), LEGNOY); s.u(q.tornio(dolce({{0, 0}, {4.4f, 0}, {4.0f, 1.0f}, {1.6f, 2.4f}, {1.2f, 5.6f}, {2.0f, 8.8f}, {0, 8.8f}})), MARMO); }
+        for (int i = 0; i < 9; ++i) { const float a = -0.15f + 0.17f * static_cast<float>(i), b = a + 0.17f; const V c{-3.4f, 3.0f, 4.0f}; s.u(s.asta(c + V{11.6f * std::cos(a), 11.6f * std::sin(a), 0}, c + V{11.6f * std::cos(b), 11.6f * std::sin(b), 0}, 0.62f), GEMMAV); }
+        freccia(s, {-4.4f, 14.9f, 4.0f}, 0.78f, -PI / 2, GEMMAV); s.u(s.cassa({0, 0.3f, 0}, {9.4f, 0.4f, 4.0f}, 0.2f), PIETRA); break; }
+    case 155: {                                                                      // il lampadario con la catena spezzata
+        s.u(s.cassa({0, 17.6f, 0}, {8.6f, 0.6f, 3.0f}, 0.2f), LEGNOX); for (int i = 0; i < 2; ++i) s.u(s.asta({0.2f, 16.6f - 1.7f * static_cast<float>(i), 0}, {0.2f, 15.6f - 1.7f * static_cast<float>(i), 0}, 0.62f), ACCIAIO);
+        mini(s, {0, 6.0f, 0}, 1.0f, 0, 0.24f, [](S& q) { q.u(q.asta({0, 1.4f, 0}, {0, 6.0f, 0}, 0.62f), ORO), q.u(q.palla({0, 1.0f, 0}, 1.6f), ORO), q.u(q.anelloz({0, 6.9f, 0}, 0.9f, 0.34f), ACCIAIO), q.u(q.anello({0, 1.8f, 0}, 6.6f, 0.62f), ORO);
+            for (int i = 0; i < 6; ++i) { const float a = PI / 3 * static_cast<float>(i) + 0.26f, x = 6.6f * std::sin(a), z = 6.6f * std::cos(a); q.u(q.asta({0, 1.2f, 0}, {x, 1.8f, z}, 0.42f), OTTONE), q.u(q.cily({x, 2.6f, z}, 0.4f, 1.3f, 0.1f), ORO), q.u(q.cily({x, 4.4f, z}, 1.6f, 0.75f, 0.2f), CERAMICA), q.u(q.uovo({x, 7.0f, z}, {0.6f, 1.2f, 0.6f}), LUCE); } });
+        for (const V& e : {V{-5.6f, 1.2f, 2.6f}, V{4.8f, 0.9f, 3.0f}, V{0.8f, 0.8f, 3.6f}}) s.u(s.uovo(e, {0.9f, 0.45f, 0.7f}), GEMMAB); break; }
+    case 156: {                                                                      // tre cassette, un poco storte
+        int i = 0; for (const auto& [x, y, g] : {std::tuple{-0.8f, 0.0f, 0.62f}, std::tuple{1.4f, 6.1f, 0.18f}, std::tuple{-0.6f, 12.2f, 0.95f}}) { ++i; if (y > 0) s.u(s.cassa({x * 0.3f, y - 0.1f, 0}, {2.6f, 0.3f, 2.6f}, 0.1f), NERO); mini(s, {x, y, 0}, 0.285f, g, 0, [](S& q) { pezzi_fisica(609, q); }); }
+        break; }
+    case 157: {                                                                      // una colonna addosso all'altra
+        auto colonna = [&](V c, float giro, int quanti) { for (int k = 0; k < quanti; ++k) { S q; q.p = piega(p, c, giro) - c; const float y = 3.15f * static_cast<float>(k); q.p.x += 0.35f * std::sin(static_cast<float>(k) * 2.3f); s.u(std::max(std::hypot(q.p.x, q.p.z) - 2.5f + 0.18f * std::pow(std::abs(std::cos(std::atan2(q.p.x, q.p.z) * 7)), 3.0f), std::abs(q.p.y - y - 1.5f) - 1.36f), k % 2 ? MARMO : PIETRA); } };
+        colonna({-7.0f, 0.6f, 0}, 0.62f, 5), colonna({5.6f, 0.6f, -0.6f}, 0.10f, 5); s.u(s.cassa({0, 0.2f, 0}, {9.6f, 0.5f, 3.8f}, 0.2f), COTTO);
+        for (const V& e : {V{1.6f, 15.6f, 2.0f}, V{3.4f, 17.2f, 1.6f}, V{0.6f, 17.0f, 1.0f}}) s.u(s.cassa(e, {0.7f, 0.55f, 0.6f}, 0.25f), PIETRA); break; }
+    case 158: {                                                                      // un peso da cento chili sull'elmetto
+        elmo(s, {0, 1.4f, 0.4f}, 0.86f, 0.2f, 0.16f); s.u(s.tornio(dolce({{0, 6.0f}, {6.4f, 6.0f}, {6.8f, 7.0f}, {5.6f, 14.0f}, {4.2f, 14.8f}, {0, 14.8f}})), FERRO), s.u(s.anelloz({0, 15.4f, 0}, 2.2f, 0.75f), ACCIAIO);
+        s.u(std::max(s.cilz({0, 10.2f, 5.6f}, 1.4f, 2.7f, 0.2f), 0.0f), ORO); s.u(s.cassa({-1.2f, 10.2f, 7.0f}, {0.38f, 1.5f, 0.4f}, 0.1f), SCUROX), s.u(s.anelloz({0.8f, 10.2f, 7.1f}, 1.05f, 0.36f), SCUROX);
+        for (float x : {-1.0f, 1.0f}) for (float y : {2.2f, 4.6f}) s.u(s.asta({x * 7.0f, y, 0}, {x * 9.2f, y + (y - 3.2f) * 0.9f, 0}, 0.42f), LUCE); break; }
+    case 159: {                                                                      // il fusto che rotola fra tre elmetti
+        elmo(s, {-6.0f, 10.6f, -1.6f}, 0.62f, 0.3f, 0.55f), elmo(s, {0.6f, 13.0f, -2.0f}, 0.62f, -0.2f, -0.12f), elmo(s, {6.6f, 10.0f, -1.6f}, 0.62f, -0.4f, -0.60f);
+        { S q; q.p = piega(p, {0, 5.4f, 1.6f}, 0.10f) - V{0, 5.4f, 1.6f}; const float r = std::hypot(q.p.y, q.p.z), x = q.p.x; s.u(std::max(r - 4.7f, std::abs(x) - 6.6f), VERDE); for (float e : {-6.4f, -2.2f, 2.2f, 6.4f}) s.u(std::hypot(r - 4.75f, x - e) - 0.5f, e == 6.4f || e == -6.4f ? ACCIAIO : VERDE); }
+        s.u(s.cassa({0, 0.2f, 0}, {9.6f, 0.45f, 4.6f}, 0.2f), PIETRA); break; }
+    case 160: {                                                                      // il barile che torna indietro
+        mini(s, {2.0f, 1.0f, 0}, 0.40f, 0.2f, -0.30f, [](S& q) { S w; w.p = q.p - V{0, 1.0f, 0}; pezzi_fisica(600, w); q.u(w.d, w.m); });
+        for (int i = 0; i < 12; ++i) { const float a = 0.55f + 0.20f * static_cast<float>(i), b = a + 0.20f; const V c{0.4f, 8.2f, 4.6f}; s.u(s.asta(c + V{8.6f * std::cos(a), 7.6f * std::sin(a), 0}, c + V{8.6f * std::cos(b), 7.6f * std::sin(b), 0}, 0.66f), GEMMAR); }
+        freccia(s, {-7.8f, 6.6f, 4.6f}, 0.85f, PI, GEMMAR); s.u(s.cassa({0, 0.2f, 0}, {9.0f, 0.45f, 4.0f}, 0.2f), PIETRA); break; }
     default: s.d = 50; break;
     }
 }

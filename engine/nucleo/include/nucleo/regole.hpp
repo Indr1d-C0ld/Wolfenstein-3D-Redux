@@ -8,6 +8,8 @@
 //     rinculo -25
 //   ambiente
 //     muri 50
+//   fisica
+//     gravita 40
 // Ciò che non si nomina resta com'era. Ogni misura ha un limite: una regola sbagliata si dice, non ferma il gioco.
 #include <array>
 #include <string>
@@ -28,6 +30,9 @@ struct Regole {
     // Quanto reggono le cose, in percento rispetto al solito: 0 vuol dire che non si rompono mai
     enum Ambiente { muri, porte, arredi, scoppi, AMBIENTE };        // scoppi: quanto pesa un'esplosione su tutto questo
     std::array<int, AMBIENTE> ambiente{100, 100, 100, 100};
+    // Come si muovono, in percento: la caduta, la spinta di colpi e scoppi, il danno di un urto
+    enum Fisica { gravita, spinte, urti, FISICA };
+    std::array<int, FISICA> fisica{100, 100, 100};
 };
 const Regole& di_serie();
 const Regole& in_vigore();

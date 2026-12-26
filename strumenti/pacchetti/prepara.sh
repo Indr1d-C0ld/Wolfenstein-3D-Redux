@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Prepara i pacchetti da distribuire, da un'esportazione pulita di git: ciò che sta solo sul disco non può entrarci.
-#   strumenti/pacchetti/prepara.sh deb|windows [revisione]      la revisione, se manca, è HEAD
+#   strumenti/pacchetti/prepara.sh deb|linux|windows [revisione]      la revisione, se manca, è HEAD
 # Scrive in engine/build/pacchetti. Per Windows servono LLVM_MINGW e SDL3_MINGW: vedi mingw.cmake.
 set -euo pipefail
 che="${1:-}"; rev="${2:-HEAD}"
-[[ "$che" == deb || "$che" == windows ]] || { sed -n 2,4p "$0"; exit 2; }
+[[ "$che" == deb || "$che" == linux || "$che" == windows ]] || { sed -n 2,4p "$0"; exit 2; }
 radice="$(cd "$(dirname "$0")/../.." && pwd)"
 uscita="$radice/engine/build/pacchetti"; mkdir -p "$uscita"
 lavoro="$(mktemp -d "$uscita/lavoro.XXXXXX")"
@@ -15,10 +15,10 @@ git -C "$radice" archive --format=tar "$rev" LICENSE README.md engine data strum
 data="$(git -C "$radice" log -1 --format=%ct "$rev")"; export SOURCE_DATE_EPOCH="$data"
 v="$(sed -n 's/^project(.*VERSION \([0-9.]*\)).*/\1/p' "$lavoro/engine/CMakeLists.txt")"
 p="$lavoro/strumenti/pacchetti"
+sysroot="$radice/tools/deps/sysroot/usr"                    # SDL3 di Debian estratta qui, se non è installata
 opzioni=(-S "$lavoro/engine" -B "$lavoro/costruito" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_SKIP_RPATH=ON "-DCMAKE_CXX_FLAGS=-ffile-prefix-map=$lavoro=.")
 
 if [[ "$che" == deb ]]; then
-  sysroot="$radice/tools/deps/sysroot/usr"                  # SDL3 di Debian estratta qui, se non è installata
   [[ ! -d "$sysroot" ]] || opzioni+=("-DCMAKE_PREFIX_PATH=$sysroot" "-DCMAKE_EXE_LINKER_FLAGS=-Wl,-rpath-link,$sysroot/lib/x86_64-linux-gnu")
   cmake "${opzioni[@]}" >/dev/null
   cmake --build "$lavoro/costruito" --target officina -- -j "${FILI:-8}"
@@ -59,13 +59,32 @@ Description: procedural first-person shooter in 256 colours
  One night, nine floors, three commanders. A single-player shooter in tribute
  to Wolfenstein 3D and to VGA games for DOS, with its own engine at 960x540 in
  256 colours, hand-modelled pixel art, levels grown from a seed, stealth, loot,
- 152 achievements and a map editor. The original game is not needed.
+ 160 achievements and a map editor. The original game is not needed.
  .
  The in-game text is Italian. Needs an x86-64-v2 processor (2009 or later).
 FINE
   (cd "$d" && find usr -type f -print0 | sort -z | xargs -0 md5sum) > "$d/DEBIAN/md5sums"
   f="$uscita/officina_${v}_amd64.deb"
   dpkg-deb --root-owner-group -Zxz --build "$d" "$f"
+elif [[ "$che" == linux ]]; then                            # si estrae e si avvia: con sé ha SDL3 e le librerie che altrove possono mancare
+  sistema=/usr/lib/x86_64-linux-gnu; lib="$sistema"; doc=/usr/share/doc
+  [[ ! -d "$sysroot" ]] || { lib="$sysroot/lib/x86_64-linux-gnu"; doc="$sysroot/share/doc"; opzioni+=("-DCMAKE_PREFIX_PATH=$sysroot"); }
+  cmake "${opzioni[@]}" "-DCMAKE_EXE_LINKER_FLAGS=-static-libstdc++ -static-libgcc -Wl,--disable-new-dtags -Wl,-rpath,'\$ORIGIN/lib' -Wl,-rpath-link,$lib" >/dev/null
+  cmake --build "$lavoro/costruito" --target officina -- -j "${FILI:-8}"
+  nome="Officina-$v-linux-x86_64"; d="$lavoro/$nome"; mkdir -p "$d/lib" "$d/LICENZE"
+  install -s -m 755 "$lavoro/costruito/officina" "$d/officina"; cp -r "$lavoro/data" "$d/data"
+  install -m 644 "$lib/libSDL3.so.0" "$d/lib/"; install -m 644 "$doc/libsdl3-0/copyright" "$d/LICENZE/SDL3.txt"
+  for x in libsndio.so.7:libsndio7.0 libbsd.so.0:libbsd0 libmd.so.0:libmd0 libdecor-0.so.0:libdecor-0-0 libXss.so.1:libxss1; do
+    install -m 644 "$sistema/${x%%:*}" "$d/lib/"; install -m 644 "/usr/share/doc/${x##*:}/copyright" "$d/LICENZE/${x##*:}.txt"
+  done
+  install -m 644 "$lavoro/LICENSE" "$d/LICENZE/Officina-GPL-3.0.txt"; install -m 644 "$p/icone/officina-256.png" "$d/officina.png"
+  sed "s/@V@/$v/g" "$p/LEGGIMI-linux.txt" > "$d/LEGGIMI.txt"
+  altre="$(for x in "$d/officina" "$d"/lib/*; do objdump -p "$x" | awk '/NEEDED/{print $2}'; done | sort -u | while read -r x; do [[ -e "$d/lib/$x" ]] || echo "$x"; done |
+    grep -vE '^ld-linux-x86-64\.so\.2$|^lib(c|m|asound|pulse|pipewire-0\.3|drm|gbm|xkbcommon|X11|Xext|Xcursor|Xi|Xfixes|Xrandr|wayland-(client|cursor|egl))\.so\.[0-9]+$' || true)"
+  [[ -z "$altre" ]] || { echo "librerie che altrove possono mancare: $altre"; exit 1; }      # il resto c'è su ogni desktop
+  readelf -d "$d/officina" | grep -qF '[$ORIGIN/lib]' || { echo "il programma non cerca le librerie in lib/"; exit 1; }
+  f="$uscita/$nome.tar.gz"
+  tar -C "$lavoro" --sort=name --owner=0 --group=0 --numeric-owner --mtime="@$data" -cf - "$nome" | gzip -9n > "$f"
 else
   : "${LLVM_MINGW:?vedi mingw.cmake}" "${SDL3_MINGW:?vedi mingw.cmake}"
   cmake "${opzioni[@]}" "-DCMAKE_TOOLCHAIN_FILE=$p/mingw.cmake" >/dev/null
@@ -92,5 +111,6 @@ with zipfile.ZipFile(uscita, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         z.writestr(i, f.read_bytes(), compresslevel=9)
 FINE
 fi
-if grep -qaF -e "$radice" -e "$HOME" "$([[ $che == deb ]] && echo "$d/usr/games/officina" || echo "$d/officina.exe")"; then echo "attenzione: nell'eseguibile c'è un percorso di questo computer"; exit 1; fi
+case "$che" in deb) eseguibile="$d/usr/games/officina" ;; linux) eseguibile="$d/officina" ;; *) eseguibile="$d/officina.exe" ;; esac
+if grep -qaF -e "$radice" -e "$HOME" "$eseguibile"; then echo "attenzione: nell'eseguibile c'è un percorso di questo computer"; exit 1; fi
 (cd "$uscita" && sha256sum "$(basename "$f")" | tee "$(basename "$f").sha256"); ls -la "$f"

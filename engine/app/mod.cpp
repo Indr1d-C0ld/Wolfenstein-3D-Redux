@@ -354,7 +354,7 @@ std::string Officina_mod::nuova() {
     std::ofstream f(d / "mod.txt", std::ios::binary);
     f << "nome La mia mod " << n << "\nautore \nversione 1.0\ngioco " << versione_ << "\ndescrizione Che cosa cambia, in due righe.\n; richiede nome-di-una-cartella\n";
     std::ofstream r(d / "regole.txt", std::ios::binary);
-    r << "; Le misure di armi, nemici e ambiente, com'è il gioco adesso. Togli il ; davanti a ciò che vuoi cambiare.\n; I tempi sono in settantesimi di secondo, le distanze in caselle, i decimali col punto.\n\n" << officina::scrivi(di_serie(), true);
+    r << "; Le misure di armi, nemici, ambiente e fisica, com'è il gioco adesso. Togli il ; davanti a ciò che vuoi cambiare.\n; I tempi sono in settantesimi di secondo, le distanze in caselle, i decimali col punto.\n\n" << officina::scrivi(di_serie(), true);
     std::ofstream l(d / "LEGGIMI.txt", std::ios::binary);
     l << "Una mod di Officina\n\n"
          "mod.txt      nome, autore, versione e descrizione, come si leggono nel gioco\n"
@@ -363,7 +363,7 @@ std::string Officina_mod::nuova() {
          "suoni/       WAV a 16 bit col nome del suono che coprono, per esempio leva.wav\n"
          "palette/     .pal di 768 byte o .gpl di GIMP, per esempio castello.gpl\n"
          "mappe/       le mappe fatte con l'editor: compaiono in Un livello solo\n"
-         "regole.txt   le misure di armi, nemici e ambiente\n\n"
+         "regole.txt   le misure di armi, nemici, ambiente e fisica\n\n"
          "I materiali del gioco da cui partire si guardano e si copiano dalla pagina Mod, tasto C:\n"
          "finiscono nella cartella «materiali», accanto a quella delle mod, col nome giusto e le ancore.\n"
          "Da terminale fa lo stesso  officina --estrai arma.fucile\n\n"
@@ -454,7 +454,7 @@ void Scena::mod(Tela& t, const std::vector<Mod>& v, int voce, int scorre, const 
         if (m.regole) che += che.empty() ? "regole" : " e regole";
         t.linea_orizzontale(X, X + L - 1, y, ui_[fumo]);
         y = a_capo(t, che.empty() ? "La cartella è ancora vuota." : "Contiene " + che + ".", X, y + 10, L, ui_[bianco]) + 4;
-        if (m.regole) y = a_capo(t, "Cambia le misure di armi, nemici o ambiente: con le regole accese si gioca su una copia della carriera, e la tua resta com'è.", X, y, L, ui_[ambra]) + 4;
+        if (m.regole) y = a_capo(t, "Cambia le misure di armi, nemici, ambiente o fisica: con le regole accese si gioca su una copia della carriera, e la tua resta com'è.", X, y, L, ui_[ambra]) + 4;
         if (!m.guai.empty()) {
             piccolo.disegna(t, X, y + 6, "CHE COSA NON VA", ui_[rosso]), y += 22;
             const int fondo = 70 + RIGHE_M * RIGA_M - 14;

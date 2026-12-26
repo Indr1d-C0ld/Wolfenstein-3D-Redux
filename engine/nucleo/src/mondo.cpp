@@ -38,7 +38,7 @@ float ingombro(const std::string& n) {
                           {"radio", 0.27f}, {"forziere", 0.27f}, {"munizionamento", 0.36f}, {"prigioniero", 0.24f}, {"generatore", 0.33f}, {"coltura", 0.22f},
                           {"idrovora", 0.36f}, {"valvola", 0.21f}, {"bombole", 0.27f}, {"scafandro", 0.26f}, {"barca", 0.36f}, {"boa", 0.22f}, {"cavo", 0.18f}, {"remi", 0.26f},
                           {"bersaglio", 0.28f}, {"banco_arm", 0.42f}, {"scaffale", 0.42f}, {"carte", 0.42f}, {"progetti", 0.36f}, {"macina", 0.45f}, {"mensola", 0.40f}, {"ada", 0.24f}, {"bruno", 0.24f}, {"elsa", 0.24f}, {"tito", 0.24f}, {"nora", 0.24f}, {"livio", 0.24f},
-                          {"panca", 0.36f}, {"ribaltato", 0.30f}, {"panca_giu", 0.30f}, {"carrello", 0.33f}, {"valigie", 0.27f}, {"semaforo", 0.15f}, {"respingente", 0.36f}, {"gru_idrica", 0.24f}, {"lampione", 0.14f}, {"campana", 0.15f}, {"locomotiva", 0.42f}, {"vagone", 0.42f}, {"pianale", 0.42f}};
+                          {"panca", 0.36f}, {"rocchio", 0.33f}, {"cassetta", 0.21f}, {"ribaltato", 0.30f}, {"panca_giu", 0.30f}, {"carrello", 0.33f}, {"valigie", 0.27f}, {"semaforo", 0.15f}, {"respingente", 0.36f}, {"gru_idrica", 0.24f}, {"lampione", 0.14f}, {"campana", 0.15f}, {"locomotiva", 0.42f}, {"vagone", 0.42f}, {"pianale", 0.42f}};
     for (const Voce& k : v) if (n == k.nome) return k.r;
     return 0;
 }
@@ -46,7 +46,7 @@ float ingombro(const std::string& n) {
 const Tratti& tratti(Tipo t) { return in_vigore().nemici[static_cast<std::size_t>(t)]; }
 
 Mondo::Mondo(Mappa m, std::uint32_t seme, int guardie_iniziali, const Corredo& corredo) : m_(std::move(m)), caso_(seme), vista_(seme ^ 0x5bd1e995u), fortuna_(seme ^ 0x2f6e2b1u) {
-    seme_ = seme;
+    seme_ = seme, crolli_ = Caso(seme ^ 0x71c9a3d5u);
     static_cast<Corredo&>(g) = corredo;
     g.rivesti();
     g.prossima = g.mano;
@@ -116,6 +116,8 @@ Mondo::Mondo(Mappa m, std::uint32_t seme, int guardie_iniziali, const Corredo& c
     }
     forma_squadre(guardie), forma_squadre(rinforzi_);
     riempie(), posa_treni();
+    for (std::size_t i = 0; i < cose.size(); ++i) incorpora(i);
+    fisica.pelo = m_.allagabile() ? livello : -9.0f;
     if (impegno.quale = incarico_di(m_); impegno.quale != Incarico::nessuno) impegno.stato = Impegno::aperto, impegno.serve = posati(m_, impegno.quale);
 }
 
@@ -148,7 +150,7 @@ std::uint64_t Mondo::firma() const {
     float rovina = 0;
     for (float f : ferite_) rovina += f;
     if (rovina > 0) num(rovina);
-    for (const Tiro& t : tiri) { const Punto& p = cose[static_cast<std::size_t>(t.cosa)].p; num(p.x), num(p.y), num(p.z); }
+    h = fisica.firma(h);
     for (const Macchia& q : macchie) num(q.raggio);
     if (g.tiene >= 0) mescola(static_cast<std::uint64_t>(g.tiene) + 77u);
     return h;
@@ -324,7 +326,14 @@ Punto Mondo::preme(const Punto& p, float raggio) const {
         }
     const Cosa* mia = g.tiene >= 0 ? &cose[static_cast<std::size_t>(g.tiene)] : nullptr;       // ciò che si ha in mano non ferma chi lo porta
     for (const Cosa& c : cose)
-        if (c.raggio > 0 && c.presente && &c != mia && std::abs(c.p.z - p.z) < 0.5f) tocca(p.x - c.p.x, p.y - c.p.y, raggio + c.raggio);
+        if (c.raggio > 0 && c.presente && &c != mia && std::abs(c.p.z - p.z) < 0.5f) {
+            const Corpo* b = corpo_di(c);
+            if (!b || b->inv <= 0 || b->a.z.z > 0.9f) { tocca(p.x - c.p.x, p.y - c.p.y, raggio + c.raggio); continue; }
+            if (b->sopra() < p.z + 0.2f || std::hypot(p.x - c.p.x, p.y - c.p.y) > raggio + 0.9f) continue;      // basso così, ci si passa sopra
+            Punto n;
+            const float d = b->distanza({p.x, p.y, std::clamp(p.z + 0.3f, b->sotto() + 0.02f, b->sopra() - 0.02f)}, &n), l = std::hypot(n.x, n.y);
+            if (raggio - d > r.z) r = l > 0.2f ? Punto{n.x / l, n.y / l, raggio - d} : Punto{1, 0, raggio - d};
+        }
     return r;
 }
 
@@ -380,6 +389,7 @@ void Mondo::muovi_giocatore(const Comandi& c) {
         return true;
     };
     if (!va(g.vx, g.vy)) {                                            // tutto il passo, altrimenti un asse per volta: lungo i muri si scivola
+        if (!casa) spintona(g.p, RAGGIO, g.vx, g.vy, c.corri ? 330.0f : 165.0f, true);
         const bool x = g.vx != 0 && va(g.vx, 0), y = g.vy != 0 && va(0, g.vy);
         const float v = norma(g.vx, g.vy);
         if (!x) g.vx = 0;
@@ -577,6 +587,10 @@ std::vector<Mondo::Bersaglio> Mondo::bersagli(const Punto& o, const Punto& d, fl
         const Cosa& b = cose[i];
         if (b.tipo != Cosa::barile || !b.presente) continue;
         const float ex = b.p.x - o.x, ey = b.p.y - o.y, k = (ex * d.x + ey * d.y) / (piano * piano), z = o.z + d.z * k - b.p.z;
+        if (const Corpo* q = corpo_di(b); q && q->a.z.z < 0.9f) {
+            if (float t = 0; q->raggio(o, d, fondo, t) && t < fondo) fila.push_back({std::max(0.05f, t), -1, static_cast<int>(i), Parte::corpo});
+            continue;
+        }
         if (k < 0.05f || k >= fondo || z < 0.0f || z > 0.55f || std::abs(ex * d.y - ey * d.x) / piano > 0.22f) continue;
         fila.push_back({k, -1, static_cast<int>(i), Parte::corpo});
     }
@@ -719,6 +733,7 @@ void Mondo::muovi_porte() {
     // si aprono in sette decimi di secondo, restano aperte quattro secondi e aspettano chi sta passando
     auto occupata = [this](const Porta& p) {
         auto dentro = [&p](const Punto& q, float r) { return std::abs(q.x - static_cast<float>(p.x) - 0.5f) < 0.5f + r && std::abs(q.y - static_cast<float>(p.y) - 0.5f) < 0.5f + r; };
+        for (const Corpo& b : fisica.corpi) if (!b.tolto && b.cosa >= 0 && b.inv > 0 && !b.appeso && b.sotto() < 0.9f + m_.at(p.x, p.y).f) if (const Punto z = b.mezze(); dentro(b.centro(), std::min(z.x, z.y) * 0.9f)) return true;
         return dentro(g.p, RAGGIO - 0.02f) || std::any_of(guardie.begin(), guardie.end(), [&](const Guardia& a) { return a.viva() && dentro(a.p, 0.25f); });
     };
     for (Porta& p : porte) {
@@ -834,7 +849,7 @@ void Mondo::tic(const Comandi& c) {
     ++da_granata_;
     osserva(), studia();
     for (std::size_t i = 0; i < guardie.size(); ++i) guardia(i);
-    muovi_bombe(), muovi_nubi(), muovi_voli(), muovi_fuochi(), muovi_tiri(), muovi_macchie();
+    muovi_bombe(), muovi_nubi(), muovi_voli(), muovi_fuochi(), sfiata(), muovi_fisica(), muovi_macchie();
     for (std::size_t i = 0; i < cose.size(); ++i)
         if (cose[i].presente && cose[i].miccia >= 0 && cose[i].miccia-- == 0) scoppio(i);
     if (leva && apertura < 100 && tempo % 2 == 0) ++apertura;

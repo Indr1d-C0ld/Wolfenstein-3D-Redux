@@ -11,6 +11,7 @@
 #include "nucleo/animo.hpp"
 #include "nucleo/armi.hpp"
 #include "nucleo/caso.hpp"
+#include "nucleo/fisica.hpp"
 #include "nucleo/incarichi.hpp"
 #include "nucleo/mappa.hpp"
 #include "nucleo/materia.hpp"
@@ -125,6 +126,7 @@ struct Giocatore : Corredo {
     void prova(const Arma& a);
     int brecce = 0, colonne = 0, casse_rotte = 0, divelte = 0;           // muri, colonne, casse e porte buttati giù
     int ribaltati = 0, lanci = 0, centrati = 0, spente = 0, rintocchi = 0, incendi = 0;      // tavoli rovesciati, cose scagliate, nemici presi, lampade spente a mano, campane, nafta accesa
+    int schiacciati = 0, catena = 0, lampadari = 0, rialzati = 0, smossi = 0, birilli = 0, autogol = 0;      // uccisi da qualcosa di pesante; colonne buttate giù da un'altra; lampadari staccati; tavoli rimessi in piedi; metri di roba spinta; quanti con una cosa sola; quante volte se l'è tirata addosso
     Punto occhio() const { return {p.x, p.y, p.z + occhi - scalino}; }
 };
 
@@ -247,6 +249,9 @@ struct Cosa {
     std::uint8_t resti = 0;        // che cosa ne rimane a terra: 1 il moncone, 2 un lampadario caduto
     int perde = 0;                 // un fusto bucato: tic di nafta che restano
     bool rotta = false;            // una lampada appesa resta al suo posto, spenta
+    int corpo = -1;                // il suo corpo rigido: corpi.cpp
+    std::string era;               // com'era in piedi, un tavolo che adesso sta sul fianco
+    bool fermo = true;             // è ancora dove l'hanno messo, o dove si è posato
 };
 
 struct Porta {
@@ -319,11 +324,14 @@ public:
     float ferita(int x, int y) const;       // a che punto è, da 0 a 1
     std::vector<int> cambiate;              // le celle che hanno cambiato forma, nell'ordine: chi disegna rifà la luce lì intorno
     int danni = 0, sepolti = 0, ripari = 0; // quanto è costato al Reich, in marchi; nemici rimasti sotto un crollo; tavoli rovesciati da loro
-    struct Tiro { int cosa = -1, da = 0; Punto v; bool mio = false, preso = false, cade = false; float fondo = 0, alto = 0; };
-    std::vector<Tiro> tiri;                 // arredi in volo, o lampadari che vengono giù
+    // i corpi rigidi: corpi.cpp
+    Fisica fisica;
+    int catasta() const;                                    // la pila di cassette più alta
+    const Corpo* corpo_di(const Cosa& c) const;             // niente per ciò che non ne ha uno
+    static const char* nome_pezzo(int k);                   // una scheggia: mattone, asse, lamiera...
     struct Macchia { Punto p; float raggio = 0.2f; int fusto = 0; };
     std::vector<Macchia> macchie;           // nafta a terra: aspetta una fiamma
-    enum class Maneggio : std::uint8_t { niente, ribalta, spegni, bevi, rintocca, abbatti };
+    enum class Maneggio : std::uint8_t { niente, ribalta, spegni, bevi, rintocca, abbatti, raddrizza };
     Maneggio maneggio(const Cosa& c) const; // che cosa ci si fa con E
     int cosa_davanti(bool da_prendere) const;       // l'arredo a portata: da afferrare con X, o da usare con E
     int carico() const;                     // quanto pesa ciò che si ha in mano
@@ -498,7 +506,7 @@ private:
     void logora(const Colpito& k, int danno);                                          // un proiettile su una parete
     void sbreccia(const Punto& p, int danno, float raggio);
     void cede(int x, int y, const Punto& da);
-    void abbatte_colonna(int x, int y);
+    void abbatte_colonna(int x, int y, const Punto& da);
     void sfascia(int x, int y);
     void divelle(int x, int y, const Punto& da);
     void mucchio(const Punto& p);
@@ -509,7 +517,22 @@ private:
     bool maneggia();
     void afferra(const Comandi& c);
     void molla(float forza);
-    void muovi_tiri();
+    void sfiata();                                                                     // il vapore dei tubi bucati
+    // corpi.cpp
+    void incorpora(std::size_t i);
+    void scorpora(std::size_t i);
+    void detriti(const Punto& p, const Punto& verso, Materia che, int quanti, float forza, float largo = 0.15f);
+    void onda(const Punto& p, int danno, float raggio);                                // la spinta di uno scoppio
+    void smuove(std::size_t i, const Punto& p, const Punto& d, float forza);
+    void guida(std::size_t i, float ang, bool su);
+    void spintona(const Punto& p, float raggio, float dx, float dy, float forza, bool mio);
+    void investe();
+    void sbatte(std::size_t i, float forte, float contro);
+    void muovi_fisica();
+    void racconta_urti();
+    void schianta_lampadario(std::size_t i, const Punto& dove);
+    void posa_cose();
+    void rovescia(std::size_t i);
     void reagisce_cosa(std::size_t i, const Punto& p, const Punto& d, int danno);
     void divampa_macchia(std::size_t i, Causa di);
     void muovi_macchie();
@@ -534,6 +557,12 @@ private:
     int impegnate() const;
 
     Mappa m_;
+    Caso crolli_{1};               // come volano i pezzi
+    struct Guida { int cosa = 0, tempo = 0; bool su = false; Punto asse, perno; };
+    std::vector<Guida> guide_;     // ciò che qualcuno sta rovesciando o rimettendo in piedi
+    float smossi_ = 0;
+    std::vector<std::pair<int, float>> rovina_;        // ciò che ha preso qualcuno, e a che velocità
+    std::size_t cambiate_viste_ = 0;
     Caso caso_, vista_, fortuna_;  // vista_: solo per gli effetti, così non cambiano la partita; fortuna_: solo per il bottino
     int vicina_ = -1, preda_ = -1, squadre_ = 0, da_granata_ = 10000;
     std::uint32_t seme_ = 1;

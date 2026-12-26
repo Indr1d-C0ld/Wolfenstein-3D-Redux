@@ -117,6 +117,12 @@ bool Mondo::strazia(const Punto& p, const Punto& d) {
 
 bool Mondo::incontra(const Cosa& c, const Punto& o, const Punto& d, float fine, float& t) const {
     if (!c.presente || !c.fatta) return false;
+    if (const Corpo* b = corpo_di(c); b && b->inv > 0 && b->a.z.z < 0.9f) {      // sul fianco, o per aria: conta com'è messo
+        float k = 0;
+        if (!b->raggio(o, d, fine, k) || k >= fine) return false;
+        t = std::max(0.05f, k);
+        return true;
+    }
     const float piano = std::max(1e-4f, std::hypot(d.x, d.y)), ex = c.p.x - o.x, ey = c.p.y - o.y, k = (ex * d.x + ey * d.y) / (piano * piano);
     if (k < 0.05f || k >= fine || std::abs(ex * d.y - ey * d.x) / piano > c.fatta->largo) return false;
     const float z = o.z + d.z * k - c.p.z;
@@ -134,7 +140,7 @@ void Mondo::urta(std::size_t i, const Punto& p, const Punto& d, int danno) {
     suona(resa(f.che).voce, p, resa(f.che).forte);
     c.trema = 9;
     if (c.nome == "botte" && getti.size() < 24) getti.push_back({p, {-d.x, -d.y, 0}, Materia::vino, 160});
-    reagisce_cosa(i, p, d, danno);
+    reagisce_cosa(i, p, d, danno), smuove(i, p, d, 0.22f * static_cast<float>(danno));
     if (!tiene(f)) return;
     c.danno += danno;
     if (c.danno >= tiene(f)) rompi(i, d);
@@ -167,6 +173,7 @@ void Mondo::rompi(std::size_t i, const Punto& d) {
     }
     urti.push_back({{p.x, p.y, p.z + su}, {0, 0, 1}, f.che, 2.2f, vista_.intero()});
     const float terra = m_.appoggio(static_cast<int>(p.x), static_cast<int>(p.y), p.z + 0.1f, 0.3f);
+    if (!appeso && p.z > terra + 0.12f) c.resti = 0;       // si è rotto in aria, o in cima a una pila: per terra vanno i pezzi, non un moncone sospeso
     auto resti = [&](std::uint8_t tipo, Materia m, float quanto) { segni.push_back({static_cast<int>(p.x), static_cast<int>(p.y), 4, p.x, p.y, tipo, vista_.intero(), m, std::atan2(d.y, d.x), quanto}); };
     if (appeso) segni.push_back({static_cast<int>(p.x), static_cast<int>(p.y), 4, p.x, p.y, Segno::cocci, vista_.intero(), f.che, 0, 0.6f});
     else if (terra > -999.0f) {
@@ -176,7 +183,13 @@ void Mondo::rompi(std::size_t i, const Punto& d) {
         resti(Segno::cocci, f.che, std::clamp(f.largo / 0.20f, 0.7f, 1.5f));
     }
     if (f.lume) spegne(i, f, true);
-    if (che == "lampadario") tiri.push_back({static_cast<int>(i), 0, {}, true, false, true, p.z - f.basso, f.basso});          // si stacca, e sotto c'è chi c'è
+    if (che == "lampadario") g.lampadari += causa_ != Causa::altrui;
+    if (che == "lampadario" && c.corpo >= 0) fisica.corpi[static_cast<std::size_t>(c.corpo)].appeso = false, fisica.corpi[static_cast<std::size_t>(c.corpo)].mio = causa_ != Causa::altrui, fisica.sveglia(c.corpo);      // si stacca, e sotto c'è chi c'è
+    if (!appeso) {                                          // dove stava lui, adesso, ci sono i suoi pezzi
+        const int quanti = f.che == Materia::legno ? 5 : f.che == Materia::ferro || f.che == Materia::pietra ? 4 : 0;
+        scorpora(i);
+        if (quanti) detriti({p.x, p.y, p.z + 0.25f}, {d.x * 0.8f, d.y * 0.8f, 0.35f}, f.che, quanti, 1.8f, 0.16f);
+    }
     scende_da(p);                                           // ciò che stava sopra finisce a terra
     suona(f.che == Materia::legno ? Suono::crollo : f.che == Materia::ferro ? Suono::colpo_metallo : resa(f.che).voce, p, f.che == Materia::foglia || f.che == Materia::stoffa ? 0.6f : 1.2f);
     rumore(p, 8.0f);
@@ -250,7 +263,7 @@ void Mondo::scoppia(const Punto& p, int danno, float raggio, int suo, bool nemic
         cose[k].danno += static_cast<int>(static_cast<float>(danno) * u * 1.6f);
         if (cose[k].danno >= tiene(f)) rompi(k, {(q.x - p.x) / l, (q.y - p.y) / l, 0.3f});
     }
-    sbreccia(p, danno, raggio);
+    sbreccia(p, danno, raggio), onda(p, danno, raggio * 1.25f);
 }
 
 // --- ogni tic ---------------------------------------------------------------------------------------------------------

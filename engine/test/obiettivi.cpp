@@ -198,6 +198,10 @@ const std::map<std::string, Strada>& strade() {
         {"centro", [](Banco& b, bool si) { b.vita.casa.tiro[3] = 249 + si, b.chi.carriera(); }}, {"calendario", [](Banco& b, bool si) { b.vita.casa.fila = 6 + si, b.chi.carriera(); }},
         {"fondamenta", [](Banco& b, bool si) { b.vita.casa.gradi.fill(3), b.vita.casa.gradi[2] = static_cast<std::uint8_t>(2 + si), b.chi.carriera(); }},
         {"natura_morta", [](Banco& b, bool si) { b.vita.casa.angoli.fill(4), b.vita.casa.angoli[5] = si, b.chi.carriera(); }},
+        // pesi e cadute
+        {"di_peso", conto(Conto::smossi, 50)}, {"contrordine", conto(Conto::rialzati, 10)}, {"luce_piena", conto(Conto::lampadari, 10)}, {"domino", conto(Conto::catena, 1)}, {"peso_massimo", conto(Conto::schiacciati, 15)},
+        {"birilli", [](Banco& b, bool si) { b.m.g.birilli = 2 + si, b.passo(); }}, {"ritorno", [](Banco& b, bool si) { b.m.g.autogol = si, b.esce(); }},
+        {"catasta", [](Banco& b, bool si) { b.m.g.lanci = 1; for (int k = 0; k < 2 + si; ++k) { Cosa c; c.tipo = Cosa::arredo, c.nome = "cassetta", c.p = {2.5f, 2.5f, 0.36f * static_cast<float>(k)}, c.fermo = true, b.m.cose.push_back(c); } b.passo(); }},
         // editor
         {"geometra", esame([](Rapporto& r, bool si) { if (!si) r.difetti = {"manca l'uscita"}; })}, {"fabbro", esame([](Rapporto& r, bool si) { r.serrature = 2 + si; })}, {"doppi_fondi", esame([](Rapporto& r, bool si) { r.segreti = 2 + si; })},
         {"affollata", esame([](Rapporto& r, bool si) { r.nemici = 29 + si; })}, {"arredatore", esame([](Rapporto& r, bool si) { r.tipi = 24 + si; })}, {"assemblea", esame([](Rapporto& r, bool si) { r.capi = 2 + si; })},
@@ -252,10 +256,10 @@ TEST_SUITE("obiettivi") {
             const Carriera vuota;
             CHECK_MESSAGE(avanzamento(k, Fatti{vuota}) < o.quanto, o.sigla);       // chi comincia non ne ha nessuno
         }
-        CHECK(sigle.size() == 152);
-        CHECK(nomi.size() == 152);
-        CHECK(testi.size() == 152);
-        CHECK(capitoli.size() == 19);
+        CHECK(sigle.size() == 160);
+        CHECK(nomi.size() == 160);
+        CHECK(testi.size() == 160);
+        CHECK(capitoli.size() == 20);
         CHECK(obiettivo_di("inventato") == -1);
         for (const int n : metalli) CHECK(n >= 8);
         CHECK(nascosti >= 10);

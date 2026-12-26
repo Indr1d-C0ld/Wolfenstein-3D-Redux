@@ -1,0 +1,64 @@
+OFFICINA @V@ - Linux a 64 bit
+
+Una notte, nove piani, 256 colori. Sparatutto in prima persona per un giocatore,
+omaggio a Wolfenstein 3D e ai giochi VGA per DOS. Non serve il gioco originale.
+
+COME SI AVVIA
+  1. Estrai l'archivio: tar xf Officina-@V@-linux-x86_64.tar.gz
+  2. Avvia ./officina dalla cartella estratta.
+  Non si installa niente. Su Debian 13 è più comodo il pacchetto .deb.
+
+PER COMINCIARE
+  In cima al menu c'è "La prima notte": diciotto lezioni brevi, facoltative.
+
+CHE COSA SERVE
+  Una distribuzione del 2024 o più recente (glibc 2.38 o successiva: Ubuntu 24.04,
+  Fedora 39, Debian 13, Arch), con un desktop X11 o Wayland. Processore dal 2009 in
+  poi, meglio con quattro nuclei. I testi del gioco sono in italiano.
+  La cartella lib contiene SDL3. Se la finestra non si apre e hai già SDL3 nel
+  sistema, sposta altrove la cartella lib: il gioco userà quella.
+
+COMANDI
+  WASD e mouse     muovi e guarda          R        ricarica
+  clic             spara                   E        usa, prende
+  tasto destro, V  coltello                H        cura
+  tasto centr., G  granata                 I        inventario
+  1 2 3, rotella   cambia arma             X        trascina un corpo
+  Spazio, Ctrl     salta, abbassati        Maiusc   cammina
+  Tab              pianta del piano        Esc      pausa
+  F2 aspetto   F3 misure   F11 schermo intero   F12 istantanea (in Immagini/Officina)
+
+DOVE SALVA
+  Notte, carriera, mappe tue e opzioni: ~/.local/share/Officina/stanza042
+  Per togliere il gioco si cancella la sua cartella, e quella se non serve più.
+
+A CHE PUNTO È
+  Finora l'hanno giocata solo le prove automatiche e un giocatore simulato, e questo
+  pacchetto è provato solo su Debian 13. Se qualcosa non va, o è troppo facile o difficile,
+  scrivilo qui: "Copia il riepilogo", a notte finita, prepara un testo da incollare.
+  https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/issues
+
+LICENZA
+  GNU GPL versione 3 (LICENZE/Officina-GPL-3.0.txt). I sorgenti di questa versione:
+  https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/v@V@
+  Le librerie in lib vengono da Debian 13 e hanno licenze proprie, nella stessa cartella.
+
+--------------------------------------------------------------------------------
+
+OFFICINA @V@ - 64-bit Linux
+
+One night, nine floors, 256 colours: a single-player first-person shooter, a tribute
+to Wolfenstein 3D and to VGA games for DOS. You do not need the original game.
+The in-game text is Italian.
+
+  1. Extract the archive: tar xf Officina-@V@-linux-x86_64.tar.gz
+  2. Run ./officina from the extracted folder. Nothing gets installed.
+
+Needs a distribution from 2024 or later (glibc 2.38 or newer: Ubuntu 24.04, Fedora 39,
+Debian 13, Arch) with an X11 or Wayland desktop. The lib folder holds SDL3: if no window
+opens and your system already has SDL3, move the lib folder away and the game will use
+that one. Saves are kept in ~/.local/share/Officina/stanza042. The controls are listed
+above and in the English guide:
+https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/blob/v@V@/docs/BUILD.md
+So far only automatic tests and a simulated player have played it, and this package has
+only been tested on Debian 13: reports are welcome. License: GNU GPL version 3.

@@ -278,6 +278,7 @@ private:
             for (std::size_t j = 0; j < i; ++j) {
                 const Oggetto& v = m_.oggetti[j];
                 const float s = v.tipo == "barile" ? 0.24f : ingombro(v.tipo);
+                if (o.tipo == "cassetta" && v.tipo == o.tipo && std::abs(v.p.z - o.p.z) > 0.34f) continue;       // una pila
                 if (s > 0 && std::abs(v.p.z - o.p.z) < 0.4f && conti::ipotenusa(v.p.x - o.p.x, v.p.y - o.p.y) < (q + s) * 0.8f) difetto("oggetti sovrapposti: ", o.tipo, " e ", v.tipo, qui(o.p.x, o.p.y));
             }
         }
