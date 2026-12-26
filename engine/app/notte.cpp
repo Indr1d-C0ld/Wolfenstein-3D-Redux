@@ -1,5 +1,6 @@
 #include "notte.hpp"
 
+#include "nucleo/rifugio.hpp"
 #include "nucleo/incarichi.hpp"
 #include "segni.hpp"
 
@@ -208,7 +209,7 @@ void Notte::orologio(Tela& t, const Spedizione& s, const std::string& titolo) co
 
 void Notte::mappa(Tela& t, const Spedizione& s, int colonna, double ora, const std::string& avviso) {
     panorama(t, s, ora);
-    orologio(t, s, s.rigore ? "UNA NOTTE NEL COMPLESSO, RIGORE " + std::to_string(s.rigore) : "UNA NOTTE NEL COMPLESSO");
+    orologio(t, s, s.giorno ? "LA NOTTE DEL GIORNO, RIGORE " + std::to_string(s.rigore) : s.rigore ? "UNA NOTTE NEL COMPLESSO, RIGORE " + std::to_string(s.rigore) : "UNA NOTTE NEL COMPLESSO");
     const int riga = std::min(s.riga, Spedizione::RIGHE - 1);
     auto fatta = [&](int r, int c) { return r < s.riga && s.strada[static_cast<std::size_t>(r)] == c; };
     // prima le gallerie, poi le targhe
@@ -264,6 +265,10 @@ void Notte::mappa(Tela& t, const Spedizione& s, int colonna, double ora, const s
     if (!avviso.empty()) righe.push_back({"", avviso, verde_});
     else if (p.capo() && s.ferite > 0) righe.push_back({"", "L'hai già ferito: gli manca " + std::to_string(s.ferite) + "% della vita.", verde_});
     else if (!s.nemesi.nome.empty()) righe.push_back({"", s.nemesi.intero() + " ti ha visto in faccia e ti cerca.", rosso_});
+    if (s.contratto >= 0) {
+        const Avanzo a = avanzo(s.contratto, s);
+        righe.push_back({"CONTRATTO", std::string(contratto(s.contratto).nome) + ": " + (a.perduto ? "mancato" : contratto(s.contratto).limite ? contratto(s.contratto).quanto ? std::to_string(a.fatto) + " su " + std::to_string(a.quanto) + " al massimo" : "ancora in piedi" : std::to_string(a.fatto) + " su " + std::to_string(a.quanto)), a.perduto ? rosso_ : verde_});
+    }
     if (const std::string v = dicono(s.fama); !v.empty()) righe.push_back({"SI DICE", v, ambra_});
     const int grado = s.grado(p), passo = std::clamp(70 / static_cast<int>(righe.size()), 9, 13);
     for (int k = 0; const Riga& q : righe) {
@@ -271,7 +276,7 @@ void Notte::mappa(Tela& t, const Spedizione& s, int colonna, double ora, const s
         piccolo_.disegna(t, x, y, q.capo, grigio_);
         const bool forza = std::string_view(q.capo) == "PRESIDIO";
         if (forza) for (int g = 0; g < 7; ++g) t.rettangolo_pieno(x + 58 + g * 9, y, 7, 7, g <= grado ? (grado > 4 ? rosso_ : grado > 2 ? ambra_ : verde_) : fumo_);
-        const int dx = forza ? 130 : *q.capo ? 58 : 0;
+        const int dx = forza ? 130 : *q.capo ? (std::string_view(q.capo) == "CONTRATTO" ? 66 : 58) : 0;
         if (std::string_view(q.capo) == "INCARICO") segno(t, p.incarico, x + 58, y, 1, ambra_), piccolo_.disegna(t, x + 70, y, q.testo, q.c);
         else piccolo_.disegna(t, x + dx, y, q.testo, q.c);
     }

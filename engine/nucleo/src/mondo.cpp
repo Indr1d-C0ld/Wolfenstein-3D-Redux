@@ -37,6 +37,7 @@ float ingombro(const std::string& n) {
                           {"branda", 0.36f}, {"botte", 0.27f}, {"pozzo", 0.36f}, {"pozzo_secco", 0.36f}, {"stendardo", 0.14f}, {"stufa", 0.21f}, {"lance", 0.36f}, {"vaso", 0.17f}, {"cassa1", 0.27f}, {"cassa2", 0.27f}, {"cassa3", 0.27f},
                           {"radio", 0.27f}, {"forziere", 0.27f}, {"munizionamento", 0.36f}, {"prigioniero", 0.24f}, {"generatore", 0.33f}, {"coltura", 0.22f},
                           {"idrovora", 0.36f}, {"valvola", 0.21f}, {"bombole", 0.27f}, {"scafandro", 0.26f}, {"barca", 0.36f}, {"boa", 0.22f}, {"cavo", 0.18f}, {"remi", 0.26f},
+                          {"bersaglio", 0.28f}, {"banco_arm", 0.42f}, {"scaffale", 0.42f}, {"carte", 0.42f}, {"progetti", 0.36f}, {"macina", 0.45f}, {"mensola", 0.40f}, {"ada", 0.24f}, {"bruno", 0.24f}, {"elsa", 0.24f}, {"tito", 0.24f}, {"nora", 0.24f}, {"livio", 0.24f},
                           {"panca", 0.36f}, {"ribaltato", 0.30f}, {"panca_giu", 0.30f}, {"carrello", 0.33f}, {"valigie", 0.27f}, {"semaforo", 0.15f}, {"respingente", 0.36f}, {"gru_idrica", 0.24f}, {"lampione", 0.14f}, {"campana", 0.15f}, {"locomotiva", 0.42f}, {"vagone", 0.42f}, {"pianale", 0.42f}};
     for (const Voce& k : v) if (n == k.nome) return k.r;
     return 0;
@@ -813,7 +814,10 @@ void Mondo::tic(const Comandi& c) {
     eventi.clear(), segni.clear(), urti.clear(), meriti.clear();
     ++tempo;
     ++g.da_ferita, ++g.da_centro;
-    if (esito == Esito::in_corso) {
+    if (casa) {
+        muovi_giocatore(c), usa(c);
+        if (armato) arma(c);
+    } else if (esito == Esito::in_corso) {
         muovi_giocatore(c);
         usa(c), lavora(c);
         cerca_preda(), corpi(c), afferra(c);

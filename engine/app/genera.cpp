@@ -159,6 +159,7 @@ int main(int n, char** a) {
             Carriera vita;
             Cronista cronista(vita);                        // la data è il numero della notte: si legge quando arriva ciascun obiettivo
             std::string cammino;
+            bool finito = false;
             for (int turno = 0; turno < std::max(1, fila); ++turno) {
             Spedizione s(primo + static_cast<std::uint32_t>(i + 1000 * turno));
             Caso d(s.seme ^ 0x3c6ef372u);
@@ -169,6 +170,11 @@ int main(int n, char** a) {
                 Modello mia = Modello::niente;
                 for (int k = static_cast<int>(Modello::fucile); k <= MODELLI; ++k) if (const auto q = static_cast<Modello>(k); vita.confidenza(q) >= std::max(PER_COMINCIARE, mia == Modello::niente ? 0 : vita.confidenza(mia))) mia = q;
                 vita.preferisci(mia), vita.arma_la_notte(s.corredo), vita.arma_la_notte(s.arrivo);
+                Rifugio& r = vita.casa;                     // e con ciò che offre il Mulino: l'arma migliore, un pacco, un contratto a caso
+                for (std::size_t k = 0; k < r.rastrelliera.size(); ++k) if (r.scelta < 0 || pregio(r.rastrelliera[k]) > pregio(r.rastrelliera[static_cast<std::size_t>(r.scelta)])) r.scelta = static_cast<int>(k);
+                for (int k = 0; k < quanti_pacchi(vita); ++k) prepara(vita, static_cast<Pacco>(k));
+                if (const auto v = bacheca(vita); !v.empty()) firma(vita, v[static_cast<std::size_t>(d.fino(static_cast<int>(v.size())))]);
+                ++vita.conti[static_cast<std::size_t>(Conto::notti)], parti(vita, s);
             }
             istruisci(s.corredo), istruisci(s.arrivo);
             cronista.data(turno + 1), cronista.carriera();
@@ -229,6 +235,18 @@ int main(int n, char** a) {
             const std::lock_guard g(chiave);
             if (guasto) { ++guasti, std::printf("notte %u: guasto %d alla riga %d,%s\n", s.seme, guasto, s.riga, diario.c_str()); return; }
             ++finite, prima_dell_alba += !s.alba();
+            if (fila) {
+                const Rientro e = rincasa(vita, s);
+                for (bool fatto = true; fatto;) {           // subito il lavoro che costa meno, dal dormitorio in su
+                    fatto = false;
+                    int meno = -1;
+                    for (int k = STANZE - 1; k >= 0; --k) if (const int q = costo(vita, static_cast<Stanza>(k)); q && (meno < 0 || q < costo(vita, static_cast<Stanza>(meno)))) meno = k;
+                    if (meno >= 0) fatto = costruisci(vita, static_cast<Stanza>(meno));
+                }
+                misure["casa, marchi a notte"].v.push_back(static_cast<float>(e.totale())), misure["casa, armi a notte"].v.push_back(static_cast<float>(e.armi.size()));
+                if (s.contratto >= 0) misure["casa, contratti onorati su cento"].v.push_back(e.onorato ? 100.0f : 0.0f);
+                if (vita.casa.fatte() == STANZE * GRADI_STANZA && !finito) finito = true, misure["casa, notti per finirla"].v.push_back(static_cast<float>(turno + 1));
+            }
             if (fila) vita.registra(s), cronista.notte(s), cammino += " " + std::to_string(vita.esperienza - esperienza) + "/L" + std::to_string(vita.livello());
             if (fila && turno + 1 == fila) {
                 std::printf("carriera %d: esperienza e livello notte per notte%s | %d reperti diversi su %d, livelli di perizia %d, voti S %d A %d B %d C %d D %d, %d cadute\n", i, cammino.c_str(), static_cast<int>(std::count_if(vita.pezzi.begin(), vita.pezzi.end(), [](int k) { return k > 0; })), static_cast<int>(vita.conto(Conto::reperti) + vita.conto(Conto::doppioni)), vita.addestramento.spesi(), static_cast<int>(vita.conto(Conto::voto_s)), static_cast<int>(vita.conto(Conto::voto_a)), static_cast<int>(vita.conto(Conto::voto_b)), static_cast<int>(vita.conto(Conto::voto_c)), static_cast<int>(vita.conto(Conto::voto_d)), static_cast<int>(vita.conto(Conto::cadute)));

@@ -24,10 +24,12 @@ constexpr Pronto PRONTI[] = {
     {"Acciaio", Sup::acciaio, Sup::acciaio, Sup::pav_lamiera, Sup::lamiera}, {"Mattone rosso", Sup::mattone_rosso, Sup::mattone_rosso, Sup::pavimento, Sup::soffitto}, {"Piastrelle", Sup::tessera, Sup::tessera, Sup::pavimento, Sup::soffitto},
     {"Mattone", Sup::mattone, Sup::mattone, Sup::pavimento, Sup::soffitto}, {"Caldaia", Sup::mattone_scuro, Sup::mattone_scuro, Sup::pav_lamiera, Sup::soffitto}, {"Lamiera", Sup::lamiera, Sup::rivetti, Sup::pav_lamiera, Sup::lamiera},
     {"Cemento", Sup::cemento, Sup::cemento, Sup::pavimento, Sup::soffitto}, {"Rivetti", Sup::rivetti, Sup::rivetti, Sup::pav_lamiera, Sup::lamiera},
-    {"Cisterna", Sup::calcare, Sup::calcare, Sup::piastrella, Sup::calcare}, {"Stazione", Sup::maiolica, Sup::maiolica, Sup::banchina, Sup::soffitto}};
+    {"Cisterna", Sup::calcare, Sup::calcare, Sup::piastrella, Sup::calcare}, {"Stazione", Sup::maiolica, Sup::maiolica, Sup::banchina, Sup::soffitto},
+    {"Mulino", Sup::graticcio, Sup::graticcio, Sup::assito, Sup::solaio}, {"Casa", Sup::parato, Sup::calce, Sup::assito, Sup::solaio}, {"Fienile", Sup::tavolato, Sup::tavolato, Sup::ammattonato, Sup::solaio}};
 constexpr Sup STESE[] = {Sup::pietra, Sup::pietra_alta, Sup::muschio, Sup::roccia, Sup::marmo, Sup::marmo_crepa, Sup::marmo_scarico, Sup::carta, Sup::legno, Sup::blu, Sup::blu_alta, Sup::cella_blu, Sup::cella_ossa, Sup::mattone_rosso, Sup::mattone_misto,
                          Sup::mattone, Sup::mattone_scuro, Sup::cemento, Sup::striscia, Sup::tessera, Sup::acciaio, Sup::divieto, Sup::lamiera, Sup::rivetti, Sup::tubi, Sup::ventola, Sup::forno, Sup::neon, Sup::pavimento, Sup::pav_lamiera, Sup::selciato, Sup::soffitto, Sup::trave,
-                         Sup::gradino, Sup::pilastro, Sup::cassa, Sup::cassa_bassa, Sup::piastrella, Sup::calcare, Sup::vasca, Sup::fondo, Sup::condotta, Sup::manometri, Sup::oblo, Sup::maiolica, Sup::fuliggine, Sup::banchina, Sup::rotaie_x, Sup::rotaie_y, Sup::galleria, Sup::orologio, Sup::tabellone, Sup::cielo};
+                         Sup::gradino, Sup::pilastro, Sup::cassa, Sup::cassa_bassa, Sup::piastrella, Sup::calcare, Sup::vasca, Sup::fondo, Sup::condotta, Sup::manometri, Sup::oblo, Sup::maiolica, Sup::fuliggine, Sup::banchina, Sup::rotaie_x, Sup::rotaie_y, Sup::galleria, Sup::orologio, Sup::tabellone, Sup::cielo,
+                         Sup::calce, Sup::graticcio, Sup::tavolato, Sup::sasso, Sup::cotto, Sup::parato, Sup::assito, Sup::ammattonato, Sup::solaio};
 
 struct Famiglia { const char* nome; std::vector<const char*> che; };
 const std::vector<Famiglia>& famiglie() {

@@ -12,12 +12,12 @@ It is an independent, unofficial tribute to VGA games for DOS, and to Wolfenstei
 
 ## Download
 
-Ready-made packages are on the [releases page](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases). The latest is [Officina 0.61.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases/tag/v0.61.0).
+Ready-made packages are on the [releases page](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases). The latest is [Officina 0.62.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases/tag/v0.62.0).
 
 | System | File | How to start |
 |---|---|---|
-| 64-bit Debian 13 | `officina_0.61.0_amd64.deb` | `sudo apt install ./officina_0.61.0_amd64.deb`, then "Officina" in the games menu |
-| 64-bit Windows 10 (1903 or later) and 11 | `Officina-0.61.0-windows-x64.zip` | extract everything and open `officina.exe` |
+| 64-bit Debian 13 | `officina_0.62.0_amd64.deb` | `sudo apt install ./officina_0.62.0_amd64.deb`, then "Officina" in the games menu |
+| 64-bit Windows 10 (1903 or later) and 11 | `Officina-0.62.0-windows-x64.zip` | extract everything and open `officina.exe` |
 
 Each file comes with its SHA-256 checksum. You need a processor from 2009 or later. The Windows program is not signed: if SmartScreen warns you, choose "More info", then "Run anyway". So far it has only been tested under Wine.
 
@@ -37,15 +37,15 @@ engine/build/officina data
 Tests and timings run from the same folder.
 
 ~~~sh
-engine/build/prove                 # 202 tests: rules, mods, ruins, weapon sections, settings, weapons, generator, cisterns, trains, simulated games, tasks, training, editor, achievements, 256 colours
+engine/build/prove                 # 215 tests: rules, the Mill, mods, ruins, weapon sections, settings, weapons, generator, cisterns, trains, simulated games, tasks, training, editor, achievements, 256 colours
 engine/build/officina-banco data tempi 8
 ~~~
 
 The packages are rebuilt from a clean git export. For Windows you need [llvm-mingw](https://github.com/mstorsjo/llvm-mingw/releases) and the MinGW archive of [SDL3](https://github.com/libsdl-org/SDL/releases).
 
 ~~~sh
-strumenti/pacchetti/prepara.sh deb v0.61.0
-LLVM_MINGW=… SDL3_MINGW=…/x86_64-w64-mingw32 strumenti/pacchetti/prepara.sh windows v0.61.0
+strumenti/pacchetti/prepara.sh deb v0.62.0
+LLVM_MINGW=… SDL3_MINGW=…/x86_64-w64-mingw32 strumenti/pacchetti/prepara.sh windows v0.62.0
 ~~~
 
 ## The game
@@ -368,20 +368,48 @@ Every floor ends with a grade from D to S, weighing discovery, craft, skin and t
 - **Clothing.** Jacket, boots, belt and charm: sixteen items and eight unique pieces, with perks that grow with rarity. They last one night.
 - **Thirty relics in six sets.** They stay in your collection for good. A complete set gives a permanent advantage.
 - **Seven levels of rigour.** Winning a night opens the next: a stronger garrison, weaker healing, falls that cost an hour.
-- **Dossier.** Rank, skills, weapons, collection, 65 statistics, achievements and the ten best nights can be read from the title screen and between floors.
+- **Dossier.** Rank, skills, weapons, collection, 88 statistics, achievements and the ten best nights can be read from the title screen and between floors.
 
 | Skills | Collection |
 |---|---|
 | ![Twenty-five skills in five branches](images/051-perizie.png) | ![Thirty relics in six sets](images/051-raccolta.png) |
 
+### The Mill
+
+![The hall of the Mill, with the millstone, the table and the stove](images/062-sala.png)
+
+When the night is over you go home: an abandoned mill in the woods, to walk around in first person. It starts as one hall, one table and seven ruined rooms. The title entry is «Il Mulino», and you leave for the next night from there.
+
+- **House marks.** A tenth of your money comes back from the night, plus a hundred marks per floor. Leave halfway and you get half. They rebuild the rooms, three jobs each.
+- **Weapons stay.** Those you carry at the end go on the rack, notches included, unless they are standard issue. One can leave with you: it costs marks, and it is lost if you abandon the night.
+- **Gunsmith's bench.** Take parts off one weapon and fit them to another.
+- **Shooting range.** Thirty seconds and endless rounds: still targets, then moving, then popping up. Each weapon keeps its own record.
+- **Radio.** Twelve contracts, a few at a time: out by four o'clock, sixty silent kills, no submachine gun. Missing one costs nothing.
+- **Pantry, trophies, dormitory.** Parcels to take along, your relics on show, beds for the people you freed.
+- **Six residents.** They arrive as you free prisoners, if there is a bed, and each changes one house rule. Bruno the mason makes jobs cheaper; Nora the guide saves the weapon in your hands if you retreat.
+- **The night of the day.** Seed and rigour come from the date, the same for everyone and with no network. You leave with the usual kit, and the first one you finish counts.
+- **The look is yours.** Twelve walls, six floors and six lights, room by room, and six corners to furnish.
+
+![Bruno the mason in the courtyard: "A wall is honest: it holds or it does not"](images/062-bruno.png)
+
+| A ruined room | The rack |
+|---|---|
+| ![A ruined room, with rubble on the floor and the price of the job](images/062-rovina.png) | ![Six weapons brought home, on the shelves](images/062-rastrelliera.png) |
+
+| The range | Jobs and look |
+|---|---|
+| ![The range, with the targets at the end of the channel](images/062-poligono.png) | ![The jobs page, with the hall to furnish](images/062-lavori.png) |
+
+The Mill gives choices, not power: no extra health or damage. Six simulated twenty-night careers finish it between the fourteenth and the eighteenth night.
+
 ### Achievements
 
-![The achievements page: three of eight reached in the Armaioli (gunsmiths) chapter](images/052-obiettivi.png)
+![The achievements page: three of eight reached in the Il Mulino (the Mill) chapter](images/052-obiettivi.png)
 
-One hundred and forty-four achievements in eighteen chapters: the night, the commanders, shadow, assault, weapons, materials, secrets and treasure, collection, wardrobe, rigour, craft, tasks, arsenal, cisterns, rail yard, ruins and editor. You can finish a floor without firing a shot, blow up four barrels, drag a body into the dark or dress in nothing but heirlooms.
+One hundred and fifty-two achievements in nineteen chapters: the night, the commanders, shadow, assault, weapons, materials, secrets and treasure, collection, wardrobe, rigour, craft, tasks, arsenal, cisterns, rail yard, ruins, gunsmiths, the Mill and editor. You can finish a floor without firing a shot, blow up four barrels, drag a body into the dark or dress in nothing but heirlooms.
 
-- **Four metals.** Iron, bronze, silver and gold show how hard each one is, and each metal has its own frame. Sixteen are iron and come almost at once, twenty-four are gold.
-- **Nineteen are hidden.** The page shows a padlock until you reach them.
+- **Four metals.** Iron, bronze, silver and gold show how hard each one is, and each metal has its own frame. Seventeen are iron and come almost at once, twenty-five are gold.
+- **Twenty are hidden.** The page shows a padlock until you reach them.
 - **Notice.** It slides in from the side, away from the crosshair and the messages, with its own sound; the gold one is longer. When several arrive together they appear one at a time.
 - **Page.** Open the dossier and go to «Obiettivi»; up and down choose the chapter. It shows date, metal and progress.
 - **What counts.** The night and generated levels with normal doses. Tests started from the editor, levels with altered doses, the Foundry and the Districts do not count. A map you drew, played from «Un livello solo», counts only towards the editor chapter.
@@ -389,9 +417,9 @@ One hundred and forty-four achievements in eighteen chapters: the night, the com
 
 ![The notice of an achievement during a fight](images/052-avviso.png)
 
-![The icons of the one hundred and twenty-five visible achievements and the padlock of the hidden ones](images/052-icone.png)
+![The icons of the one hundred and thirty-two visible achievements and the padlock of the hidden ones](images/052-icone.png)
 
-Nine careers of the simulated player, nine nights each: 23 to 31 achievements after the first night, 64 to 71 after the ninth, 82 different ones in all. The others ask for stealth, secrets, rigours or the editor, which it does not use: for each of them an automatic test builds the situation that earns it and the one that just misses.
+Nine careers of the simulated player, nine nights each: 28 to 42 achievements after the first night, 74 to 81 after the ninth, 95 different ones in all. The others ask for stealth, secrets, rigours or the editor, which it does not use: for each of them an automatic test builds the situation that earns it and the one that just misses.
 
 ### The map editor
 
@@ -483,7 +511,9 @@ If you own Wolfenstein 3D, `cast` and `pareti` do for the other enemies and for 
 
 **Ruins.** Broken wall sections, breach edges, fuel oil pools, overturned tables and the torn-off door come from `strumenti/rovine060.py` and `rovine060.hpp`, which rewrite `data/serie/rovine.pak`; `python3 strumenti/suoni042.py rovine` rebuilds the three sounds. The engine derives the damaged stages of furniture from the intact pictures.
 
-**Achievement icons.** One hundred and forty-four emblems and a padlock, modelled in `strumenti/obiettivi052.hpp` and rendered twice: at 48 pixels for the notice and at 96 for the page. `python3 strumenti/obiettivi052.py` rewrites `data/serie/obiettivi.pak`; `python3 strumenti/obiettivi052.py foglio test.png 96 0 1 2` draws only the listed icons. `python3 strumenti/suoni042.py obiettivi` rebuilds the two notice sounds; `riposo` rebuilds the one for resting on the night map.
+**The Mill.** Ten surfaces drawn for the house (limewash, timber frame, boards, fieldstone, brick, wallpaper, plank floor, brick floor, loft ceiling, house door) are in `strumenti/pareti062.py`; residents, millstone, shelves and targets in `strumenti/rifugio062.hpp`. `python3 strumenti/rifugio062.py` rewrites `data/serie/rifugio.pak`. The map editor offers the surfaces too. `engine/build/officina <folder> --mostra casa --dove 20.6,12.6,205` opens the house at an exact spot: x, y and degrees.
+
+**Achievement icons.** One hundred and fifty-two emblems and a padlock, modelled in `strumenti/obiettivi052.hpp` and rendered twice: at 48 pixels for the notice and at 96 for the page. `python3 strumenti/obiettivi052.py` rewrites `data/serie/obiettivi.pak`; `python3 strumenti/obiettivi052.py foglio test.png 96 0 1 2` draws only the listed icons. `python3 strumenti/suoni042.py obiettivi` rebuilds the two notice sounds; `riposo` rebuilds the one for resting on the night map.
 
 The first four weapons, the knife and the grenade are original models rendered by `strumenti/arma043.cpp`. The four new ones, and the attachments on all eight, live in `strumenti/arsenale054.hpp`, the objects on the floor in `terra054.hpp`, flashes, flames and finishes in `fuoco054.py`. `python3 strumenti/arsenale054.py` renders whatever has changed and rewrites `data/serie/arsenale.pak`; `python3 strumenti/suoni042.py arsenale` rebuilds the seven sounds. The 104 weapon sections, and the layer that says where scratches, paint and notches fall, live in `strumenti/fogge061.hpp`, material colours in `fogge061.py`: `python3 strumenti/fogge061.py` renders whatever is missing (about 20 minutes the first time) and rewrites `data/serie/fogge.pak`. The engine assembles each picture at run time; `engine/build/officina-banco data fogge <folder> [seed]` photographs eight specimens of each weapon. A full rebuild of the weapons takes several minutes. If you own Wolfenstein 3D, `python3 strumenti/serie042.py classica` redraws the 1992 guard at four times the resolution from your own `VSWAP.WL6` (in `pre_assets/Wolf3D/WOLF3D/WOLF3D/`) and writes it to `data/locale/`, which is never committed. It needs Python with NumPy, SciPy and Pillow, plus the game palette in `.re/run/lab/gamepal.dac`.
 

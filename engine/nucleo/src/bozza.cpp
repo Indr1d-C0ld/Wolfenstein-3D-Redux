@@ -10,7 +10,7 @@ constexpr int DX[] = {-1, 1, 0, 0}, DY[] = {0, 0, -1, 1};
 constexpr float APPESO = 1.21f, PIANO = 0.47f, PI = 3.14159265358979f;
 constexpr float BASSO = -1.0f, ALTO = 5.0f;                 // fin dove possono andare pavimenti e soffitti
 bool comanda(Uso u) { return u == Uso::leva || u == Uso::quadro || u == Uso::uscita || u == Uso::pompa || u == Uso::segnale; }
-bool di_porta(Sup s) { return s == Sup::porta || s == Sup::porta_oro || s == Sup::porta_arg || s == Sup::porta_mag || s == Sup::stipite || s == Sup::saracinesca; }
+bool di_porta(Sup s) { return s == Sup::porta || s == Sup::porta_oro || s == Sup::porta_arg || s == Sup::porta_mag || s == Sup::stipite || s == Sup::uscio || s == Sup::saracinesca; }
 Sup battente_di(Serra s) { return s == Serra::oro ? Sup::porta_oro : s == Serra::argento ? Sup::porta_arg : s == Serra::magnete ? Sup::porta_mag : Sup::porta; }
 Cella roccia() {
     Cella c;

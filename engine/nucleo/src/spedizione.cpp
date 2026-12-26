@@ -1,4 +1,5 @@
 #include "nucleo/spedizione.hpp"
+#include "nucleo/rifugio.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -281,6 +282,8 @@ std::string Spedizione::scrivi() const {
         for (int v : t.per_causa) s << ' ' << v;
         s << "\n";
     }
+    if (giorno) s << "giorno " << giorno << "\n";
+    if (contratto >= 0) s << "contratto " << contratto << "\n";
     s << "corredo", scrivi_corredo(s, corredo), s << "\narrivo", scrivi_corredo(s, arrivo), s << "\nfine\n";
     return s.str();
 }
@@ -306,6 +309,8 @@ std::optional<Spedizione> Spedizione::leggi(const std::string& testo) {
         else if (parola == "minuti") q >> r.minuti;
         else if (parola == "conti") q >> r.ferite >> r.cadute >> r.soste >> r.tempo >> r.abbattuti >> r.nemici >> r.segreti >> r.segreti_totali >> r.tesori >> r.tesori_totali >> r.punti >> r.silenziose >> r.traditi;
         else if (parola == "vendute") q >> r.vendute;
+        else if (parola == "giorno") q >> r.giorno, r.giorno = tra(r.giorno, 0, 99991231);
+        else if (parola == "contratto") q >> r.contratto, r.contratto = tra(r.contratto, -1, CONTRATTI - 1);
         else if (parola == "nemesi") { int t = 0; q >> r.nemesi.grado >> t >> r.nemesi.nome, r.nemesi.grado = tra(r.nemesi.grado, 1, 3), r.nemesi.tempra = static_cast<Tempra>(tra(t, 0, static_cast<int>(Tempra::QUANTE) - 1)); }
         else if (parola == "fama") { for (int k = 0; k < Condotta::ABITUDINI; ++k) { int v = 0; q >> v; r.fama.voce(k) = static_cast<float>(tra(v, 0, 100)) / 100.0f; } }
         else if (parola == "corredo" || parola == "arrivo") {

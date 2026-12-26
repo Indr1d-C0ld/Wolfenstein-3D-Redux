@@ -24,7 +24,8 @@ constexpr std::array<Nome, static_cast<std::size_t>(Conto::QUANTI)> CONTI{{
     {"dardi", "Dardi ripresi"}, {"accesi", "Nemici in fiamme"}, {"abbagliati", "Nemici accecati"}, {"sfondate", "Porte sfondate"},
     {"fulminati", "Fulminati nell'acqua"}, {"pompate", "Comandi delle pompe mossi"},
     {"travolti", "Finiti sotto un treno"}, {"segnalati", "Segnali mossi"}, {"coperti", "Coperti dal fragore"}, {"sfiorato", "Investimenti subiti"},
-    {"brecce", "Muri sfondati"}, {"colonne", "Colonne abbattute"}, {"casse_rotte", "Casse sfasciate"}, {"divelte", "Porte divelte"}, {"ribaltati", "Tavoli rovesciati"}, {"lanci", "Cose scagliate"}, {"centrati", "Nemici centrati lanciando"}, {"sepolti", "Rimasti sotto un crollo"}, {"incendi", "Nafta data alle fiamme"}, {"marchi", "Danni fatti, in marchi"}}};
+    {"brecce", "Muri sfondati"}, {"colonne", "Colonne abbattute"}, {"casse_rotte", "Casse sfasciate"}, {"divelte", "Porte divelte"}, {"ribaltati", "Tavoli rovesciati"}, {"lanci", "Cose scagliate"}, {"centrati", "Nemici centrati lanciando"}, {"sepolti", "Rimasti sotto un crollo"}, {"incendi", "Nafta data alle fiamme"}, {"marchi", "Danni fatti, in marchi"},
+    {"rientri", "Rientri al Mulino"}, {"risparmi", "Marchi portati a casa"}, {"riportate", "Armi riportate"}, {"lavori", "Lavori al Mulino"}, {"contratti", "Contratti onorati"}, {"giornaliere", "Notti del giorno"}, {"serie_tiro", "Serie al poligono"}}};
 constexpr const char* GRADO[] = {"Fuggiasco", "Staffetta", "Esploratore", "Incursore", "Sabotatore", "Cacciatore", "Ombra", "Fantasma", "Flagello", "Leggenda"};
 constexpr std::array<Rigore, Carriera::RIGORI> RIGORE{{
     {"Notte serena", "Le regole di sempre."},
@@ -185,13 +186,17 @@ Pagella Carriera::chiudi(const Mondo& m, int tic, int grandezza, int grado_, int
     return p;
 }
 
+int Carriera::punti(const Spedizione& s) {
+    const bool finita = s.stato == Spedizione::Stato::finita;
+    return std::max(0, s.riga * 1000 + s.punti / 10 + s.silenziose * 40 + s.segreti * 120 - s.cadute * 400 + (finita ? 3000 + std::max(0, Spedizione::ALBA - s.minuti) * 15 : 0)) * (100 + 20 * s.rigore) / 100;
+}
 int Carriera::registra(const Spedizione& s) {
     Impresa i{s.seme, 0, s.rigore, s.riga, s.minuti, s.cadute, livello(), s.stato == Spedizione::Stato::finita};
     if (i.finita) {
-        ++conti[static_cast<std::size_t>(Conto::vinte)], rigore_vinto = std::max(rigore_vinto, s.rigore);
+        ++conti[static_cast<std::size_t>(Conto::vinte)], rigore_vinto = std::max(rigore_vinto, s.giorno ? std::min(s.rigore, rigore_vinto + 1) : s.rigore);      // la notte del giorno non fa saltare rigori
         if (!s.alba()) ++conti[static_cast<std::size_t>(Conto::prima_alba)];
     }
-    i.punti = std::max(0, s.riga * 1000 + s.punti / 10 + s.silenziose * 40 + s.segreti * 120 - s.cadute * 400 + (i.finita ? 3000 + std::max(0, Spedizione::ALBA - s.minuti) * 15 : 0)) * (100 + 20 * s.rigore) / 100;
+    i.punti = punti(s);
     if (i.piani == 0) return -1;
     const auto q = std::find_if(albo.begin(), albo.end(), [&](const Impresa& a) { return a.punti < i.punti; });
     const auto k = q - albo.begin();
@@ -243,6 +248,7 @@ std::string Carriera::scrivi() const {
     if (preferita != Modello::niente) s << "preferita " << immagine(preferita) << "\n";
     for (const Impresa& i : albo) s << "impresa " << i.seme << ' ' << i.punti << ' ' << i.rigore << ' ' << i.piani << ' ' << i.minuti << ' ' << i.cadute << ' ' << i.livello << ' ' << i.finita << "\n";
     if (addestrato) s << "addestrato 1\n";
+    casa.scrivi(s);
     s << "fine\n";
     return s.str();
 }
@@ -299,13 +305,14 @@ std::optional<Carriera> Carriera::leggi(const std::string& testo) {
         } else if (parola == "impresa") {
             Impresa i;
             if (q >> i.seme >> i.punti >> i.rigore >> i.piani >> i.minuti >> i.cadute >> i.livello >> i.finita && c.albo.size() < ALBO) c.albo.push_back(i);
-        } else continue;
+        } else if (!c.casa.leggi(parola, q)) continue;
         if (!q) return {};
     }
     if (!fine) return {};
     c.esperienza = std::clamp(c.esperienza, 0, serve(LIVELLI)), c.rigore_vinto = std::clamp(c.rigore_vinto, -1, RIGORI - 1);
     for (int k = 1; k <= MODELLI; ++k) c.finiture[static_cast<std::size_t>(k)] = static_cast<std::uint8_t>(std::min<int>(c.finiture[static_cast<std::size_t>(k)], c.confidenza(static_cast<Modello>(k))));
     if (c.preferita != Modello::niente && c.confidenza(c.preferita) < PER_COMINCIARE) c.preferita = Modello::niente;
+    c.casa.in_regola();
     if (c.liberi() < 0) c.addestramento = {};               // punti che non tornano: si ridistribuiscono
     std::stable_sort(c.albo.begin(), c.albo.end(), [](const Impresa& a, const Impresa& b) { return a.punti > b.punti; });
     return c;

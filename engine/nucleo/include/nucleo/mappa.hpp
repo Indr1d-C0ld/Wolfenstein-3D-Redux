@@ -22,6 +22,8 @@ enum class Sup : std::uint8_t {
     fuliggine, maiolica, banchina, rotaie_x, rotaie_y, galleria, orologio, tabellone, segnale,
     // ciò che si scopre dove qualcosa è crollato: data/serie/rovine.pak
     breccia, breccia_pietra, breccia_legno, calcinacci,
+    // le superfici di casa: data/serie/rifugio.pak. L'uscio è una porta di legno senza serratura
+    calce, graticcio, tavolato, sasso, cotto, parato, assito, ammattonato, solaio, uscio,
     QUANTE
 };
 const char* nome(Sup s);

@@ -83,6 +83,7 @@ struct Spedizione {
     static constexpr std::size_t DIARIO = 60;               // più di così non si annota
     std::vector<Tentativo> diario;
     void vota(char voto) { if (!diario.empty()) diario.back().voto = voto; }
+    int giorno = 0, contratto = -1;                         // la data, se è la notte del giorno; il contratto preso al Mulino
     int cadute = 0, soste = 0;                              // quante volte si è perso un piano; quante ci si è riposati
     int tempo = 0, abbattuti = 0, nemici = 0, segreti = 0, segreti_totali = 0, tesori = 0, tesori_totali = 0, punti = 0, silenziose = 0, traditi = 0;      // traditi: ufficiali che tornavano e non tornano più
 

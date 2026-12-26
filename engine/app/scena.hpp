@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+#include "casa.hpp"
 #include "impostazioni.hpp"
 #include "mod.hpp"
 #include "grafica/caratteri.hpp"
@@ -22,7 +23,7 @@ namespace officina {
 
 struct Aspetto { std::string nome, serie, palette; };           // palette: il file; vuoto se la dà una mod
 // Le serie che il gioco distribuisce, dalla prima all'ultima: chi viene dopo copre chi c'era
-inline constexpr const char* FILE_SERIE[] = {"originale.pak", "oggetti.pak", "soldati.pak", "capi.pak", "effetti.pak", "reperti.pak", "obiettivi.pak", "incarichi.pak", "arsenale.pak", "cisterne.pak", "scalo.pak", "rovine.pak", "fogge.pak"};
+inline constexpr const char* FILE_SERIE[] = {"originale.pak", "oggetti.pak", "soldati.pak", "capi.pak", "effetti.pak", "reperti.pak", "obiettivi.pak", "incarichi.pak", "arsenale.pak", "cisterne.pak", "scalo.pak", "rovine.pak", "fogge.pak", "rifugio.pak"};
 
 // Gli obiettivi appena raggiunti: si dicono uno alla volta, e aspettano se lo schermo non è quello giusto
 struct Annunci {
@@ -83,6 +84,11 @@ public:
     void traguardo(Tela& t, const Annunci& a, int x, int y) const;                 // non disegna niente se non c'è nulla da dire
     std::uint8_t colore(Metallo m) const { constexpr Colore v[] = {grigio, rame, osso, ambra}; return ui_[v[static_cast<std::size_t>(m)]]; }
     void bottega(Tela& t, const Corredo& c, const std::vector<Offerta>& v, int voce, int livello, const std::string& avanti = "Livello seguente") const;
+
+    // casa.cpp: i pannelli del Mulino, l'invito davanti alle cose, la serie al poligono
+    void casa(Tela& t, const Carriera& c, const Pannello& p) const;
+    void invito(Tela& t, const Carriera& c, const Postazione* q, const std::string& battuta, int chi) const;
+    void al_tiro(Tela& t, const Carriera& c, const Tiro& q) const;
 
     // impostazioni.cpp: la schermata, e che cosa c'è sotto il mouse
     static constexpr int RIGA_I = 22, RIGHE_I = 16;

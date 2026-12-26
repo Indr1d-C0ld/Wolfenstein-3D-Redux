@@ -1,5 +1,5 @@
 #pragma once
-// Obiettivi: centoquarantaquattro, otto per ognuno dei diciotto capitoli. Ciascuno misura qualcosa che il gioco già conosce — le statistiche
+// Obiettivi: centocinquantadue, otto per ognuno dei diciannove capitoli. Ciascuno misura qualcosa che il gioco già conosce — le statistiche
 // di carriera, il piano in corso, la notte, una mappa disegnata — e si raggiunge quando la misura arriva a `quanto`.
 // Le date stanno nella carriera; qui stanno la tavola, le misure e chi le controlla nel momento giusto.
 #include <array>
@@ -16,7 +16,7 @@ struct Spedizione;
 struct Corredo;
 enum class Conto : std::uint8_t;
 
-enum class Capitolo : std::uint8_t { notte, comandanti, ombra, assalto, armi, materia, segreti, raccolta, guardaroba, rigori, mestiere, incarichi, arsenale, cisterne, scalo, rovine, armaioli, editor, QUANTI };
+enum class Capitolo : std::uint8_t { notte, comandanti, ombra, assalto, armi, materia, segreti, raccolta, guardaroba, rigori, mestiere, incarichi, arsenale, cisterne, scalo, rovine, armaioli, mulino, editor, QUANTI };
 enum class Metallo : std::uint8_t { ferro, bronzo, argento, oro, QUANTI };       // quanto costa arrivarci
 const char* nome(Capitolo c);
 const char* nome(Metallo m);

@@ -171,7 +171,7 @@ void Mondo::bottino(Guardia& a) {
 // Che cosa si può prendere con E: la cassa o il pezzo più vicino al centro dello sguardo
 void Mondo::cerca_vicina() {
     vicina_ = -1;
-    if (davanti_ != Uso::niente) return;
+    if (davanti_ != Uso::niente || casa) return;
     float meglio = 1e6f;
     for (std::size_t i = 0; i < cose.size(); ++i) {
         const Cosa& c = cose[i];

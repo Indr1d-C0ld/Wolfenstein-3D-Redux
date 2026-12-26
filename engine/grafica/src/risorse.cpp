@@ -40,7 +40,9 @@ void Risorse::leggi(const std::string& percorso) {
 }
 
 void Risorse::ripiego(const std::string& nome, const std::string& altra) {
-    if (!grezze_.contains(nome)) grezze_[nome] = grezze_.at(altra);
+    if (grezze_.contains(nome)) return;
+    grezze_[nome] = grezze_.at(altra);
+    for (const char* v : {".v1", ".v2"}) if (!grezze_.contains(nome + v) && grezze_.contains(altra + v)) grezze_[nome + v] = grezze_.at(altra + v);       // con le sue varianti
 }
 
 std::vector<std::string> Risorse::nomi() const {

@@ -312,6 +312,7 @@ public:
     std::string notizia;                    // che cosa si è appena preso o montato: chi disegna la mostra e la svuota
     int tempo = 0;
     bool corrente = true, leva = false, invulnerabile = false;
+    bool casa = false, armato = false;      // al Mulino si cammina e si aprono le porte; l'arma serve solo al poligono
     bool ricarica_sola = true;              // a caricatore vuoto si ricarica senza chiedere
     // ciò che si rompe, si sposta e si scaglia: rovine.cpp
     int tenuta(int x, int y) const;         // il danno che fa cedere una cella; 0 se non cede mai
@@ -385,6 +386,8 @@ public:
 
     float visto() const { return esposizione_ * g.doti.meno(Vantaggio::ombra) * (g.basso && immerso(g.p) > 0.25f ? 0.45f : 1.0f); }       // quanto la luce tradisce chi gioca
     void colpisci(Guardia& a, int danno, const Punto& da, Parte parte, int sorpresa = 2, bool zitto = false);
+    Cosa crea(const std::string& tipo, const Punto& p, float ang);       // dal nome usato nelle mappe
+
 private:
     void muovi_giocatore(const Comandi& c);
     void arma(const Comandi& c);
@@ -407,7 +410,6 @@ private:
     bool arde(Guardia& a);                  // un tic in fiamme: vero se non può fare altro
     bool sfonda(const Colpito& k);
     void impugna(int k);
-    Cosa crea(const std::string& tipo, const Punto& p, float ang);       // dal nome usato nelle mappe
     void cerca_vicina();
     void lavora(const Comandi& c);          // incarichi.cpp: E tenuto premuto, micce, carte che bruciano
     void compie(std::size_t i, bool rotta);

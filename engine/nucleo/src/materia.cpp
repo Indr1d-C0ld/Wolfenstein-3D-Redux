@@ -20,6 +20,10 @@ Materia materia(Sup s) {
         case Sup::legno: case Sup::cassa: case Sup::cassa_bassa: case Sup::breccia_legno: return Materia::legno;
         case Sup::lamiera: case Sup::rivetti: case Sup::pav_lamiera: case Sup::grata: case Sup::trave: case Sup::tubi: case Sup::ventola: case Sup::leva: case Sup::saracinesca: case Sup::uscita: case Sup::quadro:
         case Sup::acciaio: case Sup::divieto: case Sup::porta_acciaio: case Sup::binario: case Sup::porta: case Sup::porta_oro: case Sup::porta_arg: case Sup::porta_mag: case Sup::stipite: return Materia::ferro;
+        case Sup::calce: case Sup::graticcio: return Materia::intonaco;
+        case Sup::tavolato: case Sup::assito: case Sup::solaio: case Sup::uscio: return Materia::legno;
+        case Sup::cotto: case Sup::ammattonato: return Materia::mattone;
+        case Sup::parato: return Materia::stoffa;
         case Sup::maiolica: return Materia::coccio;
         case Sup::fuliggine: case Sup::breccia: return Materia::mattone;
         case Sup::rotaie_x: case Sup::rotaie_y: return Materia::terra;
@@ -51,6 +55,7 @@ const Fibra* fibra(const std::string& n) {
         {"gabbia", M::ferro, 0, 0.30f, 1.00f, 0.20f, 0.8f, false, nullptr}, {"gabbia_ossa", M::ferro, 0, 0.30f, 1.00f, 0.20f, 0.8f, false, nullptr},
         {"appeso", M::osso, 0, 0.25f, 1.00f, 0.16f, 0.95f, false, nullptr}, {"pentole", M::ferro, 0, 0.70f, 1.10f, 0.28f, 0.95f, false, nullptr},
         {"scheletro", M::osso, 0, 0, 0.16f, 0.30f, 1.0f, false, nullptr},   {"ossa", M::osso, 0, 0, 0.12f, 0.26f, 1.0f, false, nullptr},
+        {"bersaglio", M::legno, 0, 0.40f, 1.00f, 0.27f, 0.0f, false, nullptr}, {"macina", M::pietra, 0, 0, 0.42f, 0.38f, 0.8f, false, nullptr},
         {"radio", M::ferro, 45, 0.30f, 0.95f, 0.26f, 0.8f, false, nullptr}, {"forziere", M::ferro, 0, 0, 0.72f, 0.26f, 0.4f, false, nullptr},
         {"munizionamento", M::legno, 0, 0, 0.62f, 0.34f, 0.5f, false, nullptr}, {"generatore", M::ferro, 150, 0, 0.74f, 0.30f, 0.5f, false, nullptr},
         {"coltura", M::vetro, 30, 0.10f, 1.02f, 0.18f, 0.9f, false, nullptr},

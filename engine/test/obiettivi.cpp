@@ -192,6 +192,12 @@ const std::map<std::string, Strada>& strade() {
         {"fuori_serie", [](Banco& b, bool si) { b.m.g.armi[1] = con(si), b.passo(); }}, {"su_ordinazione", [](Banco& b, bool si) { b.m.g.armi[1] = con(3 + si), b.passo(); }},
         {"venti_tacche", con_questa(20)}, {"vecchia_amica", con_questa(120)}, {"tiene_ancora", con_questa(10, 5)}, {"mezzo_catalogo", sezioni_viste(52)}, {"catalogo", sezioni_viste(104)},
         {"officine", [](Banco& b, bool si) { b.vita.case_viste = si ? 63 : 47, b.chi.carriera(); }},
+        // il Mulino
+        {"capriata", conto(Conto::lavori, 1)}, {"a_casa", conto(Conto::riportate, 10)}, {"parola", conto(Conto::contratti, 5)},
+        {"a_tavola", [](Banco& b, bool si) { b.vita.conti[static_cast<std::size_t>(Conto::prigioniero)] = 1000, b.vita.casa.gradi[static_cast<std::size_t>(Stanza::dormitorio)] = static_cast<std::uint8_t>(2 + si), b.chi.carriera(); }},
+        {"centro", [](Banco& b, bool si) { b.vita.casa.tiro[3] = 249 + si, b.chi.carriera(); }}, {"calendario", [](Banco& b, bool si) { b.vita.casa.fila = 6 + si, b.chi.carriera(); }},
+        {"fondamenta", [](Banco& b, bool si) { b.vita.casa.gradi.fill(3), b.vita.casa.gradi[2] = static_cast<std::uint8_t>(2 + si), b.chi.carriera(); }},
+        {"natura_morta", [](Banco& b, bool si) { b.vita.casa.angoli.fill(4), b.vita.casa.angoli[5] = si, b.chi.carriera(); }},
         // editor
         {"geometra", esame([](Rapporto& r, bool si) { if (!si) r.difetti = {"manca l'uscita"}; })}, {"fabbro", esame([](Rapporto& r, bool si) { r.serrature = 2 + si; })}, {"doppi_fondi", esame([](Rapporto& r, bool si) { r.segreti = 2 + si; })},
         {"affollata", esame([](Rapporto& r, bool si) { r.nemici = 29 + si; })}, {"arredatore", esame([](Rapporto& r, bool si) { r.tipi = 24 + si; })}, {"assemblea", esame([](Rapporto& r, bool si) { r.capi = 2 + si; })},
@@ -246,10 +252,10 @@ TEST_SUITE("obiettivi") {
             const Carriera vuota;
             CHECK_MESSAGE(avanzamento(k, Fatti{vuota}) < o.quanto, o.sigla);       // chi comincia non ne ha nessuno
         }
-        CHECK(sigle.size() == 144);
-        CHECK(nomi.size() == 144);
-        CHECK(testi.size() == 144);
-        CHECK(capitoli.size() == 18);
+        CHECK(sigle.size() == 152);
+        CHECK(nomi.size() == 152);
+        CHECK(testi.size() == 152);
+        CHECK(capitoli.size() == 19);
         CHECK(obiettivo_di("inventato") == -1);
         for (const int n : metalli) CHECK(n >= 8);
         CHECK(nascosti >= 10);

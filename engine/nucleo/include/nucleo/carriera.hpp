@@ -10,6 +10,7 @@
 #include "nucleo/armi.hpp"
 #include "nucleo/obiettivi.hpp"
 #include "nucleo/pregi.hpp"
+#include "nucleo/rifugio.hpp"
 
 namespace officina {
 
@@ -29,6 +30,7 @@ enum class Conto : std::uint8_t {
     fulminati, pompate,
     travolti, segnalati, coperti, sfiorato,
     brecce, colonne, casse_rotte, divelte, ribaltati, lanci, centrati, sepolti, incendi, marchi,
+    rientri, risparmi, riportate, lavori, contratti, giornaliere, serie_tiro,
     QUANTI
 };
 const char* nome(Conto c);                                  // come si legge
@@ -72,6 +74,7 @@ struct Carriera {
     bool addestrato = false;                                // ha finito la prima notte
     int rigore_vinto = -1;                                  // il più duro portato a termine
     std::vector<Impresa> albo;
+    Rifugio casa;                                           // il Mulino, e ciò che ci si tiene
 
     static int serve(int livello);                          // esperienza in tutto per arrivarci
     static int livello(int esperienza);
@@ -96,6 +99,7 @@ struct Carriera {
 
     // Alla fine di un piano. `disegnata`: una mappa fatta a mano, che rende poco
     Pagella chiudi(const Mondo& m, int tic, int grandezza, int grado, int rigore, bool disegnata);
+    static int punti(const Spedizione& s);                  // quanto vale una notte
     int registra(const Spedizione& s);                      // la notte finisce, bene o male: il posto nell'albo, -1 se non ci sta
 
     std::string scrivi() const;

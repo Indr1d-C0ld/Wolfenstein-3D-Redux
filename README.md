@@ -14,12 +14,12 @@ Una notte, nove piani, tre comandanti. Si entra alle 22 in un complesso che camb
 
 ## Scaricare
 
-I pacchetti pronti stanno fra le [release](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases). Il più recente è [Officina 0.61.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases/tag/v0.61.0).
+I pacchetti pronti stanno fra le [release](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases). Il più recente è [Officina 0.62.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases/tag/v0.62.0).
 
 | Sistema | File | Come si avvia |
 |---|---|---|
-| Debian 13 a 64 bit | `officina_0.61.0_amd64.deb` | `sudo apt install ./officina_0.61.0_amd64.deb`, poi «Officina» nel menu dei giochi |
-| Windows 10 (1903 o successiva) e 11 a 64 bit | `Officina-0.61.0-windows-x64.zip` | si estrae tutto e si apre `officina.exe` |
+| Debian 13 a 64 bit | `officina_0.62.0_amd64.deb` | `sudo apt install ./officina_0.62.0_amd64.deb`, poi «Officina» nel menu dei giochi |
+| Windows 10 (1903 o successiva) e 11 a 64 bit | `Officina-0.62.0-windows-x64.zip` | si estrae tutto e si apre `officina.exe` |
 
 Accanto a ogni file c’è la sua impronta SHA-256. Serve un processore dal 2009 in poi. Il programma per Windows non è firmato: se SmartScreen avvisa, «Ulteriori informazioni» e poi «Esegui comunque». Finora è stato provato solo sotto Wine.
 
@@ -39,15 +39,15 @@ engine/build/officina data
 Le prove e le misure si lanciano dalla stessa cartella.
 
 ~~~sh
-engine/build/prove                 # 202 prove: regole, mod, rovine, armi per pezzi, impostazioni, armi, generatore, cisterne, treni, partite simulate, incarichi, addestramento, editor, obiettivi, 256 colori
+engine/build/prove                 # 215 prove: regole, il Mulino, mod, rovine, armi per pezzi, impostazioni, armi, generatore, cisterne, treni, partite simulate, incarichi, addestramento, editor, obiettivi, 256 colori
 engine/build/officina-banco data tempi 8
 ~~~
 
 I pacchetti si rifanno da un’esportazione pulita di git. Per Windows servono [llvm-mingw](https://github.com/mstorsjo/llvm-mingw/releases) e l’archivio MinGW di [SDL3](https://github.com/libsdl-org/SDL/releases).
 
 ~~~sh
-strumenti/pacchetti/prepara.sh deb v0.61.0
-LLVM_MINGW=… SDL3_MINGW=…/x86_64-w64-mingw32 strumenti/pacchetti/prepara.sh windows v0.61.0
+strumenti/pacchetti/prepara.sh deb v0.62.0
+LLVM_MINGW=… SDL3_MINGW=…/x86_64-w64-mingw32 strumenti/pacchetti/prepara.sh windows v0.62.0
 ~~~
 
 ## Il gioco
@@ -67,7 +67,8 @@ Officina gira su un motore scritto da zero in **C++20 e SDL3**, a **960 × 540**
 - **Carriera.** Quaranta livelli, venticinque perizie, trenta reperti da collezione, statistiche e albo delle notti migliori.
 - **Incarichi.** Su ogni piano un lavoro diverso, facoltativo: dal forziere da aprire a orecchio al deposito da far saltare. Chi lo fa trova cambiato il piano dopo.
 - **Rovine.** I muri si sfondano, le colonne si abbattono, i tavoli diventano ripari e quasi tutto si può scagliare.
-- **Obiettivi.** Centoquarantaquattro, ognuno con la sua icona in pixel art e un avviso in gioco.
+- **Il Mulino.** Una casa fra una notte e l’altra: stanze da ricostruire, armi da conservare, poligono, contratti e chi hai liberato.
+- **Obiettivi.** Centocinquantadue, ognuno con la sua icona in pixel art e un avviso in gioco.
 - **Mod.** Immagini, suoni, palette, mappe e regole tue in una cartella, da accendere e ordinare dentro il gioco.
 - **Musica.** Nove brani suonati da un sintetizzatore FM scritto per il gioco, più tesi quando scatta l’allarme.
 
@@ -385,20 +386,48 @@ Ogni piano si chiude con un voto da D a S, che pesa scoperta, mestiere, pelle e 
 - **Abiti.** Giubba, stivali, cintura e portafortuna: sedici capi e otto pezzi unici, con pregi che crescono con la rarità. Durano una notte.
 - **Trenta reperti in sei serie.** Restano nella raccolta per sempre. Una serie completa dà un vantaggio stabile.
 - **Sette rigori.** Vincere una notte apre il successivo: presidio più forte, cure che rendono meno, cadute che costano un’ora.
-- **Fascicolo.** Grado, perizie, armi, raccolta, 65 statistiche, obiettivi e l’albo delle dieci notti migliori si consultano dal titolo e fra un piano e l’altro.
+- **Fascicolo.** Grado, perizie, armi, raccolta, 88 statistiche, obiettivi e l’albo delle dieci notti migliori si consultano dal titolo e fra un piano e l’altro.
 
 | Perizie | Raccolta |
 |---|---|
 | ![Le venticinque perizie in cinque rami](docs/images/051-perizie.png) | ![I trenta reperti in sei serie](docs/images/051-raccolta.png) |
 
+### Il Mulino
+
+![La sala del Mulino, con la macina, il tavolo e la stufa](docs/images/062-sala.png)
+
+Finita la notte si torna a casa: un mulino abbandonato nel bosco, da girare a piedi. All’inizio ci sono una sala, un tavolo e sette stanze in rovina. Dal titolo è la voce «Il Mulino»; da lì si riparte.
+
+- **Marchi di casa.** Dalla notte torna un decimo della moneta, più cento marchi per piano. Se la lasci a metà, la metà. Servono a rimettere in piedi le stanze, tre lavori ciascuna.
+- **Le armi restano.** Quelle che hai addosso alla fine vanno sulla rastrelliera, con le loro tacche, purché non siano di serie. Una può partire con te: costa, e se la notte resta a metà è persa.
+- **Banco dell’armaiolo.** Smonti i pezzi da un’arma e li monti su un’altra.
+- **Poligono.** Trenta secondi e colpi senza fine: bersagli fermi, poi in movimento, poi che spuntano. Ogni arma ha il suo primato.
+- **Radio.** Dodici contratti, alcuni per volta: uscire entro le quattro, sessanta nemici in silenzio, nessun mitra. Mancarne uno non costa niente.
+- **Dispensa, trofei, dormitorio.** Pacchi da portare via, i reperti raccolti in vetrina, letti per chi hai liberato.
+- **Sei abitanti.** Arrivano con i prigionieri che liberi, se c’è un letto, e ognuno cambia una regola di casa. Bruno, muratore, fa costare meno i lavori; Nora, guida, salva l’arma che hai in mano se ti ritiri.
+- **La notte del giorno.** Seme e rigore vengono dalla data, uguali per tutti e senza rete. Si parte col corredo di sempre e vale la prima che finisci.
+- **L’aspetto è tuo.** Dodici muri, sei pavimenti e sei luci, stanza per stanza, e sei angoli da arredare.
+
+![Bruno, muratore, nel cortile del Mulino: «Un muro è onesto: o tiene o non tiene»](docs/images/062-bruno.png)
+
+| Una stanza in rovina | La rastrelliera |
+|---|---|
+| ![Una stanza in rovina, con le macerie a terra e il costo del lavoro](docs/images/062-rovina.png) | ![Sei armi riportate a casa, sugli scaffali](docs/images/062-rastrelliera.png) |
+
+| Il poligono | Lavori e aspetto |
+|---|---|
+| ![Il poligono, con i bersagli in fondo al canale](docs/images/062-poligono.png) | ![La pagina dei lavori, con la sala da arredare](docs/images/062-lavori.png) |
+
+Il Mulino dà scelte, non potenza: niente vita né danno in più. Sei carriere simulate di venti notti lo finiscono fra la quattordicesima e la diciottesima.
+
 ### Gli obiettivi
 
-![Il foglio degli obiettivi: tre di otto raggiunti nel capitolo Armaioli](docs/images/052-obiettivi.png)
+![Il foglio degli obiettivi: tre di otto raggiunti nel capitolo Il Mulino](docs/images/052-obiettivi.png)
 
-Centoquarantaquattro obiettivi in diciotto capitoli: la notte, i comandanti, ombra, assalto, armi, materia, segreti e tesori, raccolta, guardaroba, rigori, mestiere, incarichi, arsenale, cisterne, scalo, rovine, armaioli, editor. Si può finire un piano senza sparare un colpo, far saltare quattro barili, trascinare un caduto dove è buio o vestirsi solo di Cimeli.
+Centocinquantadue obiettivi in diciannove capitoli: la notte, i comandanti, ombra, assalto, armi, materia, segreti e tesori, raccolta, guardaroba, rigori, mestiere, incarichi, arsenale, cisterne, scalo, rovine, armaioli, il Mulino, editor. Si può finire un piano senza sparare un colpo, far saltare quattro barili, trascinare un caduto dove è buio o vestirsi solo di Cimeli.
 
-- **Quattro metalli.** Ferro, bronzo, argento e oro dicono quanto costa arrivarci, e ognuno ha la sua cornice. Sedici sono di ferro e si prendono quasi subito, ventiquattro d’oro.
-- **Diciannove sono nascosti.** Sul foglio c’è un lucchetto finché non li raggiungi.
+- **Quattro metalli.** Ferro, bronzo, argento e oro dicono quanto costa arrivarci, e ognuno ha la sua cornice. Diciassette sono di ferro e si prendono quasi subito, venticinque d’oro.
+- **Venti sono nascosti.** Sul foglio c’è un lucchetto finché non li raggiungi.
 - **Avviso.** Entra di lato, lontano dal mirino e dai messaggi, con un suono suo; quello d’oro è più lungo. Se arrivano insieme, passano uno alla volta.
 - **Foglio.** Si apre dal fascicolo, alla voce «Obiettivi»: su e giù scelgono il capitolo. Mostra data, metallo e a che punto sei.
 - **Che cosa conta.** Valgono la notte e i livelli generati con le dosi normali. Non contano le prove lanciate dall’editor, i livelli con le dosi ritoccate, la Fonderia e i Quartieri. Una mappa disegnata da te, giocata da «Un livello solo», vale soltanto per il capitolo dell’editor.
@@ -406,9 +435,9 @@ Centoquarantaquattro obiettivi in diciotto capitoli: la notte, i comandanti, omb
 
 ![L’avviso di un obiettivo durante uno scontro](docs/images/052-avviso.png)
 
-![Le icone dei centoventicinque obiettivi in vista e il lucchetto di quelli nascosti](docs/images/052-icone.png)
+![Le icone dei centotrentadue obiettivi in vista e il lucchetto di quelli nascosti](docs/images/052-icone.png)
 
-Nove carriere del giocatore simulato, nove notti ciascuna: da 23 a 31 obiettivi dopo la prima notte, da 64 a 71 dopo la nona, 82 diversi in tutto. Gli altri chiedono silenzio, segreti, rigori o l’editor, che lui non usa: per ognuno una prova automatica costruisce la situazione giusta e quella mancata per un soffio.
+Nove carriere del giocatore simulato, nove notti ciascuna: da 28 a 42 obiettivi dopo la prima notte, da 74 a 81 dopo la nona, 95 diversi in tutto. Gli altri chiedono silenzio, segreti, rigori o l’editor, che lui non usa: per ognuno una prova automatica costruisce la situazione giusta e quella mancata per un soffio.
 
 ### L’editor di mappe
 
@@ -500,7 +529,9 @@ Lo stesso giocatore affronta gli stessi livelli in due modi. Medie delle partite
 
 **Rovine.** Le sezioni dei muri rotti, gli orli dei varchi, le pozze di nafta, i tavoli rovesciati e l’anta divelta nascono da `strumenti/rovine060.py` e `rovine060.hpp`, che riscrivono `data/serie/rovine.pak`; `python3 strumenti/suoni042.py rovine` rifà i tre suoni. Gli stadi di danno degli arredi li ricava il motore dalle figure integre.
 
-**Icone degli obiettivi.** Centoquarantaquattro emblemi e un lucchetto, modellati in `strumenti/obiettivi052.hpp` e resi due volte: a 48 punti per l’avviso, a 96 per il foglio. `python3 strumenti/obiettivi052.py` riscrive `data/serie/obiettivi.pak`; `python3 strumenti/obiettivi052.py foglio prova.png 96 0 1 2` disegna solo le icone indicate. `python3 strumenti/suoni042.py obiettivi` rifà i due suoni dell’avviso; con `riposo` si rifà quello della sosta sulla mappa della notte.
+**Il Mulino.** Dieci superfici disegnate per la casa (calce, graticcio, tavole, sasso, cotto, tappezzeria, assito, ammattonato, solaio, uscio) stanno in `strumenti/pareti062.py`; abitanti, macina, scaffali e bersagli in `strumenti/rifugio062.hpp`. `python3 strumenti/rifugio062.py` riscrive `data/serie/rifugio.pak`. Le superfici si usano anche nell’editor. `engine/build/officina <cartella> --mostra casa --dove 20.6,12.6,205` apre la casa in un punto preciso: x, y e gradi.
+
+**Icone degli obiettivi.** Centocinquantadue emblemi e un lucchetto, modellati in `strumenti/obiettivi052.hpp` e resi due volte: a 48 punti per l’avviso, a 96 per il foglio. `python3 strumenti/obiettivi052.py` riscrive `data/serie/obiettivi.pak`; `python3 strumenti/obiettivi052.py foglio prova.png 96 0 1 2` disegna solo le icone indicate. `python3 strumenti/suoni042.py obiettivi` rifà i due suoni dell’avviso; con `riposo` si rifà quello della sosta sulla mappa della notte.
 
 `python3 strumenti/serie042.py soldati` rende di nuovo i soldati: circa 23 minuti di processore, divisi fra i core. `python3 strumenti/soldati049.py foglio prova.png guardia mira fuoco0` disegna solo le pose indicate.
 
@@ -680,7 +711,7 @@ Le prove usano percorsi prestabiliti e posizioni di controllo. La sensazione del
 
 Per segnalare un problema indica la versione, il seme, il piano e i passi per riprodurlo; per la 041 anche la lingua e le modalità grafiche e di combattimento. Per le modifiche artistiche mantieni i bordi netti, la leggibilità delle sagome e i gruppi di pixel coerenti con il materiale. Evita segni decorativi simili a caratteri. Non allegare file WL6, pacchetti contenenti risorse estratte o salvataggi personali.
 
-Il tag [v0.54.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/v0.54.0) è la prima release del nuovo motore. Il più recente è [v0.61.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/v0.61.0). I tag [generator-005](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/generator-005) e [v0.41.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/v0.41.0) identificano rispettivamente il generatore autonomo e la prima pubblicazione di Officina 041.
+Il tag [v0.54.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/v0.54.0) è la prima release del nuovo motore. Il più recente è [v0.62.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/v0.62.0). I tag [generator-005](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/generator-005) e [v0.41.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/v0.41.0) identificano rispettivamente il generatore autonomo e la prima pubblicazione di Officina 041.
 
 ## Licenza e riconoscimenti
 
