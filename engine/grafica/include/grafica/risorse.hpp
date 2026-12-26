@@ -29,6 +29,7 @@ public:
     const Immagine& prendi(const std::string& nome) const;        // lancia std::out_of_range con il nome
     // La stessa immagine con un'altra finitura: "tinta.0" dice i colori di serie dei materiali, "tinta.k" quelli che li sostituiscono
     const Immagine& rifinita(const std::string& nome, int k) const;
+    const Immagine& rovinata(const std::string& nome, int stadio, int seme, int vista) const;       // ammaccata, sbrecciata, un moncone, accasciata
     std::size_t quante() const { return pronte_.size(); }
 
     struct Grezza { int w, h, ax, ay; bool viva; std::vector<std::uint8_t> pal, pix; };       // colori suoi, pixel per colonne

@@ -71,6 +71,8 @@ struct Luci::Cottura {
     std::vector<Somma> medio;                               // la luce media di ogni faccia, per il rimbalzo
     std::vector<std::pair<int, Somma>> di_prima;            // e com'era prima della prima lampada rotta
     std::vector<Luce> luci_di_prima;
+    std::vector<Nuova> celle_di_prima;                      // e le celle prima dei crolli
+    std::size_t intere = 0;                                 // quante facce c'erano all'inizio: oltre stanno quelle scoperte dopo
 
     explicit Cottura(const Mappa& mappa) : m(mappa), w_(mappa.larghezza()), h_(mappa.altezza()), luci_di_prima(mappa.luci) { prepara(); }
 
@@ -87,12 +89,19 @@ struct Luci::Cottura {
                 }
             }
         indice.assign(static_cast<std::size_t>(w_ * h_ * 6 * STRATI), -1);
-        auto aggiungi = [&](int x, int y, int f, int s) {
-            indice[static_cast<std::size_t>((m.indice(x, y) * 6 + f) * STRATI + s)] = static_cast<int>(facce.size());
-            facce.push_back({x, y, f, s});
-        };
         for (int y = 0; y < h_; ++y)
-            for (int x = 0; x < w_; ++x) {
+            for (int x = 0; x < w_; ++x) scopri(x, y);
+        medio.assign(facce.size(), {}), intere = facce.size();
+    }
+
+    // Le facce che si possono vedere di una cella; quelle già note restano al loro posto
+    void scopri(int x, int y) {
+        auto aggiungi = [&](int, int, int f, int s) {
+            int& posto = indice[static_cast<std::size_t>((m.indice(x, y) * 6 + f) * STRATI + s)];
+            if (posto < 0) posto = static_cast<int>(facce.size()), facce.push_back({x, y, f, s});
+        };
+        {
+            {
                 const Cella& c = m.at(x, y);
                 if (!c.muro) {
                     aggiungi(x, y, 4, 0), aggiungi(x, y, 5, 0);
@@ -115,7 +124,7 @@ struct Luci::Cottura {
                     }
                 }
             }
-        medio.assign(facce.size(), {});
+        }
     }
 
     // punto e normale di una faccia; u e v da 0 a 1 come nella trama
@@ -323,6 +332,8 @@ void Luci::cuoci(const Mappa& m, Squadra& squadra) {
 // Scambia la toppa con ciò che copre: applicata due volte rimette tutto com'era
 void Luci::cuci(Toppa& t) {
     constexpr std::size_t PEZZO = LATO * LATO;
+    if (t.blocchi > blocchi()) accese_.resize(t.blocchi * PEZZO), spente_.resize(t.blocchi * PEZZO);
+    for (auto& [posto, blocco] : t.voci) std::swap(indice_[static_cast<std::size_t>(posto)], blocco);
     for (std::size_t k = 0; k < t.facce.size(); ++k) {
         const auto da = static_cast<std::ptrdiff_t>(k * PEZZO), a = static_cast<std::ptrdiff_t>(static_cast<std::size_t>(t.facce[k]) * PEZZO);
         std::swap_ranges(t.accese.begin() + da, t.accese.begin() + da + static_cast<std::ptrdiff_t>(PEZZO), accese_.begin() + a);
@@ -337,12 +348,30 @@ void Luci::cuci(Toppa& t) {
         }
 }
 
-Luci::Toppa Luci::senza(const std::vector<int>& rotte) {
+Luci::Toppa Luci::senza(const std::vector<int>& rotte, const std::vector<Nuova>& nuove) {
     Cottura& c = *cottura_;
     Toppa t;
     auto tocca = [&](float x, float y, float piu) {
-        return std::any_of(rotte.begin(), rotte.end(), [&](int q) { const Luce& l = c.luci_di_prima[static_cast<std::size_t>(q)]; return std::hypot(l.p.x - x, l.p.y - y) < l.raggio + piu; });
+        // da un varco la luce arriva a qualche passo; più in là la differenza non si vede
+        return std::any_of(rotte.begin(), rotte.end(), [&](int q) { const Luce& l = c.luci_di_prima[static_cast<std::size_t>(q)]; return std::hypot(l.p.x - x, l.p.y - y) < l.raggio + piu; }) ||
+               std::any_of(nuove.begin(), nuove.end(), [&](const Nuova& n) { return std::hypot(static_cast<float>(n.first % w_) + 0.5f - x, static_cast<float>(n.first / w_) + 0.5f - y) < 3.0f + piu; });
     };
+    const std::size_t prima = c.facce.size();
+    for (const auto& [k, cella] : nuove) {
+        const int x = k % w_, y = k / w_;
+        c.celle_di_prima.emplace_back(k, c.m.at(x, y)), c.m.at(x, y) = cella;
+        if (cella.porta != Cella::piana) c.m.at(x, y).varco = 0;
+    }
+    for (const auto& [k, cella] : nuove) {
+        const int x = k % w_, y = k / w_;
+        c.scopri(x, y);
+        for (int q = 0; q < 4; ++q) if (c.m.dentro(x + Cottura::DX[q], y + Cottura::DY[q])) c.scopri(x + Cottura::DX[q], y + Cottura::DY[q]);
+    }
+    c.medio.resize(c.facce.size()), t.blocchi = c.facce.size();
+    for (std::size_t k = prima; k < c.facce.size(); ++k) {
+        const Cottura::Faccia& f = c.facce[k];
+        t.voci.emplace_back((c.m.indice(f.x, f.y) * 6 + f.f) * STRATI + f.strato, static_cast<int>(k));
+    }
     for (const int q : rotte) c.m.luci[static_cast<std::size_t>(q)].raggio = 0;
     for (std::size_t k = 0; k < c.facce.size(); ++k)
         if (const auto& f = c.facce[k]; tocca(static_cast<float>(f.x) + 0.5f, static_cast<float>(f.y) + 0.5f, 1.8f)) t.facce.push_back(static_cast<int>(k)), c.di_prima.push_back({static_cast<int>(k), c.medio[k]});
@@ -363,7 +392,11 @@ void Luci::ripristina(std::vector<Toppa>& toppe) {
     toppe.clear();
     if (!cottura_) return;
     for (auto q = cottura_->di_prima.rbegin(); q != cottura_->di_prima.rend(); ++q) cottura_->medio[static_cast<std::size_t>(q->first)] = q->second;
-    cottura_->di_prima.clear(), cottura_->m.luci = cottura_->luci_di_prima;
+    Cottura& c = *cottura_;
+    c.di_prima.clear(), c.m.luci = c.luci_di_prima;
+    for (auto q = c.celle_di_prima.rbegin(); q != c.celle_di_prima.rend(); ++q) c.m.at(q->first % w_, q->first / w_) = q->second;
+    c.celle_di_prima.clear(), c.facce.resize(c.intere), c.medio.resize(c.intere), c.indice = indice_;
+    accese_.resize(c.intere * LATO * LATO), spente_.resize(c.intere * LATO * LATO);
 }
 
 Lume Luci::volume(const Punto& p, bool corrente) const {

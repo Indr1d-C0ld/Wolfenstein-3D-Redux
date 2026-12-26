@@ -24,6 +24,7 @@ void Mondo::rosa(const Scheda& s, const Punto& o, float ang, float alzo, float c
     struct Preso { int danno = 0, pallini = 0, testa = 0; float t = 0; };
     std::vector<Preso> presi(guardie.size());
     bool sfondata = false;
+    causa_ = Causa::doppietta;
     for (int k = 0; k < s.pallini; ++k) {
         const float a = caso_.fra(0, 2 * PI), r = cono * std::sqrt(caso_.uno()), v = ang + r * std::cos(a), z = alzo + r * std::sin(a), n = std::sqrt(1.0f + z * z);
         const Punto d{std::cos(v) / n, std::sin(v) / n, z / n};
@@ -51,7 +52,7 @@ void Mondo::rosa(const Scheda& s, const Punto& o, float ang, float alzo, float c
         }
         if (fermo || !muro.preso) continue;
         if (!sfondata) sfondata = sfonda(muro);
-        if (muro.faccia != 4 || !strazia(muro.p, d)) impatto(muro, d, 0.55f, k > 1);
+        if (muro.faccia != 4 || !strazia(muro.p, d)) impatto(muro, d, 0.55f, k > 1), logora(muro, s.danno);
     }
     bool contato = false;
     for (std::size_t i = 0; i < presi.size(); ++i) {
@@ -218,6 +219,7 @@ void Mondo::divampa(const Scheda& s, const Punto& o, const Punto& d, float forza
         grani.push_back({{o.x + x, o.y + y, o.z - 0.09f + d.z * 0.45f}, {d.x * v + vista_.fra(-0.007f, 0.007f), d.y * v + vista_.fra(-0.007f, 0.007f), d.z * v + 0.0035f + vista_.fra(-0.006f, 0.008f)}, Grana::vampa, vita, vita, Materia::fuso, static_cast<std::uint8_t>(vista_.fino(256))});
     }
     bool contato = false;
+    causa_ = Causa::lanciafiamme;
     for (Guardia& a : guardie) {
         if (!a.viva()) continue;
         const float ex = a.p.x - o.x, ey = a.p.y - o.y, k = (ex * d.x + ey * d.y) / (piano * piano), z = o.z + d.z * k - a.p.z;
@@ -234,12 +236,12 @@ void Mondo::divampa(const Scheda& s, const Punto& o, const Punto& d, float forza
         const float ex = c.p.x - o.x, ey = c.p.y - o.y, k = (ex * d.x + ey * d.y) / (piano * piano);
         if (k < 0.05f || k > fine + 0.2f || std::abs(ex * d.y - ey * d.x) / piano > 0.22f + 0.08f * k || std::abs(o.z + d.z * k - 0.35f - c.p.z) > 0.8f) continue;
         if (c.tipo == Cosa::barile) { if (caso_.fino(100) < 22) danneggia_barile(i, 1); continue; }
-        if (!c.fatta || c.tipo == Cosa::lavoro || !c.fatta->regge) continue;
+        if (!c.fatta || c.tipo == Cosa::lavoro || !tiene(*c.fatta)) continue;
         const bool secco = brucia_bene(c.fatta->che);
         const Punto dove = c.p;
         cose[i].danno += secco ? 9 : 4;
         if (secco && caso_.fino(5) == 0) accendi(dove, 6 * TIC, Causa::lanciafiamme);
-        if (cose[i].danno >= cose[i].fatta->regge) rompi(i, d);
+        if (cose[i].danno >= tiene(*cose[i].fatta)) rompi(i, d);
     }
     premi_vicino(o, d, fine, s.preme);
     if (muro.preso && muro.t < 1.1f && muro.faccia < 4) ferisci(2, muro.p, Colpa::fiamme);           // contro un muro torna indietro
@@ -341,7 +343,7 @@ void Mondo::muovi_fuochi() {
             if (!c.presente || std::abs(c.p.z - f.p.z) > 0.5f) continue;
             const float d = lontano(c.p, f.p);
             if (c.tipo == Cosa::barile) { if (d < f.raggio + 0.15f && caso_.fino(100) < 30) danneggia_barile(k, 1); continue; }
-            if (!c.fatta || !c.fatta->regge || c.tipo == Cosa::lavoro || !brucia_bene(c.fatta->che) || c.fatta->basso > 0.6f || d > f.raggio + c.fatta->largo) continue;
+            if (!c.fatta || !tiene(*c.fatta) || c.tipo == Cosa::lavoro || !brucia_bene(c.fatta->che) || c.fatta->basso > 0.6f || d > f.raggio + c.fatta->largo) continue;
             fuochi[i].vita = std::min(fuochi[i].vita + 9, 9 * TIC), fuochi[i].durata = std::max(fuochi[i].durata, fuochi[i].vita);          // il legno lo nutre
             cose[k].danno += 7;
             if (cose[k].danno < cose[k].fatta->regge) continue;

@@ -20,7 +20,7 @@ struct Spedizione;
 enum class Conto : std::uint8_t {
     notti, vinte, prima_alba, piani, cadute, secondi, metri,
     guardie, scelti, ufficiali, mutanti, cani, castellano, primario, fonditore, palombaro, capostazione, ricercatori,
-    pistola, mitra, fucile, rotante, doppietta, balestra, segnalatore, lanciafiamme, lama, scoppi, altrui,
+    pistola, mitra, fucile, rotante, doppietta, balestra, segnalatore, lanciafiamme, lama, scoppi, altrui, ambiente,
     sparati, a_segno, testa, silenziose, sorprese, lontani, disarmati, subiti,
     segreti, casse, tesori, moneta, reperti, doppioni, rotti, studiati, perfette,
     voto_s, voto_a, voto_b, voto_c, voto_d, disegnate,
@@ -28,6 +28,7 @@ enum class Conto : std::uint8_t {
     dardi, accesi, abbagliati, sfondate,
     fulminati, pompate,
     travolti, segnalati, coperti, sfiorato,
+    brecce, colonne, casse_rotte, divelte, ribaltati, lanci, centrati, sepolti, incendi, marchi,
     QUANTI
 };
 const char* nome(Conto c);                                  // come si legge

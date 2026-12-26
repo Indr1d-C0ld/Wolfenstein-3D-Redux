@@ -22,7 +22,7 @@ namespace officina {
 
 struct Aspetto { std::string nome, serie, palette; };           // palette: il file; vuoto se la dà una mod
 // Le serie che il gioco distribuisce, dalla prima all'ultima: chi viene dopo copre chi c'era
-inline constexpr const char* FILE_SERIE[] = {"originale.pak", "oggetti.pak", "soldati.pak", "capi.pak", "effetti.pak", "reperti.pak", "obiettivi.pak", "incarichi.pak", "arsenale.pak", "cisterne.pak", "scalo.pak"};
+inline constexpr const char* FILE_SERIE[] = {"originale.pak", "oggetti.pak", "soldati.pak", "capi.pak", "effetti.pak", "reperti.pak", "obiettivi.pak", "incarichi.pak", "arsenale.pak", "cisterne.pak", "scalo.pak", "rovine.pak"};
 
 // Gli obiettivi appena raggiunti: si dicono uno alla volta, e aspettano se lo schermo non è quello giusto
 struct Annunci {
@@ -167,6 +167,7 @@ private:
     struct Sbuffo { Punto p; Materia che; float forza; int da; bool specchio; };
     std::vector<Sbuffo> sbuffi_;                            // dove è appena arrivato un colpo
     float scossa_ = 0, calore_ = 0;                         // un'esplosione vicina scuote la vista; una canna calda fuma
+    std::size_t cambiate_ = 0;                              // celle crollate già ridisegnate
     std::size_t buie_ = 0;                                  // lampade rotte già spente
     std::uint8_t pezzi_[static_cast<std::size_t>(Materia::QUANTE)] = {};       // il colore di una scheggia vista da lontano
     void velo(Tela& t, const Immagine& im, int x, int y) const;                // un'immagine a mezza trasparenza

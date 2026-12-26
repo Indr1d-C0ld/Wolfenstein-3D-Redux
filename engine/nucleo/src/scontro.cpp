@@ -83,7 +83,7 @@ void Mondo::affonda() {
             if (m_.vede(g.occhio(), {a.p.x, a.p.y, a.p.z + 0.4f})) meglio = d, chi = static_cast<int>(i);
         }
     }
-    rumore(g.p, 2.0f);
+    rumore(g.p, 2.0f), causa_ = Causa::lama;
     if (chi < 0) {                                          // contro un muro la lama suona
         const float n = std::sqrt(1.0f + g.alzo * g.alzo);
         if (const Colpito k = m_.raggio(g.occhio(), {std::cos(g.ang) / n, std::sin(g.ang) / n, g.alzo / n}, 0.9f); k.preso) {
@@ -93,7 +93,7 @@ void Mondo::affonda() {
             const Punto q{k.p.x - d.x * 0.03f, k.p.y - d.y * 0.03f, k.p.z};
             schegge(q, {-d.x, -d.y, 0.3f}, Materia::ferro, 0.4f);
             if (k.faccia < 4) segni.push_back({k.cx, k.cy, k.faccia, m_.lungo(k), k.p.z, Segno::graffio, vista_.intero(), Materia::ferro, -0.7f, 1});
-            suona(Suono::colpo_metallo, k.p, 0.4f), rumore(k.p, 5.0f);
+            suona(Suono::colpo_metallo, k.p, 0.4f), rumore(k.p, 5.0f), logora(k, 40);
         } else {
             const Punto d{std::cos(g.ang) / n, std::sin(g.ang) / n, g.alzo / n};
             for (std::size_t i = 0; i < cose.size(); ++i)
@@ -125,6 +125,7 @@ int Mondo::corpo() const {
 }
 
 void Mondo::corpi(const Comandi& c) {
+    if (g.tiene >= 0 || (g.trascina < 0 && corpo() < 0 && cosa_davanti(true) >= 0)) return;       // le mani sono, o stanno per essere, su un arredo
     if (c.trascina && !trascina_prima_ && g.lama == 0 && g.lancio == 0) {
         g.trascina = g.trascina >= 0 ? -1 : corpo();
         if (g.trascina >= 0) g.ricarica = 0, g.giri = 0;

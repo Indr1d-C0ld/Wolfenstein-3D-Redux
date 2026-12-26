@@ -1,5 +1,5 @@
 #pragma once
-// Obiettivi: centoventotto, otto per ognuno dei sedici capitoli. Ciascuno misura qualcosa che il gioco già conosce — le statistiche
+// Obiettivi: centotrentasei, otto per ognuno dei diciassette capitoli. Ciascuno misura qualcosa che il gioco già conosce — le statistiche
 // di carriera, il piano in corso, la notte, una mappa disegnata — e si raggiunge quando la misura arriva a `quanto`.
 // Le date stanno nella carriera; qui stanno la tavola, le misure e chi le controlla nel momento giusto.
 #include <array>
@@ -16,7 +16,7 @@ struct Spedizione;
 struct Corredo;
 enum class Conto : std::uint8_t;
 
-enum class Capitolo : std::uint8_t { notte, comandanti, ombra, assalto, armi, materia, segreti, raccolta, guardaroba, rigori, mestiere, incarichi, arsenale, cisterne, scalo, editor, QUANTI };
+enum class Capitolo : std::uint8_t { notte, comandanti, ombra, assalto, armi, materia, segreti, raccolta, guardaroba, rigori, mestiere, incarichi, arsenale, cisterne, scalo, rovine, editor, QUANTI };
 enum class Metallo : std::uint8_t { ferro, bronzo, argento, oro, QUANTI };       // quanto costa arrivarci
 const char* nome(Capitolo c);
 const char* nome(Metallo m);
@@ -46,7 +46,7 @@ struct Fatti {
     const Rapporto* bozza = nullptr;                        // l'esame di una mappa appena salvata nell'editor
     int mappe = 0;                                          // quante mappe proprie ci sono
     bool comprato = false;                                  // si è appena preso qualcosa in bottega
-    std::array<std::int64_t, 80> vivi{};                    // le statistiche del piano in corso, non ancora in carriera
+    std::array<std::int64_t, 96> vivi{};                    // le statistiche del piano in corso, non ancora in carriera
 
     std::int64_t di(Conto c) const;                         // in tutto, senza le mappe fatte in casa
     bool superato() const;                                  // si è appena usciti vivi da un piano che conta

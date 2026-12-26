@@ -40,7 +40,7 @@ std::vector<std::string> inventario(Tipo t, int zona, Caso& c) {
 }
 
 const char* nome(Merito::Tipo t) {
-    constexpr const char* n[] = {"A terra", "Colpo alla testa", "In silenzio", "Colto di sorpresa", "Tiro lungo", "Scoppio", "Per mano loro", "Disarmato", "Di fila", "Carattere capito", "Segreto", "Cassa", "Tesoro", "Reperto", "Chi ti cercava", "Comandante", "Incarico"};
+    constexpr const char* n[] = {"A terra", "Colpo alla testa", "In silenzio", "Colto di sorpresa", "Tiro lungo", "Scoppio", "Per mano loro", "Disarmato", "Di fila", "Carattere capito", "Segreto", "Cassa", "Tesoro", "Reperto", "Chi ti cercava", "Comandante", "Incarico", "Con quel che c'era", "Breccia"};
     return n[t];
 }
 void Mondo::merita(Merito::Tipo t, int punti) { meriti.push_back({t, punti}), ++g.meriti[t], g.esperienza += punti; }
@@ -58,6 +58,7 @@ void Mondo::vanta(const Guardia& a, bool testa, bool sorpreso, bool zitto, float
     else if (sorpreso && causa_ < Causa::scoppio) merita(Merito::sorpresa, 5);
     if (causa_ == Causa::scoppio) merita(Merito::scoppio, 6);
     if (causa_ == Causa::altrui) merita(Merito::altrui, 15);
+    if (causa_ == Causa::ambiente) merita(Merito::ambiente, 12);
     if (causa_ < Causa::lama && d > 12.0f) merita(Merito::lontano, 6);
     fila_ = tempo - ultimo_caduto_ < 4 * TIC ? fila_ + 1 : 1, ultimo_caduto_ = tempo;
     if (fila_ > 1) merita(Merito::fila, 4 * std::min(5, fila_));

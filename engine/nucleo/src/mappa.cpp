@@ -20,7 +20,8 @@ constexpr std::array<const char*, static_cast<std::size_t>(Sup::QUANTE)> NOMI = 
     "pietra", "pietra_alta", "muschio", "marmo", "marmo_crepa", "marmo_scarico", "carta", "blu", "blu_alta", "cella_blu", "cella_ossa", "legno", "acciaio", "divieto", "porta_acciaio", "mattone_rosso", "mattone_misto", "roccia", "tessera", "intonaco", "grigio", "binario",
     "porta", "porta_oro", "porta_arg", "porta_mag", "stipite",
     "piastrella", "calcare", "vasca", "fondo", "condotta", "manometri", "oblo", "pompa",
-    "fuliggine", "maiolica", "banchina", "rotaie_x", "rotaie_y", "galleria", "orologio", "tabellone", "segnale"};
+    "fuliggine", "maiolica", "banchina", "rotaie_x", "rotaie_y", "galleria", "orologio", "tabellone", "segnale",
+    "breccia", "breccia_pietra", "breccia_legno", "calcinacci"};
 constexpr std::array<const char*, 9> USI = {"niente", "leva", "quadro", "saracinesca", "uscita", "porta", "segreto", "pompa", "segnale"};
 constexpr std::array<const char*, 4> SERRE = {"nessuna", "oro", "argento", "magnete"}, GRUPPI = {"fissa", "elettrica", "tremula", "emergenza"};
 constexpr const char LATI[] = "oens";

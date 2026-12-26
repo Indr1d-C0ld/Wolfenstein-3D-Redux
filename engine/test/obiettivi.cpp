@@ -175,6 +175,9 @@ const std::map<std::string, Strada>& strade() {
         {"scambista", conto(Conto::segnalati, 1)}, {"capolinea", conto(Conto::capostazione, 1)}, {"in_orario", conto(Conto::travolti, 1)}, {"fragore", conto(Conto::coperti, 10)},
         {"coincidenza", [](Banco& b, bool si) { b.m.g.travolti = 2 + si, b.passo(); }}, {"fischiato", [](Banco& b, bool si) { b.m.linee.emplace_back(), b.m.g.capo_travolto = si, b.esce(); }},
         {"clandestino", [](Banco& b, bool si) { b.m.linee.emplace_back(), b.m.notato = !si, b.esce(); }}, {"biglietto", [](Banco& b, bool si) { b.m.linee.emplace_back(), b.m.g.sfiorato = si, b.esce(); }},
+        // rovine
+        {"breccia", conto(Conto::brecce, 1)}, {"riparo", conto(Conto::ribaltati, 20)}, {"al_volo", conto(Conto::centrati, 15)}, {"trasloco", conto(Conto::casse_rotte, 100)},
+        {"sansone", conto(Conto::colonne, 10)}, {"soffitto", conto(Conto::sepolti, 10)}, {"conto_danni", conto(Conto::marchi, 100000)}, {"cantina", conto(Conto::incendi, 1)},
         // editor
         {"geometra", esame([](Rapporto& r, bool si) { if (!si) r.difetti = {"manca l'uscita"}; })}, {"fabbro", esame([](Rapporto& r, bool si) { r.serrature = 2 + si; })}, {"doppi_fondi", esame([](Rapporto& r, bool si) { r.segreti = 2 + si; })},
         {"affollata", esame([](Rapporto& r, bool si) { r.nemici = 29 + si; })}, {"arredatore", esame([](Rapporto& r, bool si) { r.tipi = 24 + si; })}, {"assemblea", esame([](Rapporto& r, bool si) { r.capi = 2 + si; })},
@@ -229,10 +232,10 @@ TEST_SUITE("obiettivi") {
             const Carriera vuota;
             CHECK_MESSAGE(avanzamento(k, Fatti{vuota}) < o.quanto, o.sigla);       // chi comincia non ne ha nessuno
         }
-        CHECK(sigle.size() == 128);
-        CHECK(nomi.size() == 128);
-        CHECK(testi.size() == 128);
-        CHECK(capitoli.size() == 16);
+        CHECK(sigle.size() == 136);
+        CHECK(nomi.size() == 136);
+        CHECK(testi.size() == 136);
+        CHECK(capitoli.size() == 17);
         CHECK(obiettivo_di("inventato") == -1);
         for (const int n : metalli) CHECK(n >= 8);
         CHECK(nascosti >= 10);

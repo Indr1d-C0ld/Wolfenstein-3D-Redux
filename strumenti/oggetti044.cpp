@@ -16,6 +16,9 @@
 #ifdef SCALO
 #include "scalo057.hpp"                                                             // scalo057.cpp: i treni e gli arredi della stazione
 #endif
+#ifdef ROVINE
+#include "rovine060.hpp"                                                            // rovine060.cpp: arredi rovesciati e porte divelte
+#endif
 #ifdef CISTERNE
 #include "cisterne056.hpp"                                                          // cisterne056.cpp: gli arredi del quarto quartiere
 #endif
@@ -502,6 +505,9 @@ static void modello(int k, S& s) {
 #ifdef INCARICHI
         if (k >= 300) { incarico(k, s); break; }
 #endif
+#ifdef ROVINE
+        if (k >= 540) { rovine(k, s); break; }
+#endif
 #ifdef SCALO
         if (k >= 520) { stazione(k, s); break; }
 #endif
@@ -517,11 +523,13 @@ static void modello(int k, S& s) {
 }
 struct Voce { int n, viste; };
 #ifdef OBIETTIVI
-static const std::vector<Voce> VOCI = [] { std::vector<Voce> v; for (int k = 200; k < 329; ++k) v.push_back({k, 1}); return v; }();
+static const std::vector<Voce> VOCI = [] { std::vector<Voce> v; for (int k = 200; k < 337; ++k) v.push_back({k, 1}); return v; }();
 #elif defined INCARICHI
 static const std::vector<Voce> VOCI = [] { std::vector<Voce> v; for (int k = 300; k < 321; ++k) v.push_back({k, 16}); return v; }();
 #elif defined CISTERNE
 static const std::vector<Voce> VOCI = [] { std::vector<Voce> v; for (int k = 500; k < 512; ++k) v.push_back({k, 16}); return v; }();
+#elif defined ROVINE
+static const std::vector<Voce> VOCI = [] { std::vector<Voce> v; for (int k = 540; k < 543; ++k) v.push_back({k, 16}); return v; }();
 #elif defined SCALO
 static const std::vector<Voce> VOCI = [] { std::vector<Voce> v; for (int k = 520; k < 535; ++k) v.push_back({k, 16}); return v; }();
 #elif defined TERRA
@@ -606,7 +614,7 @@ static void striscia(int k, int vista, int by, std::vector<std::uint8_t>& out, s
                     case COTTO: v = opaco + 0.10f * (rumore(o * 0.8f) - 0.5f) + 0.08f * spigolo; break;
                     case PANNO: case CALZONI: case TELA: v = opaco * 1.05f + 0.07f * (rumore(o * 0.8f) - 0.5f) + 0.05f * (rumore({o.x * 3.0f, o.y * 0.7f, o.z * 3.0f}) - 0.5f) + 0.05f * spigolo; break;   // i tessuti di reperti051.hpp
                     case STIVALE: v = 0.10f + 0.30f * ld * ombra + 0.12f * cielo + 0.14f * lc + 0.7f * specchio + 0.40f * std::pow(lucido, 22.0f) * ombra + 0.16f * spigolo; break;                       // cuoio nero, bachelite, lacca
-#if defined INCARICHI || defined CISTERNE || defined SCALO
+#if defined INCARICHI || defined CISTERNE || defined SCALO || defined ROVINE
                     case ELMO: v = 0.13f + 0.42f * ld * ombra + 0.13f * cielo + 0.11f * lc + 0.45f * specchio + 0.25f * std::pow(lucido, 34.0f) * ombra + 0.14f * spigolo + 0.06f * (rumore(o * 0.8f) - 0.5f); if (spigolo > 0.6f && rumore(o * 1.6f) > 0.64f) m = ACCIAIO, v += 0.08f; break;      // smalto scrostato agli spigoli
                     case RUGGINE: v = opaco + 0.10f * specchio + 0.22f * (rumore(o * 0.9f) - 0.5f) + 0.12f * (rumore(o * 2.3f) - 0.5f) + 0.08f * spigolo; break;
                     case VAMPA: v = 0.62f + 0.38f * std::max(0.0f, -dot(n, avanti)); break;

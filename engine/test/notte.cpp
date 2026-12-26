@@ -369,6 +369,7 @@ TEST_SUITE("effetti") {
     TEST_CASE("ogni materia ha il suo sbuffo, le sue schegge e il suo suono") {
         Risorse r;
         r.leggi(std::string(DATI) + "/serie/effetti.pak");
+        r.leggi(std::string(DATI) + "/serie/rovine.pak");
         r.colora(Palette::carica(std::string(DATI) + "/palette/fonderia.pal"));
         for (int m = 0; m < static_cast<int>(Materia::QUANTE); ++m)
             for (int k = 0; k < (m == static_cast<int>(Materia::vapore) ? 7 : 8); ++k) CHECK_MESSAGE(r.trova("urto." + std::string(nome(static_cast<Materia>(m))) + "." + std::to_string(k)) != nullptr, nome(static_cast<Materia>(m)));

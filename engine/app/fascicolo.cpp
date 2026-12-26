@@ -163,13 +163,13 @@ void Scena::fascicolo(Tela& t, const Carriera& c, int foglio, int voce, bool con
         a_capo(t, n ? q.testo : "I reperti stanno dietro le pareti che cedono, nei caveau e addosso a chi comanda. Entrano nella raccolta se esci vivo dal piano.", 32, 468, 860, ui_[osso]);
         tasti = "FRECCE  guarda   " + tasti;
     } else if (foglio == fg_registro) {
-        constexpr int QUANTI = static_cast<int>(Conto::QUANTI), RIGHE = (QUANTI + 3) / 4;
+        constexpr int QUANTI = static_cast<int>(Conto::QUANTI), RIGHE = (QUANTI + 3) / 4, PASSO = std::min(22, 410 / RIGHE);      // sotto resta il posto per la mira
         for (int k = 0; k < QUANTI; ++k) {
             const auto q = static_cast<Conto>(k);
-            const int px = 32 + k / RIGHE * 226, py = 60 + k % RIGHE * 22;
+            const int px = 32 + k / RIGHE * 226, py = 60 + k % RIGHE * PASSO;
             const std::int64_t v = c.conto(q);
-            if (k % RIGHE % 2 == 0) vela(t, px, py - 4, 218, 22), t.rettangolo_pieno(px, py - 4, 218, 22, ui_[nero]);
-            piccolo.disegna(t, px + 8, py + 2, nome(q), ui_[v ? osso : grigio]), medio.disegna(t, px + 212, py - 2, valore(q, v), ui_[v ? bianco : fumo], Allinea::destra, ui_[nero]);
+            if (k % RIGHE % 2 == 0) vela(t, px, py - 4, 218, PASSO), t.rettangolo_pieno(px, py - 4, 218, PASSO, ui_[nero]);
+            piccolo.disegna(t, px + 8, py + 1, nome(q), ui_[v ? osso : grigio]), medio.disegna(t, px + 212, py - 3, valore(q, v), ui_[v ? bianco : fumo], Allinea::destra, ui_[nero]);
         }
         const std::int64_t s = c.conto(Conto::sparati);
         std::snprintf(r, sizeof r, "Mira di una vita: %lld%%", static_cast<long long>(s ? 100 * c.conto(Conto::a_segno) / s : 0));

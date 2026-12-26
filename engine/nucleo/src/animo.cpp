@@ -260,6 +260,7 @@ void Mondo::arriva(Guardia& a) {                            // la corsa è finit
 // Che cosa gli suggerisce il carattere, prima delle regole comuni. Vero se ha deciso
 bool Mondo::reagisce(Guardia& a, bool vede, float d) {
     const Animo q = adesso(a);
+    if (vede && !a.in_riparo && si_ripara(a, d)) return true;
     if (a.morale < 24.0f && a.ira == 0 && a.rotta == 0 && a.chi.empty() && a.tipo != Tipo::ufficiale && !a.gamba && fugge(a, vede)) return true;
     // hai le mani occupate, o sei messo male: chi ne ha voglia viene avanti
     const bool scoperto = g.ricarica > 25 || g.intoppo > 0 || g.salute < 30;

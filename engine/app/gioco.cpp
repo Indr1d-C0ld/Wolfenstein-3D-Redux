@@ -194,7 +194,7 @@ public:
             const float dx = e.p.x - o.x, dy = e.p.y - o.y, d = std::sqrt(dx * dx + dy * dy + (e.p.z - o.z) * (e.p.z - o.z));
             const float lato = d < 0.5f ? 0.0f : std::clamp((dy * std::cos(mondo.g.ang) - dx * std::sin(mondo.g.ang)) / d, -1.0f, 1.0f) * 0.8f;
             const bool coperto = d > 1.0f && !mondo.mappa().vede(o, {e.p.x, e.p.y, e.p.z + 0.5f});
-            const float portata = e.suono == Suono::sparo_nemico || e.suono == Suono::scoppio || e.suono == Suono::fischietto || e.suono == Suono::saracinesca || e.suono == Suono::abbaio || e.suono == Suono::ordine || e.suono == Suono::grido || e.suono == Suono::schianto || e.suono == Suono::sveglia || e.suono == Suono::giri || e.suono == Suono::crollo || e.suono == Suono::morse || e.suono == Suono::motore || e.suono == Suono::innesco ? 9.0f : 4.0f;
+            const float portata = e.suono == Suono::sparo_nemico || e.suono == Suono::scoppio || e.suono == Suono::frana || e.suono == Suono::fischietto || e.suono == Suono::saracinesca || e.suono == Suono::abbaio || e.suono == Suono::ordine || e.suono == Suono::grido || e.suono == Suono::schianto || e.suono == Suono::sveglia || e.suono == Suono::giri || e.suono == Suono::crollo || e.suono == Suono::morse || e.suono == Suono::motore || e.suono == Suono::innesco ? 9.0f : 4.0f;
             float v = e.forza * (d < 1.0f ? 1.0f : 1.0f / (1.0f + (d - 1.0f) * (d - 1.0f) / (portata * portata) + (d - 1.0f) / portata));
             if (coperto) v *= 0.6f;
             std::string n = nome(e.suono);
@@ -1325,7 +1325,7 @@ int main(int n, char** a) try {
             static const Spedizione qualsiasi(1992);
             std::vector<std::pair<std::string, std::string>> v;
             for (const Voce& q : voci()) v.push_back({q.nome, q.valore});
-            cartina.copertina(tela, notte ? *notte : qualsiasi, ora, v, voce, {"W A S D  muovi   MOUSE  mira e spara   R  ricarica   E  usa", "V  coltello   G  granata   X  trascina   H  cura   I  inventario", "SPAZIO  salta   CTRL  abbassati   MAIUSC  cammina   TAB  pianta", "F2 aspetto   F11 schermo intero   F12 istantanea   gli altri tasti: Impostazioni"}, avviso);
+            cartina.copertina(tela, notte ? *notte : qualsiasi, ora, v, voce, {"W A S D  muovi   MOUSE  mira e spara   R  ricarica   E  usa", "V  coltello   G  granata   X  afferra   H  cura   I  inventario", "SPAZIO  salta   CTRL  abbassati   MAIUSC  cammina   TAB  pianta", "F2 aspetto   F11 schermo intero   F12 istantanea   gli altri tasti: Impostazioni"}, avviso);
         } else if (sfondo) {                      // dietro al titolo, una sala del livello
             const Giocatore vero = partita->mondo.g;
             const Mappa::Vista v = partita->vetrina();
@@ -1394,7 +1394,7 @@ int main(int n, char** a) try {
                 if (v[i].nome == "Aspetto") y += 20, s.medio.disegna(tela, 64, y, v[i].valore, s.colore(qui ? S::ambra : S::grigio), Allinea::sinistra, s.colore(S::nero));
             }
             const char* aiuto[] = {"W A S D  muovi   MOUSE  mira e spara   R  ricarica   E  usa e prendi   1 2 3 o rotella  arma",
-                                   "V o tasto destro  coltello   G o tasto centrale  granata   X  trascina un corpo   H  cura",
+                                   "V o tasto destro  coltello   G o tasto centrale  granata   X  afferra, trascina   H  cura",
                                    "SPAZIO  salta   CTRL o C  abbassati   MAIUSC  cammina   I  inventario   TAB  pianta",
                                    "F2  aspetto   F3  misure   F11  schermo intero   F12  istantanea"};
             if (quadro == Quadro::fine && pagella) s.pagella(tela, partita->mondo, *pagella, ora - da_pagella);

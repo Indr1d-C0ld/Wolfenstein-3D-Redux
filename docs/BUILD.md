@@ -12,12 +12,12 @@ It is an independent, unofficial tribute to VGA games for DOS, and to Wolfenstei
 
 ## Download
 
-Ready-made packages are on the [releases page](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases). The latest is [Officina 0.59.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases/tag/v0.59.0).
+Ready-made packages are on the [releases page](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases). The latest is [Officina 0.60.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases/tag/v0.60.0).
 
 | System | File | How to start |
 |---|---|---|
-| 64-bit Debian 13 | `officina_0.59.0_amd64.deb` | `sudo apt install ./officina_0.59.0_amd64.deb`, then "Officina" in the games menu |
-| 64-bit Windows 10 (1903 or later) and 11 | `Officina-0.59.0-windows-x64.zip` | extract everything and open `officina.exe` |
+| 64-bit Debian 13 | `officina_0.60.0_amd64.deb` | `sudo apt install ./officina_0.60.0_amd64.deb`, then "Officina" in the games menu |
+| 64-bit Windows 10 (1903 or later) and 11 | `Officina-0.60.0-windows-x64.zip` | extract everything and open `officina.exe` |
 
 Each file comes with its SHA-256 checksum. You need a processor from 2009 or later. The Windows program is not signed: if SmartScreen warns you, choose "More info", then "Run anyway". So far it has only been tested under Wine.
 
@@ -37,15 +37,15 @@ engine/build/officina data
 Tests and timings run from the same folder.
 
 ~~~sh
-engine/build/prove                 # 177 tests: rules, settings, weapons, generator, cisterns, trains, simulated games, tasks, training, editor, achievements, 256 colours
+engine/build/prove                 # 192 tests: rules, mods, ruins, settings, weapons, generator, cisterns, trains, simulated games, tasks, training, editor, achievements, 256 colours
 engine/build/officina-banco data tempi 8
 ~~~
 
 The packages are rebuilt from a clean git export. For Windows you need [llvm-mingw](https://github.com/mstorsjo/llvm-mingw/releases) and the MinGW archive of [SDL3](https://github.com/libsdl-org/SDL/releases).
 
 ~~~sh
-strumenti/pacchetti/prepara.sh deb v0.59.0
-LLVM_MINGW=… SDL3_MINGW=…/x86_64-w64-mingw32 strumenti/pacchetti/prepara.sh windows v0.59.0
+strumenti/pacchetti/prepara.sh deb v0.60.0
+LLVM_MINGW=… SDL3_MINGW=…/x86_64-w64-mingw32 strumenti/pacchetti/prepara.sh windows v0.60.0
 ~~~
 
 ## The game
@@ -54,7 +54,7 @@ LLVM_MINGW=… SDL3_MINGW=…/x86_64-w64-mingw32 strumenti/pacchetti/prepara.sh 
 
 Officina runs on an engine written from scratch in **C++20 and SDL3**, at **960 × 540** in **256 colours**. From the title screen you start a **night of nine floors**, play a single level or open the **map editor**. The in-game text is Italian.
 
-Controls: WASD and mouse, click to fire, `1` `2` `3` or the wheel to switch weapon, `R` reload, `E` use and take (hold it for a task), `V` or right button knife, `Z` or first side button aim the rifle, `G` or middle button grenade, `X` drag a body, `H` heal, `I` inventory, `Space` jump, `Ctrl` crouch, `Shift` walk, `Tab` floor plan, `F2` change look, `F3` timings, `F11` full screen, `F12` screenshot. Everything except `Esc` and the function keys can be changed in the settings.
+Controls: WASD and mouse, click to fire, `1` `2` `3` or the wheel to switch weapon, `R` reload, `E` use and take (hold it for a task), `V` or right button knife, `Z` or first side button aim the rifle, `G` or middle button grenade, `X` pick up objects and bodies, `click` throws them, `H` heal, `I` inventory, `Space` jump, `Ctrl` crouch, `Shift` walk, `Tab` floor plan, `F2` change look, `F3` timings, `F11` full screen, `F12` screenshot. Everything except `Esc` and the function keys can be changed in the settings.
 
 ### Settings
 
@@ -63,6 +63,7 @@ They open from the title and from the pause menu, and every change applies at on
 ![The screen page, with fill, pixels, monitor and colour](images/058-impostazioni.png)
 
 - **Screen.** The picture fills the window at any size. Keep 16:9, stretch it over the whole screen, or use whole multiples only. Pixels can be even, sharp or soft; there are scanlines, a frame limit, brightness, contrast, colour and shadows.
+- **Picture.** Field of view, walking sway, explosion shake and flashes, amount of debris.
 - **Interface.** Full, minimal or hidden display; shape, colour and size of the crosshair; prompts, messages and enemy traits switch off one by one.
 - **Audio.** Separate volumes for music, effects, ambience and menus, and stereo width.
 - **Game.** Speed of the whole game from 50 to 200%, leaving the mouse untouched; walk or run by default, hold or toggle aim, automatic reload, pause in the background.
@@ -74,7 +75,7 @@ They open from the title and from the pause menu, and every change applies at on
 
 ![The Foundry with the Edera mod, its brick walls overgrown](images/059-edera.png)
 
-A mod is a folder with PNG images, WAV sounds, palettes, editor maps and a text file with weapon and enemy values. Nothing to compile, and it contains no code.
+A mod is a folder with PNG images, WAV sounds, palettes, editor maps and a text file with weapon, enemy and environment values. Nothing to compile, and it contains no code.
 
 - **The Mod page**, from the title, turns them on, orders them, creates a starter one, and shows and copies the game's materials.
 - **A faulty file stops nothing.** It is skipped, and the page says which one and why.
@@ -216,6 +217,25 @@ Every enemy gets a **temperament** and seven traits from the seed: courage, fury
 - **Bodies react.** Blood reaches the wall behind, shots push, and a blast moves even the fallen.
 - **Each weapon has its own muzzle flash** and lights the room with its own strength. Grenades leave scorch marks and smoke.
 
+### What breaks
+
+![A breach blown through a brick wall, with the dining room beyond](images/060-varco.png)
+
+- **Walls give way.** Explosions break through a thin wall between two rooms: it sheds its plaster first, then opens. The breach is real: you walk, see and shoot through it, light comes in, and enemies use it too. The outer walls, iron, earth banks and whatever holds up a door or a control always stand.
+- **Material matters.** Wood goes first, then plaster, brick, concrete and stone. Bullets wear wood away and do little to masonry.
+- **Collapses.** A felled column or a door torn off its frame hurts anyone beside it, you included. A chandelier falls on whoever is below.
+- **Crates.** Tall ones become low, low ones vanish. Now and then there is something inside.
+- **Furniture.** It dents, chips and leaves a stump, depending on how hard you hit it.
+
+![An overturned table used as cover; the drum behind it is leaking fuel oil](images/060-riparo.png)
+
+- **`E` handles things.** It overturns tables and benches, which protect anyone crouching behind them; switches off a lamp; rings the bell, which draws whoever hears it; topples a suit of armour onto someone; and lets you drink at a washbasin.
+- **`X` picks things up.** Light objects are carried, heavy ones dragged. Click to throw or shove them: they hurt whoever they hit, and vases shatter.
+- **Fuel oil.** A punctured drum leaves a pool. One flame is enough, and the fire runs back to the drum.
+- **The bill.** The register counts walls, columns, crates, doors, throws and damage in marks.
+
+![The pool of fuel oil burning beside the drum](images/060-nafta.png)
+
 ### Levels from a seed
 
 ![Four rooms from generated levels, repository assets only](images/046-livelli.png)
@@ -337,12 +357,12 @@ Every floor ends with a grade from D to S, weighing discovery, craft, skin and t
 
 ### Achievements
 
-![The achievements page: four of eight reached in the Scalo (rail yard) chapter](images/052-obiettivi.png)
+![The achievements page: two of eight reached in the Rovine (ruins) chapter](images/052-obiettivi.png)
 
-One hundred and twenty-eight achievements in sixteen chapters: the night, the commanders, shadow, assault, weapons, materials, secrets and treasure, collection, wardrobe, rigour, craft, tasks, arsenal, cisterns, rail yard and editor. You can finish a floor without firing a shot, blow up four barrels, drag a body into the dark or dress in nothing but heirlooms.
+One hundred and thirty-six achievements in seventeen chapters: the night, the commanders, shadow, assault, weapons, materials, secrets and treasure, collection, wardrobe, rigour, craft, tasks, arsenal, cisterns, rail yard, ruins and editor. You can finish a floor without firing a shot, blow up four barrels, drag a body into the dark or dress in nothing but heirlooms.
 
-- **Four metals.** Iron, bronze, silver and gold show how hard each one is, and each metal has its own frame. Fourteen are iron and come almost at once, twenty-two are gold.
-- **Seventeen are hidden.** The page shows a padlock until you reach them.
+- **Four metals.** Iron, bronze, silver and gold show how hard each one is, and each metal has its own frame. Fifteen are iron and come almost at once, twenty-three are gold.
+- **Eighteen are hidden.** The page shows a padlock until you reach them.
 - **Notice.** It slides in from the side, away from the crosshair and the messages, with its own sound; the gold one is longer. When several arrive together they appear one at a time.
 - **Page.** Open the dossier and go to «Obiettivi»; up and down choose the chapter. It shows date, metal and progress.
 - **What counts.** The night and generated levels with normal doses. Tests started from the editor, levels with altered doses, the Foundry and the Districts do not count. A map you drew, played from «Un livello solo», counts only towards the editor chapter.
@@ -350,7 +370,7 @@ One hundred and twenty-eight achievements in sixteen chapters: the night, the co
 
 ![The notice of an achievement during a fight](images/052-avviso.png)
 
-![The icons of the one hundred and eleven visible achievements and the padlock of the hidden ones](images/052-icone.png)
+![The icons of the one hundred and eighteen visible achievements and the padlock of the hidden ones](images/052-icone.png)
 
 Nine careers of the simulated player, nine nights each: 23 to 31 achievements after the first night, 64 to 71 after the ninth, 82 different ones in all. The others ask for stealth, secrets, rigours or the editor, which it does not use: for each of the one hundred and twenty-eight an automatic test builds the situation that earns it and the one that just misses.
 
@@ -442,7 +462,9 @@ If you own Wolfenstein 3D, `cast` and `pareti` do for the other enemies and for 
 
 **Task objects.** Radio, strongbox, depot, prisoner, generator, cylinder, charge, dispatch and combination, 21 figures counting states and movement, from 16 angles, live in `strumenti/incarichi053.hpp`. `python3 strumenti/incarichi053.py` rewrites `data/serie/incarichi.pak`, `python3 strumenti/suoni042.py incarichi` the eight sounds.
 
-**Achievement icons.** One hundred and twenty-eight emblems and a padlock, modelled in `strumenti/obiettivi052.hpp` and rendered twice: at 48 pixels for the notice and at 96 for the page. `python3 strumenti/obiettivi052.py` rewrites `data/serie/obiettivi.pak`; `python3 strumenti/obiettivi052.py foglio test.png 96 0 1 2` draws only the listed icons. `python3 strumenti/suoni042.py obiettivi` rebuilds the two notice sounds; `riposo` rebuilds the one for resting on the night map.
+**Ruins.** Broken wall sections, breach edges, fuel oil pools, overturned tables and the torn-off door come from `strumenti/rovine060.py` and `rovine060.hpp`, which rewrite `data/serie/rovine.pak`; `python3 strumenti/suoni042.py rovine` rebuilds the three sounds. The engine derives the damaged stages of furniture from the intact pictures.
+
+**Achievement icons.** One hundred and thirty-six emblems and a padlock, modelled in `strumenti/obiettivi052.hpp` and rendered twice: at 48 pixels for the notice and at 96 for the page. `python3 strumenti/obiettivi052.py` rewrites `data/serie/obiettivi.pak`; `python3 strumenti/obiettivi052.py foglio test.png 96 0 1 2` draws only the listed icons. `python3 strumenti/suoni042.py obiettivi` rebuilds the two notice sounds; `riposo` rebuilds the one for resting on the night map.
 
 The first four weapons, the knife and the grenade are original models rendered by `strumenti/arma043.cpp`. The four new ones, and the attachments on all eight, live in `strumenti/arsenale054.hpp`, the objects on the floor in `terra054.hpp`, flashes, flames and finishes in `fuoco054.py`. `python3 strumenti/arsenale054.py` renders whatever has changed and rewrites `data/serie/arsenale.pak`; `python3 strumenti/suoni042.py arsenale` rebuilds the seven sounds. A full rebuild of the weapons takes several minutes. If you own Wolfenstein 3D, `python3 strumenti/serie042.py classica` redraws the 1992 guard at four times the resolution from your own `VSWAP.WL6` (in `pre_assets/Wolf3D/WOLF3D/WOLF3D/`) and writes it to `data/locale/`, which is never committed. It needs Python with NumPy, SciPy and Pillow, plus the game palette in `.re/run/lab/gamepal.dac`.
 

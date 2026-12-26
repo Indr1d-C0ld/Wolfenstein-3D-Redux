@@ -262,7 +262,7 @@ TEST_SUITE("cisterne") {
         for (int q : volte) CHECK(q > 180);
         Spedizione s(12, 2, 3);
         std::string t = s.scrivi();
-        t.replace(t.find("spedizione 4"), 12, "spedizione 2");
+        t.replace(t.find("spedizione 5"), 12, "spedizione 2");
         t.replace(t.find("seme 12 2 3"), 11, "seme 12 2");
         t.replace(t.find("corredo"), 0, "tentativo 0 0 1 65 60 5 9 0 20 10 0 80 13 0 0 0 0 0 0 0 0 0 0 0 0\n");
         const auto r = Spedizione::leggi(t);

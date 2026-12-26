@@ -3,6 +3,7 @@
 // Due versioni, corrente accesa e spenta, si scambiano al volo quando si tocca il quadro.
 #include <cstdint>
 #include <memory>
+#include <utility>
 #include <vector>
 
 #include "grafica/squadra.hpp"
@@ -20,8 +21,10 @@ public:
     void cuoci(const Mappa& m, Squadra& s);
 
     // Una lampada rotta: `senza` rifà i conti della sua zona e può stare su un altro filo mentre si disegna; `cuci` mette il risultato al suo posto
-    struct Toppa { std::vector<int> facce, celle; std::vector<Lume> accese, spente, vol_accese, vol_spente; };
-    Toppa senza(const std::vector<int>& rotte);             // indici in Mappa::luci; una alla volta
+    // Lo stesso vale per una cella che ha cambiato forma: le facce che prima non c'erano si aggiungono in coda, e `voci` le nomina
+    struct Toppa { std::vector<int> facce, celle; std::vector<Lume> accese, spente, vol_accese, vol_spente; std::vector<std::pair<int, int>> voci; std::size_t blocchi = 0; };
+    using Nuova = std::pair<int, Cella>;                    // indice della cella e com'è adesso
+    Toppa senza(const std::vector<int>& rotte, const std::vector<Nuova>& nuove = {});           // indici in Mappa::luci; una chiamata alla volta
     void cuci(Toppa& t);
     void ripristina(std::vector<Toppa>& toppe);             // di nuovo tutto intero, per ricominciare il piano
 

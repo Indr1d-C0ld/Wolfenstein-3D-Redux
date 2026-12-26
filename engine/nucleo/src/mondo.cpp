@@ -25,7 +25,8 @@ const char* nome(Suono s) {
                                  "dolore_nemico", "morte_nemico", "dolore", "morte", "raccogli", "leva", "quadro", "saracinesca", "scoppio", "bossolo", "fuoco_vivo", "scatto", "vittoria", "porta", "porta_chiude", "chiusa", "chiave", "tesoro", "segreto", "sparo_pistola", "sparo_fucile", "sparo_rotante", "smorzato", "otturatore", "impugna", "cassa", "monta", "siero", "piene", "raro0", "raro1", "raro2", "raro3", "raro4",
                                  "coltello", "lama", "lancio", "rimbalzo", "abbaio", "ringhio", "morso", "guaito", "ordine", "grido", "perfetta", "inceppata", "sfiora", "trascina", "giri", "fiala", "schianto", "sveglia", "colpo_legno", "vetro", "coccio", "spruzzo", "crollo", "sfrigola", "sfiato",
                                  "incarico", "mancato", "innesco", "scasso", "morse", "motore", "gorgoglio", "bussa",
-                                 "sparo_doppietta", "corda", "sparo_razzo", "getto", "pianta", "incendio", "abbaglio", "guazzo", "scossa", "idrovora", "campana", "treno", "fischio"};
+                                 "sparo_doppietta", "corda", "sparo_razzo", "getto", "pianta", "incendio", "abbaglio", "guazzo", "scossa", "idrovora", "campana", "treno", "fischio",
+                                 "frana", "lamiera", "tonfo"};
     return n[static_cast<std::size_t>(s)];
 }
 
@@ -36,7 +37,7 @@ float ingombro(const std::string& n) {
                           {"branda", 0.36f}, {"botte", 0.27f}, {"pozzo", 0.36f}, {"pozzo_secco", 0.36f}, {"stendardo", 0.14f}, {"stufa", 0.21f}, {"lance", 0.36f}, {"vaso", 0.17f}, {"cassa1", 0.27f}, {"cassa2", 0.27f}, {"cassa3", 0.27f},
                           {"radio", 0.27f}, {"forziere", 0.27f}, {"munizionamento", 0.36f}, {"prigioniero", 0.24f}, {"generatore", 0.33f}, {"coltura", 0.22f},
                           {"idrovora", 0.36f}, {"valvola", 0.21f}, {"bombole", 0.27f}, {"scafandro", 0.26f}, {"barca", 0.36f}, {"boa", 0.22f}, {"cavo", 0.18f}, {"remi", 0.26f},
-                          {"panca", 0.36f}, {"carrello", 0.33f}, {"valigie", 0.27f}, {"semaforo", 0.15f}, {"respingente", 0.36f}, {"gru_idrica", 0.24f}, {"lampione", 0.14f}, {"campana", 0.15f}, {"locomotiva", 0.42f}, {"vagone", 0.42f}, {"pianale", 0.42f}};
+                          {"panca", 0.36f}, {"ribaltato", 0.30f}, {"panca_giu", 0.30f}, {"carrello", 0.33f}, {"valigie", 0.27f}, {"semaforo", 0.15f}, {"respingente", 0.36f}, {"gru_idrica", 0.24f}, {"lampione", 0.14f}, {"campana", 0.15f}, {"locomotiva", 0.42f}, {"vagone", 0.42f}, {"pianale", 0.42f}};
     for (const Voce& k : v) if (n == k.nome) return k.r;
     return 0;
 }
@@ -66,6 +67,7 @@ Mondo::Mondo(Mappa m, std::uint32_t seme, int guardie_iniziali, const Corredo& c
             if (k.uso == Uso::saracinesca) saracinesche_.push_back(m_.indice(x, y));
             if (k.uso == Uso::segreto) segrete_.push_back({m_.indice(x, y), k.f, false}), ++segreti;
         }
+    ferite_.assign(porta_di_.size(), 0.0f);
     if (m_.presidio > 0) guardie_iniziali = static_cast<int>(std::lround(static_cast<float>(m_.presidio * guardie_iniziali) / 7.0f));
     for (int y = 0; y < m_.altezza(); ++y)
         for (int x = 0; x < m_.larghezza(); ++x)
@@ -141,6 +143,13 @@ std::uint64_t Mondo::firma() const {
     if (impegno.quale != Incarico::nessuno) mescola(static_cast<std::uint64_t>(impegno.stato * 64 + impegno.fatti)), mescola(static_cast<std::uint64_t>((impegno.innesco + 1) * 8192 + impegno.gesto)), mescola(static_cast<std::uint64_t>(impegno.fuoco));
     if (m_.allagabile()) num(livello), mescola(static_cast<std::uint64_t>(pompe * 2 + 1));
     for (const Linea& l : linee) num(l.testa), mescola(static_cast<std::uint64_t>((l.tempo + 8) * 16 + l.stato * 4 + (l.verso > 0) * 2 + via_libera));
+    if (!cambiate.empty()) mescola(cambiate.size() * 4096u + static_cast<std::uint64_t>(cambiate.back()));
+    float rovina = 0;
+    for (float f : ferite_) rovina += f;
+    if (rovina > 0) num(rovina);
+    for (const Tiro& t : tiri) { const Punto& p = cose[static_cast<std::size_t>(t.cosa)].p; num(p.x), num(p.y), num(p.z); }
+    for (const Macchia& q : macchie) num(q.raggio);
+    if (g.tiene >= 0) mescola(static_cast<std::uint64_t>(g.tiene) + 77u);
     return h;
 }
 
@@ -312,8 +321,9 @@ Punto Mondo::preme(const Punto& p, float raggio) const {
             if (c.ringhiera & 4) tocca(-vx, p.y - y0, raggio);
             if (c.ringhiera & 8) tocca(-vx, p.y - y0 - 1, raggio);
         }
+    const Cosa* mia = g.tiene >= 0 ? &cose[static_cast<std::size_t>(g.tiene)] : nullptr;       // ciò che si ha in mano non ferma chi lo porta
     for (const Cosa& c : cose)
-        if (c.raggio > 0 && c.presente && std::abs(c.p.z - p.z) < 0.5f) tocca(p.x - c.p.x, p.y - c.p.y, raggio + c.raggio);
+        if (c.raggio > 0 && c.presente && &c != mia && std::abs(c.p.z - p.z) < 0.5f) tocca(p.x - c.p.x, p.y - c.p.y, raggio + c.raggio);
     return r;
 }
 
@@ -351,6 +361,7 @@ void Mondo::muovi_giocatore(const Comandi& c) {
     if (g.basso) passo = 1.9f / TIC;
     if (g.ricarica > 0) passo *= 0.85f;
     if (g.trascina >= 0) passo *= 0.62f;
+    if (g.tiene >= 0) passo *= carico() > 15 ? 0.58f : 0.86f;
     if (acqua > 0) passo *= impaccio(g.p);
     passo *= scheda(g.arma()).peso * (g.siero > 0 ? 1.25f : 1.0f) * g.doti.piu(Vantaggio::corsa);
     const float cs = std::cos(g.ang), sn = std::sin(g.ang);
@@ -446,7 +457,7 @@ void Mondo::impugna(int k) {
 
 // Si prende la mira solo con il fucile. Con il cannocchiale la vista oscilla col respiro: abbassarsi e trattenere il fiato la fermano
 void Mondo::mira(const Comandi& c) {
-    const bool puo = c.mira && g.arma().modello == Modello::fucile && g.cambio == 0 && g.ricarica == 0 && g.trascina < 0 && g.lama == 0 && g.lancio == 0 && g.a_terra && g.salute > 0;
+    const bool puo = c.mira && g.arma().modello == Modello::fucile && g.cambio == 0 && g.ricarica == 0 && g.trascina < 0 && g.tiene < 0 && g.lama == 0 && g.lancio == 0 && g.a_terra && g.salute > 0;
     g.ottica = puo ? std::min(1.0f, g.ottica + 1.0f / 13.0f) : std::max(0.0f, g.ottica - 1.0f / 9.0f);
     if (puo && c.lente != 0 && g.lenti() > 1) {
         const int era = g.lente;
@@ -469,6 +480,10 @@ void Mondo::arma(const Comandi& c) {
     mira(c);
     if (g.trascina >= 0) {                                  // con un caduto in spalla le mani sono occupate: il grilletto lo lascia andare
         if (c.spara && !spara_prima_) g.trascina = -1, suona(Suono::trascina, g.p, 0.6f);
+        return;
+    }
+    if (g.tiene >= 0) {                                     // e con un arredo fra le mani lo scaglia, o lo spinge via
+        if (c.spara && !spara_prima_) molla(1);
         return;
     }
     if (a_mani(c)) return;
@@ -572,6 +587,7 @@ std::vector<Mondo::Bersaglio> Mondo::bersagli(const Punto& o, const Punto& d, fl
 
 void Mondo::sparo_giocatore(const Scheda& s, bool ultimo) {
     const Punto o = g.occhio();
+    causa_ = causa_di(g.arma().modello);
     const bool freddo = g.arma().ha(Tratto::freddo) && g.salute < 40;
     // contano arma, movimento e rinculo; abbassarsi aiuta
     const float vel = norma(g.vx, g.vy) * TIC;
@@ -604,7 +620,7 @@ void Mondo::sparo_giocatore(const Scheda& s, bool ultimo) {
             if (x == muro.cx && y == muro.cy) continue;
             const Cella& k = m_.at(x, y);
             if (k.muro || k.chiusa() || e.z < k.f || e.z > k.sopra(e.x, e.y)) break;
-            impatto(muro, d);
+            impatto(muro, d), logora(muro, s.danno);
             buco = muro.t, muro = m_.raggio(e, d, 60.0f - q), muro.t += q;
             break;
         }
@@ -643,11 +659,11 @@ void Mondo::sparo_giocatore(const Scheda& s, bool ultimo) {
     }
     premi_vicino(o, d, t, s.preme);
     if (g.sparati % 3 == 0 || !s.automatica) traccianti.push_back({{o.x + d.x * 0.8f, o.y + d.y * 0.8f, o.z + d.z * 0.8f - 0.06f}, {o.x + d.x * t, o.y + d.y * t, o.z + d.z * t}, 3, false});
-    if (t == fondo && muro.preso && (muro.faccia != 4 || !strazia(muro.p, d))) impatto(muro, d, s.calibro == Calibro::lungo ? 1.6f : 1.0f);
+    if (t == fondo && muro.preso && (muro.faccia != 4 || !strazia(muro.p, d))) impatto(muro, d, s.calibro == Calibro::lungo ? 1.6f : 1.0f), logora(muro, static_cast<int>(static_cast<float>(s.danno) * forza));
 }
 
 const char* nome(Colpa c) {
-    constexpr const char* n[] = {"una guardia", "uno scelto", "un ufficiale", "un mutante", "un cane", "il Castellano", "il Primario", "il Fonditore", "una caduta", "uno scoppio", "le fiamme", "il veleno", "la colata", "il Palombaro", "la corrente nell'acqua", "il Capostazione", "un treno in corsa", "nessuno"};
+    constexpr const char* n[] = {"una guardia", "uno scelto", "un ufficiale", "un mutante", "un cane", "il Castellano", "il Primario", "il Fonditore", "una caduta", "uno scoppio", "le fiamme", "il veleno", "la colata", "il Palombaro", "la corrente nell'acqua", "il Capostazione", "un treno in corsa", "il vapore", "un crollo", "nessuno"};
     return n[static_cast<std::size_t>(c)];
 }
 
@@ -705,7 +721,7 @@ void Mondo::muovi_porte() {
         return dentro(g.p, RAGGIO - 0.02f) || std::any_of(guardie.begin(), guardie.end(), [&](const Guardia& a) { return a.viva() && dentro(a.p, 0.25f); });
     };
     for (Porta& p : porte) {
-        if (p.stato == Porta::chiusa) continue;
+        if (p.stato == Porta::chiusa || p.divelta) continue;
         float& v = m_.at(p.x, p.y).varco;
         if (p.stato == Porta::apre) {
             v = std::min(1.0f, v + 1.0f / 48.0f);
@@ -786,7 +802,7 @@ void Mondo::usa(const Comandi& c) {
         if (cose[static_cast<std::size_t>(vicina_)].tipo == Cosa::cassa) apri_cassa(static_cast<std::size_t>(vicina_));
         else prendi(static_cast<std::size_t>(vicina_));
         vicina_ = -1;
-    } else {
+    } else if (!maneggia()) {
         suona(Suono::scatto, g.p, 0.4f);
     }
 }
@@ -800,7 +816,7 @@ void Mondo::tic(const Comandi& c) {
     if (esito == Esito::in_corso) {
         muovi_giocatore(c);
         usa(c), lavora(c);
-        cerca_preda(), corpi(c);
+        cerca_preda(), corpi(c), afferra(c);
         arma(c);
         raccogli();
         if (c.tasca >= 0) usa_tasca(c.tasca);
@@ -813,7 +829,7 @@ void Mondo::tic(const Comandi& c) {
     ++da_granata_;
     osserva(), studia();
     for (std::size_t i = 0; i < guardie.size(); ++i) guardia(i);
-    muovi_bombe(), muovi_nubi(), muovi_voli(), muovi_fuochi();
+    muovi_bombe(), muovi_nubi(), muovi_voli(), muovi_fuochi(), muovi_tiri(), muovi_macchie();
     for (std::size_t i = 0; i < cose.size(); ++i)
         if (cose[i].presente && cose[i].miccia >= 0 && cose[i].miccia-- == 0) scoppio(i);
     if (leva && apertura < 100 && tempo % 2 == 0) ++apertura;

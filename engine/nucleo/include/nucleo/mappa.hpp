@@ -20,6 +20,8 @@ enum class Sup : std::uint8_t {
     piastrella, calcare, vasca, fondo, condotta, manometri, oblo, pompa,
     // lo Scalo: data/serie/scalo.pak. Le rotaie sono un pavimento: da lì i treni sanno dove passare
     fuliggine, maiolica, banchina, rotaie_x, rotaie_y, galleria, orologio, tabellone, segnale,
+    // ciò che si scopre dove qualcosa è crollato: data/serie/rovine.pak
+    breccia, breccia_pietra, breccia_legno, calcinacci,
     QUANTE
 };
 const char* nome(Sup s);
@@ -38,6 +40,7 @@ struct Cella {
     std::uint8_t ringhiera = 0;    // lati protetti: 1 ovest, 2 est, 4 nord, 8 sud
     // Volta a botte: c è l'imposta, l'arco sale di `rialzo` al centro della campata
     enum Asse : std::uint8_t { piana, lungo_x, lungo_y } volta = piana;
+    std::uint8_t breccia = 0;      // un varco aperto a forza: 1 nel mattone, 2 nella pietra, 3 nel legno; chi disegna ne fa l'orlo spezzato
     float rialzo = 0.0f, chiave = 0.0f, mezza = 0.5f;      // chiave = centro della campata, mezza = metà larghezza
     Uso uso = Uso::niente;
     // Una porta scorre a metà cella: `porta` è il verso in cui la si attraversa, `varco` quanto è aperta (0 chiusa, 1 aperta)

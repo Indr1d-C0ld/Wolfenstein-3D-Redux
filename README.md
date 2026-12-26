@@ -14,12 +14,12 @@ Una notte, nove piani, tre comandanti. Si entra alle 22 in un complesso che camb
 
 ## Scaricare
 
-I pacchetti pronti stanno fra le [release](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases). Il più recente è [Officina 0.59.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases/tag/v0.59.0).
+I pacchetti pronti stanno fra le [release](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases). Il più recente è [Officina 0.60.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases/tag/v0.60.0).
 
 | Sistema | File | Come si avvia |
 |---|---|---|
-| Debian 13 a 64 bit | `officina_0.59.0_amd64.deb` | `sudo apt install ./officina_0.59.0_amd64.deb`, poi «Officina» nel menu dei giochi |
-| Windows 10 (1903 o successiva) e 11 a 64 bit | `Officina-0.59.0-windows-x64.zip` | si estrae tutto e si apre `officina.exe` |
+| Debian 13 a 64 bit | `officina_0.60.0_amd64.deb` | `sudo apt install ./officina_0.60.0_amd64.deb`, poi «Officina» nel menu dei giochi |
+| Windows 10 (1903 o successiva) e 11 a 64 bit | `Officina-0.60.0-windows-x64.zip` | si estrae tutto e si apre `officina.exe` |
 
 Accanto a ogni file c’è la sua impronta SHA-256. Serve un processore dal 2009 in poi. Il programma per Windows non è firmato: se SmartScreen avvisa, «Ulteriori informazioni» e poi «Esegui comunque». Finora è stato provato solo sotto Wine.
 
@@ -39,15 +39,15 @@ engine/build/officina data
 Le prove e le misure si lanciano dalla stessa cartella.
 
 ~~~sh
-engine/build/prove                 # 177 prove: regole, mod, impostazioni, armi, generatore, cisterne, treni, partite simulate, incarichi, addestramento, editor, obiettivi, 256 colori
+engine/build/prove                 # 192 prove: regole, mod, rovine, impostazioni, armi, generatore, cisterne, treni, partite simulate, incarichi, addestramento, editor, obiettivi, 256 colori
 engine/build/officina-banco data tempi 8
 ~~~
 
 I pacchetti si rifanno da un’esportazione pulita di git. Per Windows servono [llvm-mingw](https://github.com/mstorsjo/llvm-mingw/releases) e l’archivio MinGW di [SDL3](https://github.com/libsdl-org/SDL/releases).
 
 ~~~sh
-strumenti/pacchetti/prepara.sh deb v0.59.0
-LLVM_MINGW=… SDL3_MINGW=…/x86_64-w64-mingw32 strumenti/pacchetti/prepara.sh windows v0.59.0
+strumenti/pacchetti/prepara.sh deb v0.60.0
+LLVM_MINGW=… SDL3_MINGW=…/x86_64-w64-mingw32 strumenti/pacchetti/prepara.sh windows v0.60.0
 ~~~
 
 ## Il gioco
@@ -66,11 +66,12 @@ Officina gira su un motore scritto da zero in **C++20 e SDL3**, a **960 × 540**
 - **Nemici.** Ognuno ha un nome e un carattere. L’ufficiale divide i compiti fra i suoi, il cane segue l’odore, e il presidio impara come giochi. Ogni gesto è disegnato da tutti i lati: si vede a chi stanno sparando.
 - **Carriera.** Quaranta livelli, venticinque perizie, trenta reperti da collezione, statistiche e albo delle notti migliori.
 - **Incarichi.** Su ogni piano un lavoro diverso, facoltativo: dal forziere da aprire a orecchio al deposito da far saltare. Chi lo fa trova cambiato il piano dopo.
-- **Obiettivi.** Centoventi, ognuno con la sua icona in pixel art e un avviso in gioco.
+- **Rovine.** I muri si sfondano, le colonne si abbattono, i tavoli diventano ripari e quasi tutto si può scagliare.
+- **Obiettivi.** Centotrentasei, ognuno con la sua icona in pixel art e un avviso in gioco.
 - **Mod.** Immagini, suoni, palette, mappe e regole tue in una cartella, da accendere e ordinare dentro il gioco.
 - **Musica.** Nove brani suonati da un sintetizzatore FM scritto per il gioco, più tesi quando scatta l’allarme.
 
-Comandi: WASD e mouse, clic per sparare, `1` `2` `3` o rotella per cambiare arma, `R` ricarica, `E` usa e prende (per un incarico si tiene premuto), `V` o tasto destro coltello, `Z` o primo tasto laterale mira con il fucile, `G` o tasto centrale granata, `X` trascina un corpo, `H` cura, `I` inventario, `Spazio` salta, `Ctrl` si abbassa, `Maiusc` cammina, `TAB` pianta, `F2` cambia aspetto, `F3` misure, `F11` schermo intero, `F12` istantanea. Tranne `Esc` e i tasti funzione, si cambiano tutti dalle impostazioni.
+Comandi: WASD e mouse, clic per sparare, `1` `2` `3` o rotella per cambiare arma, `R` ricarica, `E` usa e prende (per un incarico si tiene premuto), `V` o tasto destro coltello, `Z` o primo tasto laterale mira con il fucile, `G` o tasto centrale granata, `X` afferra oggetti e corpi, `clic` li scaglia, `H` cura, `I` inventario, `Spazio` salta, `Ctrl` si abbassa, `Maiusc` cammina, `TAB` pianta, `F2` cambia aspetto, `F3` misure, `F11` schermo intero, `F12` istantanea. Tranne `Esc` e i tasti funzione, si cambiano tutti dalle impostazioni.
 
 ### Impostazioni
 
@@ -79,6 +80,7 @@ Si aprono dal titolo e dalla pausa, e ogni cambiamento vale subito. Sette pagine
 ![La pagina dello schermo, con riempimento, pixel, monitor e colore](docs/images/058-impostazioni.png)
 
 - **Schermo.** L’immagine riempie la finestra a qualunque misura. Si sceglie se mantenere il 16:9, stirarla su tutto lo schermo o usare solo multipli interi. I pixel possono restare uniformi, netti o morbidi; ci sono righe da tubo catodico, limite di immagini al secondo, luminosità, contrasto, colore e ombre.
+- **Immagine.** Campo visivo, dondolio del passo, scossa e lampi delle esplosioni, quantità di detriti.
 - **Interfaccia.** Quadro completo, essenziale o nascosto; forma, colore e grandezza del mirino; inviti, messaggi e carattere dei nemici si spengono uno per uno.
 - **Audio.** Volumi separati per musica, effetti, ambiente e menu, e larghezza dello stereo.
 - **Gioco.** Velocità di tutta la partita dal 50 al 200%, senza toccare quella del mouse; andatura, mira da tenere o da alternare, ricarica automatica, pausa in secondo piano.
@@ -90,7 +92,7 @@ Si aprono dal titolo e dalla pausa, e ogni cambiamento vale subito. Sette pagine
 
 ![La Fonderia con la mod Edera, i muri di mattoni coperti dai rampicanti](docs/images/059-edera.png)
 
-Una mod è una cartella con immagini PNG, suoni WAV, palette, mappe dell’editor e un file di testo con le misure di armi e nemici. Non si compila niente e non contiene codice.
+Una mod è una cartella con immagini PNG, suoni WAV, palette, mappe dell’editor e un file di testo con le misure di armi, nemici e ambiente. Non si compila niente e non contiene codice.
 
 - **Dalla pagina Mod**, nel titolo, si accendono, si ordinano, se ne crea una da cui partire e si guardano e copiano i materiali del gioco.
 - **Un file sbagliato non ferma niente.** Si salta, e la pagina dice quale e perché.
@@ -232,6 +234,25 @@ Ogni nemico nasce dal seme con una **tempra** e sette doti: coraggio, furia, pru
 - **I corpi rispondono.** Il sangue arriva sul muro dietro, il colpo spinge, uno scoppio sposta anche i caduti.
 - **Ogni arma ha la sua vampa**, che illumina la stanza con forza diversa. Le granate lasciano bruciature e fumo.
 
+### Che cosa si rompe
+
+![Un varco aperto nel muro di mattoni: di là si vede la sala da pranzo](docs/images/060-varco.png)
+
+- **I muri cedono.** Una parete sottile fra due stanze si sfonda con le esplosioni: prima perde l’intonaco, poi si apre. Il varco è vero: ci si passa, ci si vede, ci si spara, entra la luce, e anche i nemici lo usano. Reggono sempre il perimetro, il ferro, il terrapieno e ciò che tiene su una porta o un comando.
+- **Il materiale conta.** Il legno cede prima, poi l’intonaco, il mattone, il cemento e la pietra. I proiettili consumano il legno; sulla muratura fanno poco.
+- **Crolli.** Una colonna abbattuta o una porta divelta feriscono chi sta accanto, te compreso. Il lampadario cade su chi ci sta sotto.
+- **Casse.** Quelle alte diventano basse, quelle basse spariscono. Ogni tanto dentro c’è qualcosa.
+- **Arredi.** Si ammaccano, si sbrecciano e lasciano un moncone, a seconda di quanto li colpisci.
+
+![Un tavolo rovesciato fa da riparo; il fusto dietro perde nafta](docs/images/060-riparo.png)
+
+- **`E` maneggia.** Rovescia tavoli e panche, che riparano chi si abbassa dietro; spegne una lampada; suona la campana, che attira chi sente; butta giù un’armatura addosso a qualcuno; al lavabo si beve.
+- **`X` afferra.** Ciò che è leggero si porta in mano, ciò che pesa si trascina. Con il clic si scaglia o si spinge via: fa male a chi lo prende, e i vasi si rompono.
+- **Nafta.** Un fusto bucato lascia una pozza. Basta una fiamma, e il fuoco risale fino al fusto.
+- **Il conto.** Il registro tiene muri, colonne, casse, porte, lanci e danni in marchi.
+
+![La pozza di nafta in fiamme accanto al fusto](docs/images/060-nafta.png)
+
 ### Livelli da un seme
 
 ![Quattro sale di livelli generati con le sole risorse del repository](docs/images/046-livelli.png)
@@ -353,12 +374,12 @@ Ogni piano si chiude con un voto da D a S, che pesa scoperta, mestiere, pelle e 
 
 ### Gli obiettivi
 
-![Il foglio degli obiettivi: quattro di otto raggiunti nel capitolo Scalo](docs/images/052-obiettivi.png)
+![Il foglio degli obiettivi: due di otto raggiunti nel capitolo Rovine](docs/images/052-obiettivi.png)
 
-Centoventotto obiettivi in sedici capitoli: la notte, i comandanti, ombra, assalto, armi, materia, segreti e tesori, raccolta, guardaroba, rigori, mestiere, incarichi, arsenale, cisterne, scalo, editor. Si può finire un piano senza sparare un colpo, far saltare quattro barili, trascinare un caduto dove è buio o vestirsi solo di Cimeli.
+Centotrentasei obiettivi in diciassette capitoli: la notte, i comandanti, ombra, assalto, armi, materia, segreti e tesori, raccolta, guardaroba, rigori, mestiere, incarichi, arsenale, cisterne, scalo, rovine, editor. Si può finire un piano senza sparare un colpo, far saltare quattro barili, trascinare un caduto dove è buio o vestirsi solo di Cimeli.
 
-- **Quattro metalli.** Ferro, bronzo, argento e oro dicono quanto costa arrivarci, e ognuno ha la sua cornice. Quattordici sono di ferro e si prendono quasi subito, ventidue d’oro.
-- **Diciassette sono nascosti.** Sul foglio c’è un lucchetto finché non li raggiungi.
+- **Quattro metalli.** Ferro, bronzo, argento e oro dicono quanto costa arrivarci, e ognuno ha la sua cornice. Quindici sono di ferro e si prendono quasi subito, ventitré d’oro.
+- **Diciotto sono nascosti.** Sul foglio c’è un lucchetto finché non li raggiungi.
 - **Avviso.** Entra di lato, lontano dal mirino e dai messaggi, con un suono suo; quello d’oro è più lungo. Se arrivano insieme, passano uno alla volta.
 - **Foglio.** Si apre dal fascicolo, alla voce «Obiettivi»: su e giù scelgono il capitolo. Mostra data, metallo e a che punto sei.
 - **Che cosa conta.** Valgono la notte e i livelli generati con le dosi normali. Non contano le prove lanciate dall’editor, i livelli con le dosi ritoccate, la Fonderia e i Quartieri. Una mappa disegnata da te, giocata da «Un livello solo», vale soltanto per il capitolo dell’editor.
@@ -366,7 +387,7 @@ Centoventotto obiettivi in sedici capitoli: la notte, i comandanti, ombra, assal
 
 ![L’avviso di un obiettivo durante uno scontro](docs/images/052-avviso.png)
 
-![Le icone dei centoundici obiettivi in vista e il lucchetto di quelli nascosti](docs/images/052-icone.png)
+![Le icone dei centodiciotto obiettivi in vista e il lucchetto di quelli nascosti](docs/images/052-icone.png)
 
 Nove carriere del giocatore simulato, nove notti ciascuna: da 23 a 31 obiettivi dopo la prima notte, da 64 a 71 dopo la nona, 82 diversi in tutto. Gli altri chiedono silenzio, segreti, rigori o l’editor, che lui non usa: per ognuno dei centoventotto una prova automatica costruisce la situazione giusta e quella mancata per un soffio.
 
@@ -456,7 +477,9 @@ Lo stesso giocatore affronta gli stessi livelli in due modi. Medie delle partite
 
 **Armi.** Le prime quattro armi, il coltello e la granata stanno in `strumenti/arma043.cpp`. Le quattro nuove e i pezzi montati su tutte e otto stanno in `strumenti/arsenale054.hpp`, gli oggetti a terra in `terra054.hpp`, vampe, fiamme e finiture in `fuoco054.py`. `python3 strumenti/arsenale054.py` rende ciò che è cambiato e riscrive `data/serie/arsenale.pak`; `python3 strumenti/suoni042.py arsenale` rifà i sette suoni.
 
-**Icone degli obiettivi.** Centoventotto emblemi e un lucchetto, modellati in `strumenti/obiettivi052.hpp` e resi due volte: a 48 punti per l’avviso, a 96 per il foglio. `python3 strumenti/obiettivi052.py` riscrive `data/serie/obiettivi.pak`; `python3 strumenti/obiettivi052.py foglio prova.png 96 0 1 2` disegna solo le icone indicate. `python3 strumenti/suoni042.py obiettivi` rifà i due suoni dell’avviso; con `riposo` si rifà quello della sosta sulla mappa della notte.
+**Rovine.** Le sezioni dei muri rotti, gli orli dei varchi, le pozze di nafta, i tavoli rovesciati e l’anta divelta nascono da `strumenti/rovine060.py` e `rovine060.hpp`, che riscrivono `data/serie/rovine.pak`; `python3 strumenti/suoni042.py rovine` rifà i tre suoni. Gli stadi di danno degli arredi li ricava il motore dalle figure integre.
+
+**Icone degli obiettivi.** Centotrentasei emblemi e un lucchetto, modellati in `strumenti/obiettivi052.hpp` e resi due volte: a 48 punti per l’avviso, a 96 per il foglio. `python3 strumenti/obiettivi052.py` riscrive `data/serie/obiettivi.pak`; `python3 strumenti/obiettivi052.py foglio prova.png 96 0 1 2` disegna solo le icone indicate. `python3 strumenti/suoni042.py obiettivi` rifà i due suoni dell’avviso; con `riposo` si rifà quello della sosta sulla mappa della notte.
 
 `python3 strumenti/serie042.py soldati` rende di nuovo i soldati: circa 23 minuti di processore, divisi fra i core. `python3 strumenti/soldati049.py foglio prova.png guardia mira fuoco0` disegna solo le pose indicate.
 
@@ -636,7 +659,7 @@ Le prove usano percorsi prestabiliti e posizioni di controllo. La sensazione del
 
 Per segnalare un problema indica la versione, il seme, il piano e i passi per riprodurlo; per la 041 anche la lingua e le modalità grafiche e di combattimento. Per le modifiche artistiche mantieni i bordi netti, la leggibilità delle sagome e i gruppi di pixel coerenti con il materiale. Evita segni decorativi simili a caratteri. Non allegare file WL6, pacchetti contenenti risorse estratte o salvataggi personali.
 
-Il tag [v0.54.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/v0.54.0) è la prima release del nuovo motore. Il più recente è [v0.59.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/v0.59.0). I tag [generator-005](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/generator-005) e [v0.41.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/v0.41.0) identificano rispettivamente il generatore autonomo e la prima pubblicazione di Officina 041.
+Il tag [v0.54.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/v0.54.0) è la prima release del nuovo motore. Il più recente è [v0.60.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/v0.60.0). I tag [generator-005](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/generator-005) e [v0.41.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/v0.41.0) identificano rispettivamente il generatore autonomo e la prima pubblicazione di Officina 041.
 
 ## Licenza e riconoscimenti
 

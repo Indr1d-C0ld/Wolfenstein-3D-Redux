@@ -19,6 +19,8 @@ constexpr Misura ARMI[] = {
 struct Dote_ { const char* nome; int Tratti::*intera; float Tratti::*reale; float minimo, massimo; };
 constexpr Dote_ NEMICI[] = {{"vita", &Tratti::vita, nullptr, 1, 5000}, {"svelto", nullptr, &Tratti::svelto, 0.3f, 2.5f}, {"mira", &Tratti::mira, nullptr, -20, 60}, {"raffica", &Tratti::raffica, nullptr, 0, 12},
                             {"danno", &Tratti::danno, nullptr, 0, 90}, {"piega", &Tratti::piega, nullptr, 0, 100}, {"saldo", nullptr, &Tratti::saldo, 0, 3}};
+constexpr const char* AMBIENTE[] = {"muri", "porte", "arredi", "scoppi"};
+static_assert(std::size(AMBIENTE) == Regole::AMBIENTE);
 
 Regole& tavola() { static Regole r = di_serie(); return r; }
 std::string corto(float v) { std::ostringstream o; o.imbue(std::locale::classic()), o << std::setprecision(5) << v; return o.str(); }
@@ -59,7 +61,7 @@ Esito_regole applica(Regole& r, const std::string& testo) {
     std::istringstream in(testo);
     int n = 0;
     std::size_t arma = 0, nemico = 0;
-    enum { fuori, armi, nemici } dove = fuori;
+    enum { fuori, armi, nemici, ambiente } dove = fuori;
     auto guaio = [&](const std::string& s) { if (e.guai.size() < 12) e.guai.push_back("regole.txt, riga " + std::to_string(n) + ": " + s); };
     for (std::string riga; std::getline(in, riga);) {
         ++n;
@@ -68,6 +70,7 @@ Esito_regole applica(Regole& r, const std::string& testo) {
         std::istringstream p(riga);
         std::string che, v;
         if (!(p >> che)) continue;
+        if (che == "ambiente") { dove = ambiente; continue; }
         std::getline(p >> std::ws, v);
         while (!v.empty() && (v.back() == '\r' || v.back() == ' ' || v.back() == '\t')) v.pop_back();
         if (v.empty()) { guaio("dopo «" + che + "» manca il valore"); continue; }
@@ -78,7 +81,7 @@ Esito_regole applica(Regole& r, const std::string& testo) {
             if (dove == fuori) guaio("«" + v + (che == "arma" ? "» non è un'arma" : "» non è un nemico"));
             continue;
         }
-        if (dove == fuori) { guaio("«" + che + "» non sta sotto un'arma o un nemico"); continue; }
+        if (dove == fuori) { guaio("«" + che + "» non sta sotto un'arma, un nemico o l'ambiente"); continue; }
         if (dove == armi && che == "nome") {
             std::size_t lettere = 0;
             for (const char c : v) lettere += (static_cast<unsigned char>(c) & 0xc0) != 0x80;
@@ -102,6 +105,8 @@ Esito_regole applica(Regole& r, const std::string& testo) {
                     if (m.intera) s.*m.intera = static_cast<int>(std::lround(x)); else if (m.reale) s.*m.reale = x; else s.*m.si = x > 0.5f;
                     ++e.cambiate;
                 }
+        } else if (dove == ambiente) {
+            for (std::size_t k = 0; k < r.ambiente.size(); ++k) if (che == AMBIENTE[k] && entro(0, 1000)) r.ambiente[k] = static_cast<int>(x), ++e.cambiate;
         } else
             for (const Dote_& m : NEMICI)
                 if (che == m.nome && entro(m.minimo, m.massimo)) { Tratti& s = r.nemici[nemico]; if (m.intera) s.*m.intera = static_cast<int>(std::lround(x)); else s.*m.reale = x; ++e.cambiate; }
@@ -127,6 +132,8 @@ std::string scrivi(const Regole& r, bool commento) {
         for (const Dote_& m : NEMICI) o << c << m.nome << " " << (m.intera ? std::to_string(r.nemici[k].*m.intera) : corto(r.nemici[k].*m.reale)) << "\n";
         o << "\n";
     }
+    o << "ambiente\n";
+    for (std::size_t k = 0; k < r.ambiente.size(); ++k) o << c << AMBIENTE[k] << " " << r.ambiente[k] << "\n";
     return o.str();
 }
 

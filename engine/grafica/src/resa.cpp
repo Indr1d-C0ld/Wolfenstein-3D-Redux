@@ -44,7 +44,7 @@ struct Resa::Colonna {
     float dx, dy;
     struct Acqua { int y; float t; bool fonda; };
     std::vector<Acqua> acqua;
-    struct Velo { float t, u, base; };                      // una ringhiera attraversata dal raggio
+    struct Velo { float t, u, base, alto = RINGHIERA; const Immagine* im = nullptr; };                      // una ringhiera attraversata dal raggio
     std::vector<Velo> veli;
     struct Grata { int cx, cy, y0, y1, faccia; float k; };
     std::vector<Grata> grate;
@@ -106,6 +106,7 @@ float Resa::focale(float fov) const { return static_cast<float>(W) * 0.5f / std:
 void Resa::prepara(const Risorse& r, const Tabelle& t) {
     ris_ = &r, tab_ = &t;
     cielo_ = &r.prendi("cielo"), ringhiera_ = &r.prendi("ringhiera");
+    orli_[0] = r.trova("orlo.mattone"), orli_[1] = r.trova("orlo.pietra"), orli_[2] = r.trova("orlo.legno");
     for (std::size_t i = 0; i < smorza_.size(); ++i) smorza_[i] = static_cast<std::uint8_t>(Tabelle::tinta(1 + Tabelle::LUCI[i][0], 1 + Tabelle::LUCI[i][1], 1 + Tabelle::LUCI[i][2]));
     c_foro_ = t.vicino(14, 12, 12), c_orlo_ = t.vicino(168, 160, 148), c_acqua_ = t.vicino(20, 26, 38), c_grata_ = t.vicino(92, 100, 108), c_vasca_ = t.vicino(64, 120, 118), c_fondale_ = t.vicino(28, 62, 66);
     // il materiale com'è dentro, appena scheggiato: ombra, mezzo tono, luce
@@ -113,7 +114,7 @@ void Resa::prepara(const Risorse& r, const Tabelle& t) {
         {{74, 70, 68}, {150, 144, 136}, {204, 198, 186}}, {{84, 38, 26}, {172, 96, 66}, {220, 160, 124}}, {{104, 96, 86}, {206, 198, 182}, {240, 234, 220}}, {{60, 32, 16}, {164, 112, 62}, {220, 178, 116}},
         {{30, 32, 36}, {120, 126, 130}, {222, 226, 220}}, {{44, 84, 94}, {148, 196, 200}, {240, 252, 250}},   {{50, 40, 40}, {128, 110, 104}, {190, 176, 160}},  {{74, 40, 28}, {180, 120, 84}, {232, 190, 156}},
         {{18, 38, 18}, {54, 100, 42}, {120, 160, 78}},    {{38, 30, 22}, {98, 82, 62}, {150, 132, 106}},      {{84, 70, 50}, {184, 166, 132}, {236, 224, 196}},  {{30, 44, 60}, {70, 96, 116}, {180, 206, 212}},
-        {{40, 6, 18}, {84, 14, 34}, {140, 44, 62}},       {{120, 124, 130}, {170, 176, 180}, {220, 224, 224}}, {{120, 30, 8}, {240, 120, 30}, {255, 214, 120}},  {{62, 6, 8}, {112, 12, 11}, {168, 30, 22}}};
+        {{40, 6, 18}, {84, 14, 34}, {140, 44, 62}},       {{120, 124, 130}, {170, 176, 180}, {220, 224, 224}}, {{120, 30, 8}, {240, 120, 30}, {255, 214, 120}},  {{62, 6, 8}, {112, 12, 11}, {168, 30, 22}},  {{10, 9, 12}, {26, 22, 26}, {66, 56, 52}}};
     for (std::size_t k = 0; k < static_cast<std::size_t>(Materia::QUANTE); ++k)
         for (std::size_t q = 0; q < 3; ++q) c_dentro_[k][q] = t.vicino(DENTRO[k][q][0], DENTRO[k][q][1], DENTRO[k][q][2]);
     c_sangue_[0] = t.vicino(92, 8, 8), c_sangue_[1] = t.vicino(124, 14, 12), c_sangue_[2] = t.vicino(62, 6, 8), c_sangue_[3] = t.vicino(168, 30, 22);
@@ -205,7 +206,7 @@ void Resa::segna(const Segno& s) {
     const std::uint8_t *in = c_dentro_[che], buco = c_foro_;
     const bool piana = s.faccia >= 4;
     const float gx = std::cos(s.giro), gy = piana ? std::sin(s.giro) : -std::sin(s.giro), k = s.forza;
-    const int largo = s.tipo == Segno::bruciatura ? 96 : s.tipo == Segno::pozza ? 46 : s.tipo == Segno::cocci ? 46 : s.tipo == Segno::chiazza ? static_cast<int>(36.0f * k) + 4 : s.tipo == Segno::schizzo ? 12 + static_cast<int>(46.0f * k) : 24;
+    const int largo = s.tipo == Segno::bruciatura ? 96 : s.tipo == Segno::pozza ? 46 : s.tipo == Segno::cocci ? 46 : s.tipo == Segno::squarcio ? 12 + static_cast<int>(28.0f * k) : s.tipo == Segno::chiazza ? static_cast<int>(36.0f * k) + 4 : s.tipo == Segno::schizzo ? 12 + static_cast<int>(46.0f * k) : 24;
     Foglietto f(largo);
     switch (s.tipo) {
         case Segno::foro: {
@@ -250,6 +251,29 @@ void Resa::segna(const Segno& s) {
                     for (int q = 0; q < 6; ++q) { const float y = c.fra(-r * 2, r * 2); f.punto(c.fra(-r * 2, r * 2), y, q % 2 ? in[1] : OMBRA, false); }
                 }
             }
+            break;
+        }
+        case Segno::squarcio: {                             // la pelle del muro è caduta: sotto ci sono i corsi, e lungo il bordo lo spessore di ciò che manca
+            const float raggio = 26.0f * k, seme = static_cast<float>(s.seme % 83);
+            const bool assi = s.che == Materia::legno, sodo = s.che == Materia::pietra || s.che == Materia::terra;
+            const std::uint8_t* sotto = assi || sodo ? in : c_dentro_[static_cast<std::size_t>(Materia::mattone)];
+            const int lungo = sodo ? 30 : 20, alto = assi ? 14 : sodo ? 15 : 9, passo_u = static_cast<int>(s.u * 128.0f), passo_v = static_cast<int>(-s.v * 128.0f);
+            for (int j = -largo; j <= largo; ++j)
+                for (int i = -largo; i <= largo; ++i) {
+                    const float a = std::atan2(static_cast<float>(j), static_cast<float>(i)), d = std::hypot(static_cast<float>(i), static_cast<float>(j) * 1.1f);
+                    const float orlo = raggio * (0.56f + 0.34f * liscio(std::cos(a) * 1.8f + 30.0f + seme, std::sin(a) * 1.8f + 30.0f) + 0.30f * liscio(std::cos(a) * 7.0f + 50.0f + seme, std::sin(a) * 7.0f + 50.0f));
+                    if (d > orlo) continue;
+                    const float bordo = orlo - d;
+                    if (bordo < 1.4f) { f.at(i, j) = i + j < 0 ? SCURO : in[2]; continue; }
+                    if (bordo < 3.0f) { f.at(i, j) = i + j < 0 ? buco : in[1]; continue; }
+                    // i corsi seguono la parete, non lo squarcio: due buchi vicini combaciano
+                    const int y = passo_v + j + 1280, corso = y / alto, x = passo_u + i + 1280 + (corso % 2 ? lungo / 2 : 0), pezzo = x / lungo;
+                    const float tono = rumore(pezzo + corso * 57, corso * 13 + 5);
+                    if (y % alto == 0 || (!assi && x % lungo == 0)) f.at(i, j) = buco;
+                    else if (tono > 0.86f && bordo > 5.0f) f.at(i, j) = y % alto == 1 ? buco : sotto[0];                 // qui il pezzo è venuto via
+                    else f.at(i, j) = y % alto == 1 ? sotto[2] : y % alto == alto - 1 || tono < 0.30f ? sotto[0] : sotto[1];
+                }
+            for (int q = 0; q < 5; ++q) { const float a = c.fra(0, 6.28f); f.crepa(c, std::cos(a) * raggio * 0.72f, std::sin(a) * raggio * 0.72f, a, c.fra(7, 14) * k, SCURO, true); }
             break;
         }
         case Segno::graffio:                                // la lama lascia due solchi lucidi
@@ -299,7 +323,8 @@ void Resa::segna(const Segno& s) {
                 for (int i = -m; i <= m; ++i) {
                     const float a = std::atan2(static_cast<float>(j), static_cast<float>(i)), orlo = raggio * (0.55f + 0.48f * liscio(std::cos(a) * 2.2f + 30.0f + seme, std::sin(a) * 2.2f + 30.0f)), d = std::hypot(static_cast<float>(i), static_cast<float>(j));
                     if (d > orlo) continue;
-                    if (s.che == Materia::vino) f.at(i, j) = orlo - d < 1.5f ? in[0] : i + j < 0 && orlo - d < 3.0f && raggio > 8 ? in[2] : liscio(static_cast<float>(i) * 0.12f + seme, static_cast<float>(j) * 0.12f) > 0.55f ? in[1] : in[0];
+                    if (s.che == Materia::nafta) f.at(i, j) = orlo - d < 1.5f ? in[0] : liscio(static_cast<float>(i) * 0.10f + seme, static_cast<float>(j) * 0.22f + 7.0f) > 0.66f ? in[2] : liscio(static_cast<float>(i) * 0.10f + seme, static_cast<float>(j) * 0.22f + 7.0f) > 0.56f ? in[1] : in[0];
+                    else if (s.che == Materia::vino) f.at(i, j) = orlo - d < 1.5f ? in[0] : i + j < 0 && orlo - d < 3.0f && raggio > 8 ? in[2] : liscio(static_cast<float>(i) * 0.12f + seme, static_cast<float>(j) * 0.12f) > 0.55f ? in[1] : in[0];
                     else f.at(i, j) = orlo - d < 1.3f && raggio > 6 ? SCURO : OMBRA;
                 }
             break;
@@ -361,6 +386,7 @@ void Resa::segna(const Segno& s) {
 
 // La zona si ricalcola mentre si continua a disegnare; appena è pronta la si cuce al suo posto
 void Resa::spegni(int luce) { da_spegnere_.push_back(luce); }
+void Resa::cambia(int cella, const Cella& c) { da_cambiare_.emplace_back(cella, c); }
 
 void Resa::aggiorna_luci(bool aspetta) {
     for (;;) {
@@ -369,8 +395,8 @@ void Resa::aggiorna_luci(bool aspetta) {
             toppe_.push_back(conto_.get());
             luci_.cuci(toppe_.back());
         }
-        if (da_spegnere_.empty()) return;
-        conto_ = std::async(std::launch::async, [this, quali = std::exchange(da_spegnere_, {})] { return luci_.senza(quali); });
+        if (da_spegnere_.empty() && da_cambiare_.empty()) return;
+        conto_ = std::async(std::launch::async, [this, quali = std::exchange(da_spegnere_, {}), nuove = std::exchange(da_cambiare_, {})] { return luci_.senza(quali, nuove); });
         if (!aspetta) return;
     }
 }
@@ -379,6 +405,9 @@ void Resa::riaccendi() {
     aggiorna_luci(true);
     luci_.ripristina(toppe_);
 }
+
+// Finché la luce di una faccia nuova non è pronta
+static const std::array<Lume, Luci::LATO * Luci::LATO> PENOMBRA = [] { std::array<Lume, Luci::LATO * Luci::LATO> v; v.fill({15, 0, 0, 0}); return v; }();
 
 // --- colonna ----------------------------------------------------------------------------------------------------------
 
@@ -409,8 +438,7 @@ void Resa::colonna(int x, Colonna& c) {
         const bool sotto = k > 0;
         const int y0 = sotto ? riga(q, t1) : riga(q, std::max(t0, 1e-4f)), y1 = sotto ? riga(q, std::max(t0, 1e-4f)) : riga(q, t1);
         const int cella = m.indice(kx, ky), bl = luci_.blocco(cella, faccia, strato);
-        if (bl < 0) return;
-        const Lume* lu = luci_.mappa(bl, corrente);
+        const Lume* lu = bl < 0 ? PENOMBRA.data() : luci_.mappa(bl, corrente);        // appena scoperto: la sua luce arriva fra un attimo
         const std::int16_t fo = fogli_[static_cast<std::size_t>(indice(cella, faccia, strato))];
         const std::uint8_t* seg = fo >= 0 ? segni_[static_cast<std::size_t>(fo)].data() : nullptr;
         const bool lampo = lampi_ && celle_lampo_[static_cast<std::size_t>(cella)];
@@ -504,7 +532,7 @@ void Resa::colonna(int x, Colonna& c) {
     // La volta a botte: ogni riga incontra l'arco a una distanza propria
     auto volta = [&](int kx, int ky, const Cella& k, float t1) {
         const int cella = m.indice(kx, ky), bl = luci_.blocco(cella, 5, 0);
-        const Lume* lu = luci_.mappa(bl, corrente);
+        const Lume* lu = bl < 0 ? PENOMBRA.data() : luci_.mappa(bl, corrente);
         const std::int16_t fo = fogli_[static_cast<std::size_t>(indice(cella, 5, 0))];
         const std::uint8_t* seg = fo >= 0 ? segni_[static_cast<std::size_t>(fo)].data() : nullptr;
         const bool lampo = lampi_ && celle_lampo_[static_cast<std::size_t>(cella)], lungo_y = k.volta == Cella::lungo_y;
@@ -600,6 +628,8 @@ void Resa::colonna(int x, Colonna& c) {
         const float lungo = verso_x ? oy + dy * t0 : ox + dx * t0;
         if (k.ringhiera & esce) c.veli.push_back({t0, lungo - std::floor(lungo), k.piede()});
         if (!n.muro && (n.ringhiera & entra)) c.veli.push_back({t0, lungo - std::floor(lungo), n.piede()});
+        for (const Cella* q : {&k, &n})                      // l'orlo di un varco si vede da tutte e due le parti, ma non fra due varchi vicini
+            if (q->breccia && !q->muro && !(q == &k ? n : k).breccia && !(q == &k && n.muro) && orli_[q->breccia - 1]) c.veli.push_back({t0, lungo - std::floor(lungo), q->f, q->c - q->f, orli_[q->breccia - 1]});
         if (n.muro) {
             parete(cx, cy, faccia, -9.0f, 99.0f, t0, k.porta != Cella::piana ? stipite : n, 0);
             break;
@@ -638,13 +668,14 @@ void Resa::grate(const Colonna& c) {
 void Resa::ringhiere(const Colonna& c) {
     for (std::size_t i = c.veli.size(); i-- > 0;) {
         const Colonna::Velo& v = c.veli[i];
-        const float q = foc_ / v.t, y0 = oriz_ + (cam_.p.z - v.base - RINGHIERA) * q, y1 = oriz_ + (cam_.p.z - v.base) * q, passo = RINGHIERA * 128.0f / (y1 - y0);
+        const float q = foc_ / v.t, y0 = oriz_ + (cam_.p.z - v.base - v.alto) * q, y1 = oriz_ + (cam_.p.z - v.base) * q, passo = static_cast<float>(v.im ? v.im->h : 0) / (y1 - y0) + (v.im ? 0.0f : RINGHIERA * 128.0f / (y1 - y0));
         const int a = std::max(0, static_cast<int>(std::ceil(y0 - 0.5f))), b = std::min(H, static_cast<int>(std::ceil(y1 - 0.5f)));
         const Lume l = luci_.volume({cam_.p.x + c.dx * v.t, cam_.p.y + c.dy * v.t, v.base + 0.25f}, stato_.corrente);
         const std::uint8_t* tav = tab_->luce(l.tinta, std::clamp(l.livello + ((l.tremolo * guizzo_) >> 8) - static_cast<int>(v.t * 0.32f) + 4, 0, 63));
-        const std::uint8_t* col = ringhiera_->colonna(static_cast<int>(v.u * 127.99f));
+        const Immagine& im = v.im ? *v.im : *ringhiera_;
+        const std::uint8_t* col = im.colonna(static_cast<int>(v.u * 127.99f));
         for (int y = a; y < b; ++y) {
-            const std::uint8_t e = col[std::clamp(static_cast<int>((static_cast<float>(y) + 0.5f - y0) * passo), 0, ringhiera_->h - 1)];
+            const std::uint8_t e = col[std::clamp(static_cast<int>((static_cast<float>(y) + 0.5f - y0) * passo), 0, im.h - 1)];
             if (e != VUOTO && c.prof[y] > v.t) c.pix[y] = tav[e], c.prof[y] = v.t;
         }
     }

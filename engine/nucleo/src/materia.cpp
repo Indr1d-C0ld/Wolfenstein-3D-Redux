@@ -3,10 +3,12 @@
 #include <algorithm>
 #include <array>
 
+#include "nucleo/regole.hpp"
+
 namespace officina {
 
 const char* nome(Materia m) {
-    constexpr const char* n[] = {"pietra", "mattone", "intonaco", "legno", "ferro", "vetro", "stoffa", "coccio", "foglia", "terra", "osso", "acqua", "vino", "vapore", "fuso", "carne"};
+    constexpr const char* n[] = {"pietra", "mattone", "intonaco", "legno", "ferro", "vetro", "stoffa", "coccio", "foglia", "terra", "osso", "acqua", "vino", "vapore", "fuso", "carne", "nafta"};
     return n[static_cast<std::size_t>(m)];
 }
 
@@ -15,11 +17,11 @@ Materia materia(Sup s) {
         case Sup::mattone: case Sup::mattone_scuro: case Sup::mattone_rosso: case Sup::mattone_misto: case Sup::forno: return Materia::mattone;
         case Sup::cemento: case Sup::striscia: case Sup::intonaco: case Sup::soffitto: case Sup::tessera: return Materia::intonaco;
         case Sup::piastrella: return Materia::coccio;
-        case Sup::legno: case Sup::cassa: case Sup::cassa_bassa: return Materia::legno;
+        case Sup::legno: case Sup::cassa: case Sup::cassa_bassa: case Sup::breccia_legno: return Materia::legno;
         case Sup::lamiera: case Sup::rivetti: case Sup::pav_lamiera: case Sup::grata: case Sup::trave: case Sup::tubi: case Sup::ventola: case Sup::leva: case Sup::saracinesca: case Sup::uscita: case Sup::quadro:
         case Sup::acciaio: case Sup::divieto: case Sup::porta_acciaio: case Sup::binario: case Sup::porta: case Sup::porta_oro: case Sup::porta_arg: case Sup::porta_mag: case Sup::stipite: return Materia::ferro;
         case Sup::maiolica: return Materia::coccio;
-        case Sup::fuliggine: return Materia::mattone;
+        case Sup::fuliggine: case Sup::breccia: return Materia::mattone;
         case Sup::rotaie_x: case Sup::rotaie_y: return Materia::terra;
         case Sup::orologio: case Sup::tabellone: return Materia::vetro;
         case Sup::condotta: case Sup::pompa: case Sup::segnale: return Materia::ferro;
@@ -63,9 +65,31 @@ const Fibra* fibra(const std::string& n) {
         {"lampione", M::vetro, 40, 0, 1.18f, 0.13f, 0.9f, true, nullptr},   {"campana", M::ferro, 0, 0, 1.05f, 0.14f, 0.8f, false, nullptr},
         {"locomotiva", M::ferro, 0, 0, 1.05f, 0.42f, 0.0f, false, nullptr}, {"vagone", M::legno, 0, 0, 1.05f, 0.42f, 0.0f, false, nullptr},
         {"pianale", M::ferro, 0, 0, 0.62f, 0.42f, 0.0f, false, nullptr},
+        {"ribaltato", M::legno, 130, 0, 0.66f, 0.38f, 0.3f, false, nullptr}, {"panca_giu", M::legno, 110, 0, 0.32f, 0.38f, 0.4f, false, nullptr},
+        {"anta", M::ferro, 0, 0, 0.10f, 0.30f, 1.0f, false, nullptr},
         {"macerie", M::terra, 0, 0, 0.12f, 0.26f, 1.0f, false, nullptr}};
     const auto k = std::find_if(std::begin(v), std::end(v), [&n](const Fibra& f) { return n == f.nome; });
     return k == std::end(v) ? nullptr : &*k;
 }
+
+int tiene(const Fibra& f) {
+    const int quanto = in_vigore().ambiente[Regole::arredi];
+    return f.regge > 0 && quanto > 0 ? std::max(1, f.regge * quanto / 100) : 0;
+}
+
+namespace {
+struct Roba { const char* nome; int peso, prezzo; };
+constexpr Roba ROBA[] = {
+    {"vaso", 4, 45}, {"giara", 9, 70}, {"spighe", 5, 30}, {"piantana", 8, 85}, {"valigie", 12, 90}, {"remi", 9, 35}, {"alberello", 14, 40}, {"stendardo", 6, 120},
+    {"botte", 45, 110}, {"tavolo", 38, 180}, {"tavola", 40, 260}, {"ribaltato", 38, 180}, {"panca", 30, 75}, {"panca_giu", 30, 75}, {"branda", 34, 95}, {"fusto", 60, 140}, {"barile", 48, 160}, {"scafandro", 50, 900}, {"macerie", 0, 0}, {"boa", 0, 0},
+    {"armatura", 0, 1400}, {"lance", 0, 210}, {"lavabo", 0, 130}, {"lume", 0, 60}, {"lampada", 0, 25}, {"lampadario", 0, 750}, {"lampione", 0, 240}, {"radio", 0, 1100}, {"generatore", 0, 3200}, {"coltura", 0, 420}, {"barca", 0, 520}, {"cavo", 0, 160},
+    {"bombole", 0, 380}, {"stufa", 0, 200}};
+const Roba* roba(const std::string& n) {
+    const auto k = std::find_if(std::begin(ROBA), std::end(ROBA), [&n](const Roba& r) { return n == r.nome; });
+    return k == std::end(ROBA) ? nullptr : &*k;
+}
+}  // namespace
+int peso(const std::string& n) { const Roba* r = roba(n); return r ? r->peso : 0; }
+int prezzo(const std::string& n) { const Roba* r = roba(n); return r ? r->prezzo : 50; }
 
 }  // namespace officina

@@ -226,6 +226,15 @@ constexpr std::array<Obiettivo, OBIETTIVI> TAVOLA{{
     {"fischiato", "L'ha chiamato lui", "Supera il piano del Capostazione dopo che un treno ha travolto proprio lui.", ARGENTO, IN_VISTA, 1, [](const F& f) -> N { return ferrato(f) && f.mondo->g.capo_travolto > 0; }},
     {"clandestino", "Viaggio clandestino", "Supera un piano dello Scalo senza che nessuno si accorga di te.", ORO, IN_VISTA, 1, [](const F& f) -> N { return ferrato(f) && pieno(f) && !f.mondo->notato; }},
     {"biglietto", "Senza biglietto", "Fatti investire da un treno e supera il piano lo stesso.", BRONZO, NASCOSTO, 1, [](const F& f) -> N { return ferrato(f) && f.mondo->g.sfiorato > 0; }},
+    // --- rovine
+    {"breccia", "Porta di servizio", "Butta giù un muro.", FERRO, IN_VISTA, 1, somma<Conto::brecce>},
+    {"riparo", "Mobili resistenti", "Rovescia venti tavoli o panche.", BRONZO, IN_VISTA, 20, somma<Conto::ribaltati>},
+    {"al_volo", "Al volo", "Colpisci quindici nemici scagliando ciò che capita.", BRONZO, IN_VISTA, 15, somma<Conto::centrati>},
+    {"trasloco", "Trasloco", "Sfascia cento casse.", BRONZO, IN_VISTA, 100, somma<Conto::casse_rotte>},
+    {"sansone", "Sansone", "Abbatti dieci colonne.", ARGENTO, IN_VISTA, 10, somma<Conto::colonne>},
+    {"soffitto", "Soffitto basso", "Dieci nemici rimasti sotto un crollo.", ARGENTO, IN_VISTA, 10, somma<Conto::sepolti>},
+    {"conto_danni", "Mandatemi il conto", "Centomila marchi di danni alla proprietà.", ORO, IN_VISTA, 100000, somma<Conto::marchi>},
+    {"cantina", "Lume in cantina", "Dai fuoco alla nafta che cola da un fusto.", BRONZO, NASCOSTO, 1, somma<Conto::incendi>},
     // --- editor
     {"geometra", "Geometra", "Salva nell'editor una mappa che si può finire.", FERRO, IN_VISTA, 1, [](const F& f) -> N { return disegnata_bene(f); }},
     {"fabbro", "Fabbro", "Disegna una mappa con tre tipi di serratura.", BRONZO, IN_VISTA, 3, [](const F& f) -> N { return disegnata_bene(f) ? f.bozza->serrature : 0; }},
@@ -237,9 +246,9 @@ constexpr std::array<Obiettivo, OBIETTIVI> TAVOLA{{
     {"collana", "La collana", "Cinque mappe tue nella cartella.", ARGENTO, IN_VISTA, 5, [](const F& f) -> N { return f.mappe; }},
     {"assemblea", "Assemblea generale", "Disegna una mappa con tre comandanti, e che si possa finire lo stesso.", BRONZO, NASCOSTO, 3, [](const F& f) -> N { return disegnata_bene(f) ? f.bozza->capi : 0; }},
 }};
-constexpr const char* CAPITOLI[] = {"La notte", "I comandanti", "Ombra", "Assalto", "Armi", "Materia", "Segreti e tesori", "Raccolta", "Guardaroba", "Rigori", "Mestiere", "Incarichi", "Arsenale", "Cisterne", "Scalo", "Editor"};
+constexpr const char* CAPITOLI[] = {"La notte", "I comandanti", "Ombra", "Assalto", "Armi", "Materia", "Segreti e tesori", "Raccolta", "Guardaroba", "Rigori", "Mestiere", "Incarichi", "Arsenale", "Cisterne", "Scalo", "Rovine", "Editor"};
 constexpr const char* METALLI[] = {"Ferro", "Bronzo", "Argento", "Oro"};
-static_assert(static_cast<std::size_t>(Conto::QUANTI) <= 80);
+static_assert(static_cast<std::size_t>(Conto::QUANTI) <= 96);
 }  // namespace
 
 const char* nome(Capitolo c) { return CAPITOLI[static_cast<std::size_t>(c)]; }

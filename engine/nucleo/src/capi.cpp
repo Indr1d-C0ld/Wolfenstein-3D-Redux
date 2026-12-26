@@ -69,7 +69,7 @@ void Mondo::proiettile(const Punto& o, float ang, float alzo, int danno, const G
     const int quanto = danno + caso_.fino(7);
     const float resta = attraversa(o, dir, preso ? t : muro.preso ? muro.t : 50.0f, quanto);
     if (preso) ferisci(std::max(1, static_cast<int>(static_cast<float>(quanto) * resta)), di.p, colpa_di(di.tipo));
-    else if (muro.preso) impatto(muro, dir);
+    else if (muro.preso) impatto(muro, dir), causa_ = Causa::altrui, logora(muro, quanto);
     if (!preso && arriva && fuori < 0.8f && z > -0.2f && z < 1.2f) suona(Suono::sfiora, g.p, 0.5f);
 }
 

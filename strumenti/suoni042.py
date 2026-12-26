@@ -1,5 +1,5 @@
 """Suoni della stanza campione: spari CC0 gia' scelti per Ironward, il resto sintetizzato qui. Mono, 32 kHz, 16 bit.
-Uso: python3 strumenti/suoni042.py [nuovi | incarichi | obiettivi | riposo | arsenale | cisterne | scalo]"""
+Uso: python3 strumenti/suoni042.py [nuovi | incarichi | obiettivi | riposo | arsenale | cisterne | scalo | rovine]"""
 from pathlib import Path
 import shutil,wave
 import numpy as np
@@ -231,8 +231,19 @@ def scalo():
     d=1.5;q=t(d);s_=np.clip(q/.09,0,1);f=1+.035*(s_-1)-.03*np.clip((q-1.15)/.35,0,1);ph=np.cumsum(f)/F;e=np.minimum(1,q/.06)*np.clip((d-q)/.32,0,1)
     x=sum(np.sin(2*np.pi*h*ph+.25*np.sin(2*np.pi*5.5*q))*a for h,a in ((523,1.),(659,.85),(784,.75),(1046,.35),(1568,.2)))*.4+filtro(bianco(d,1230),1500,6500)*.45
     salva('fischio',x*e,.6)
+def rovine():
+    """Tappa 14. Un muro che viene giu' (schianto, pietre che rotolano, polvere), la lamiera che si piega, un mobile che cade."""
+    d=2.1;x=np.zeros(int(F*d));g=r(1300)
+    metti(x,filtro(bianco(.9,1301),120)*cade(.9,6)*3.2+filtro(bianco(.9,1302),200,1100)*cade(.9,9)*1.3,0)
+    for i in range(34):                                     # pietre: prima fitte e grosse, poi rade e piccole
+        k=.04+1.55*g.random()**1.7;f=g.uniform(220,520)*(1+.9*k);c=filtro(bianco(.13,1310+i),f,f*3.2)*cade(.13,40+22*k)+.5*tono(f*.7,.13,55);metti(x,c,k,g.uniform(.5,1.2)*(1.25-.55*k))
+    metti(x,filtro(bianco(1.9,1350),1400,5200)*np.minimum(1,t(1.9)/.12)*np.exp(-t(1.9)*2.1)*.32,.1);salva('frana',np.tanh(x*.55),.78)
+    d=.95;q=t(d);p=np.cumsum(1+.05*np.sin(2*np.pi*9*q)*np.exp(-q*5))/F;x=sum(np.sin(2*np.pi*h*p+i)*np.exp(-q*z)*a for i,(h,z,a) in enumerate(((143,5,.9),(231,6,1.),(387,8,.8),(612,10,.6),(975,14,.45),(1540,20,.3))))
+    x+=filtro(bianco(d,1360),500,3800)*cade(d,30)*1.1+filtro(bianco(d,1361),160)*cade(d,20)*1.8;metti(x,metallo([260,520,1130],.4,16,1362)*.5,.17);salva('lamiera',x,.66)
+    d=.55;x=filtro(bianco(d,1370),170)*cade(d,17)*3.+filtro(bianco(d,1371),350,1300)*cade(d,38)*.9+tono(96,d,16)*.8;metti(x,filtro(bianco(.2,1372),260,1000)*cade(.2,40),.11,.8);metti(x,filtro(bianco(.15,1373),300,1200)*cade(.15,50),.20,.45);salva('tonfo',x,.66)
 if __name__=='__main__':
     import sys
+    if sys.argv[1:2]==['rovine']:rovine();sys.exit()
     if sys.argv[1:2]==['arsenale']:arsenale();sys.exit()
     if sys.argv[1:2]==['cisterne']:cisterne();sys.exit()
     if sys.argv[1:2]==['scalo']:scalo();sys.exit()
@@ -241,4 +252,4 @@ if __name__=='__main__':
     elif sys.argv[1:2]==['incarichi']:incarichi()
     else:
         if sys.argv[1:2]!=['nuovi']:main()
-        nuovi();incarichi();obiettivi();riposo();arsenale();cisterne();scalo()
+        nuovi();incarichi();obiettivi();riposo();arsenale();cisterne();scalo();rovine()

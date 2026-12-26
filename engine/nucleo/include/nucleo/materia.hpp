@@ -7,7 +7,7 @@
 
 namespace officina {
 
-enum class Materia : std::uint8_t { pietra, mattone, intonaco, legno, ferro, vetro, stoffa, coccio, foglia, terra, osso, acqua, vino, vapore, fuso, carne, QUANTE };
+enum class Materia : std::uint8_t { pietra, mattone, intonaco, legno, ferro, vetro, stoffa, coccio, foglia, terra, osso, acqua, vino, vapore, fuso, carne, nafta, QUANTE };
 const char* nome(Materia m);
 Materia materia(Sup s);
 
@@ -21,6 +21,11 @@ struct Fibra {
     const char* dentro;                                     // che cosa a volte ne esce
 };
 const Fibra* fibra(const std::string& arredo);
+int tiene(const Fibra& f);                                  // il danno che lo rompe con le regole in vigore; 0 se non si rompe
+
+// Quanto pesa, in chili, ciò che si può afferrare: 0 se resta dov'è. Sotto i quindici si porta e si scaglia, sopra si trascina
+int peso(const std::string& arredo);
+int prezzo(const std::string& arredo);                      // quanto costa rifarlo, in marchi
 
 // Un colpo arrivato: chi disegna ne fa lo sbuffo giusto. verso è dove salta il materiale
 struct Urto { Punto p, verso; Materia che; float forza; std::uint32_t seme; };

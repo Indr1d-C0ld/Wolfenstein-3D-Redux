@@ -31,7 +31,7 @@ Mods live in `~/.local/share/Officina/stanza042/mod` on Linux and in `%APPDATA%\
 ~~~text
 mia-mod-1/
   mod.txt              name, author, version, description
-  regole.txt           rules: weapon and enemy values
+  regole.txt           rules: weapon, enemy and environment values
   immagini/            images: PNG, plus ancore.txt (anchors)
   suoni/               sounds: WAV
   palette/             .pal or .gpl
@@ -126,6 +126,21 @@ Enemies (`nemico`): `guardia` guard, `ss`, `ufficiale` officer, `mutante` mutant
 | `danno` | damage per shot | 0, 90 |
 | `piega` | how easily a hit staggers them, out of 100 | 0, 100 |
 | `saldo` | how much morale drives them: 0 never falls back | 0, 3 |
+
+Environment: write `ambiente` on its own, with no name after it. Values are percentages: 100 is the game as it is.
+
+| Entry | What it is | From, to |
+|---|---|---|
+| `muri` | how much walls, columns and crates withstand: 50 is half, 0 means they never give way | 0, 1000 |
+| `porte` | how much doors withstand; 0, they cannot be torn off | 0, 1000 |
+| `arredi` | how much furniture withstands; 0, it does not break | 0, 1000 |
+| `scoppi` | how hard explosions hit walls, columns, crates and doors | 0, 1000 |
+
+~~~text
+ambiente
+  muri 50
+  scoppi 200
+~~~
 
 ## When something is wrong
 

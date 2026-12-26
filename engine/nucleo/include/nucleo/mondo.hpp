@@ -36,7 +36,8 @@ enum class Suono : std::uint8_t {
     coltello, lama, lancio, rimbalzo, abbaio, ringhio, morso, guaito, ordine, grido, perfetta, inceppata, sfiora, trascina, giri, fiala, schianto, sveglia,
     colpo_legno, vetro, coccio, spruzzo, crollo, sfrigola, sfiato,
     incarico, mancato, innesco, scasso, morse, motore, gorgoglio, bussa,
-    sparo_doppietta, corda, sparo_razzo, getto, pianta, incendio, abbaglio, guazzo, scossa, idrovora, campana, treno, fischio, QUANTI
+    sparo_doppietta, corda, sparo_razzo, getto, pianta, incendio, abbaglio, guazzo, scossa, idrovora, campana, treno, fischio,
+    frana, lamiera, tonfo, QUANTI
 };
 const char* nome(Suono s);
 struct Evento { Suono suono; Punto p; float forza = 1; };
@@ -44,7 +45,7 @@ struct Evento { Suono suono; Punto p; float forza = 1; };
 // Un segno che resta: foro, macchia, bruciatura. faccia come in Colpito
 // giro: verso di uno schizzo o di un graffio, nel piano della faccia; forza: grandezza, 1 di norma
 struct Segno {
-    enum Tipo : std::uint8_t { foro, schizzo, bruciatura, pozza, cocci, chiazza, graffio };
+    enum Tipo : std::uint8_t { foro, schizzo, bruciatura, pozza, cocci, chiazza, graffio, squarcio };
     int cx, cy, faccia; float u, v; std::uint8_t tipo; std::uint32_t seme;
     Materia che = Materia::pietra; float giro = 0, forza = 1;
 };
@@ -57,14 +58,14 @@ enum class Parte : std::uint8_t { corpo, testa, braccio, gamba };
 
 // Ciò che si fa di buono, nel momento in cui lo si fa: da qui nasce l'esperienza
 struct Merito {
-    enum Tipo : std::uint8_t { caduto, testa, silenzio, sorpresa, lontano, scoppio, altrui, disarmato, fila, studio, segreto, cassa, tesoro, reperto, nemesi, comandante, incarico, QUANTI };
+    enum Tipo : std::uint8_t { caduto, testa, silenzio, sorpresa, lontano, scoppio, altrui, disarmato, fila, studio, segreto, cassa, tesoro, reperto, nemesi, comandante, incarico, ambiente, breccia, QUANTI };
     Tipo tipo; int punti;
 };
 const char* nome(Merito::Tipo t);
 // Con che cosa cade un nemico: prima le armi, nell'ordine dei modelli. Il fuoco che resta a terra è di chi l'ha acceso
-enum class Causa : std::uint8_t { pistola, mitra, fucile, rotante, doppietta, balestra, segnalatore, lanciafiamme, lama, scoppio, altrui, QUANTE };
+enum class Causa : std::uint8_t { pistola, mitra, fucile, rotante, doppietta, balestra, segnalatore, lanciafiamme, lama, scoppio, altrui, ambiente, QUANTE };
 // Chi o che cosa ha ferito chi gioca: prima i nemici, nell'ordine dei tipi. Da `scoppio` in poi protegge ciò che è ignifugo
-enum class Colpa : std::uint8_t { guardia, ss, ufficiale, mutante, cane, castellano, primario, fonditore, caduta, scoppio, fiamme, veleno, colata, palombaro, scossa, capostazione, treno, QUANTE };       // in fondo i nuovi: nei salvataggi sta il numero
+enum class Colpa : std::uint8_t { guardia, ss, ufficiale, mutante, cane, castellano, primario, fonditore, caduta, scoppio, fiamme, veleno, colata, palombaro, scossa, capostazione, treno, vapore, crollo, QUANTE };       // in fondo i nuovi: nei salvataggi sta il numero
 const char* nome(Colpa c);                                  // come si legge dopo «per colpa di»
 inline Colpa colpa_di(Tipo t) { return t == Tipo::palombaro ? Colpa::palombaro : t == Tipo::capostazione ? Colpa::capostazione : static_cast<Colpa>(t); }
 inline Causa causa_di(Modello m) { return static_cast<Causa>(static_cast<int>(m) - 1); }
@@ -118,6 +119,9 @@ struct Giocatore : Corredo {
     int fulminati = 0, pompate = 0, guadi = 0;       // passi nell'acqua; nemici presi dalla corrente nell'acqua; volte che ha mosso il comando delle pompe
     int travolti = 0, segnalati = 0, coperti = 0, capo_travolto = 0, sfiorato = 0;     // nemici presi dal treno; comandi del segnale mossi; colpi nascosti dal fragore; volte che il treno ha preso chi lo comanda; volte che ha preso chi gioca
     int ripresi = 0, accesi = 0, abbagliati = 0, sfondate = 0;           // dardi raccolti; nemici in fiamme e accecati; porte aperte a schioppettate
+    int tiene = -1;                        // l'arredo che si sta spostando a mani nude
+    int brecce = 0, colonne = 0, casse_rotte = 0, divelte = 0;           // muri, colonne, casse e porte buttati giù
+    int ribaltati = 0, lanci = 0, centrati = 0, spente = 0, rintocchi = 0, incendi = 0;      // tavoli rovesciati, cose scagliate, nemici presi, lampade spente a mano, campane, nafta accesa
     Punto occhio() const { return {p.x, p.y, p.z + occhi - scalino}; }
 };
 
@@ -237,6 +241,8 @@ struct Cosa {
     bool aperta = false;           // una cassa già aperta
     const Fibra* fatta = nullptr;  // di che cosa è fatto un arredo; niente per ciò che un colpo ignora
     int trema = 0;                 // tic di scossa dopo un colpo
+    std::uint8_t resti = 0;        // che cosa ne rimane a terra: 1 il moncone, 2 un lampadario caduto
+    int perde = 0;                 // un fusto bucato: tic di nafta che restano
     bool rotta = false;            // una lampada appesa resta al suo posto, spenta
 };
 
@@ -244,6 +250,7 @@ struct Porta {
     int x = 0, y = 0;
     enum Stato : std::uint8_t { chiusa, apre, aperta, chiude } stato = chiusa;
     int tempo = 0;                 // tic da quando e' aperta
+    bool divelta = false;          // strappata via da uno scoppio: lì non c'è più niente da chiudere
     bool sbloccata = false;        // la serratura e' gia' stata aperta una volta
 };
 
@@ -303,6 +310,19 @@ public:
     int tempo = 0;
     bool corrente = true, leva = false, invulnerabile = false;
     bool ricarica_sola = true;              // a caricatore vuoto si ricarica senza chiedere
+    // ciò che si rompe, si sposta e si scaglia: rovine.cpp
+    int tenuta(int x, int y) const;         // il danno che fa cedere una cella; 0 se non cede mai
+    float ferita(int x, int y) const;       // a che punto è, da 0 a 1
+    std::vector<int> cambiate;              // le celle che hanno cambiato forma, nell'ordine: chi disegna rifà la luce lì intorno
+    int danni = 0, sepolti = 0, ripari = 0; // quanto è costato al Reich, in marchi; nemici rimasti sotto un crollo; tavoli rovesciati da loro
+    struct Tiro { int cosa = -1, da = 0; Punto v; bool mio = false, preso = false, cade = false; float fondo = 0, alto = 0; };
+    std::vector<Tiro> tiri;                 // arredi in volo, o lampadari che vengono giù
+    struct Macchia { Punto p; float raggio = 0.2f; int fusto = 0; };
+    std::vector<Macchia> macchie;           // nafta a terra: aspetta una fiamma
+    enum class Maneggio : std::uint8_t { niente, ribalta, spegni, bevi, rintocca, abbatti };
+    Maneggio maneggio(const Cosa& c) const; // che cosa ci si fa con E
+    int cosa_davanti(bool da_prendere) const;       // l'arredo a portata: da afferrare con X, o da usare con E
+    int carico() const;                     // quanto pesa ciò che si ha in mano
     // l'acqua delle Cisterne: acqua.cpp
     bool pompe = true;                      // il comando; per aspirare serve anche la corrente
     float livello = -9;                     // il pelo, adesso
@@ -468,6 +488,28 @@ private:
     void danneggia_barile(std::size_t i, int danno);
     void grana(const Punto& p, Grana t, int quanti, float forza, const Punto& verso = {});
     // effetti.cpp
+    // rovine.cpp
+    void scalfisci(int x, int y, float danno, const Punto& p, int faccia, const Punto& da);      // da: la parte da cui arriva
+    void logora(const Colpito& k, int danno);                                          // un proiettile su una parete
+    void sbreccia(const Punto& p, int danno, float raggio);
+    void cede(int x, int y, const Punto& da);
+    void abbatte_colonna(int x, int y);
+    void sfascia(int x, int y);
+    void divelle(int x, int y, const Punto& da);
+    void mucchio(const Punto& p);
+    void travolge_crollo(const Punto& p, float raggio, int danno, int suo);
+    void scende_da(const Punto& p);
+    void ribalta(std::size_t i, float ang);
+    void spegne(std::size_t i, const Fibra& f, bool rotta);
+    bool maneggia();
+    void afferra(const Comandi& c);
+    void molla(float forza);
+    void muovi_tiri();
+    void reagisce_cosa(std::size_t i, const Punto& p, const Punto& d, int danno);
+    void divampa_macchia(std::size_t i, Causa di);
+    void muovi_macchie();
+    void sfascia_davanti(const Guardia& a);
+    bool si_ripara(Guardia& a, float d);
     void impatto(const Colpito& k, const Punto& dir, float forza = 1, bool muto = false);
     void schegge(const Punto& p, const Punto& verso, Materia che, float forza);
     void urta(std::size_t i, const Punto& p, const Punto& d, int danno);                // un colpo su un arredo
@@ -507,6 +549,9 @@ private:
     struct Botto { Punto p; int fra, danno; float raggio; int suo; };
     std::vector<Botto> botti_;              // un deposito non salta tutto insieme
     std::vector<std::pair<int, float>> galleggia_;      // cosa, e la quota a cui si posa quando l'acqua manca
+    std::vector<float> ferite_;    // per cella, il danno preso fin qui
+    float strascico_ = 0;
+    int mucchi_ = 0;
     std::vector<int> aperte_;      // celle sotto il cielo, dove piove
 };
 

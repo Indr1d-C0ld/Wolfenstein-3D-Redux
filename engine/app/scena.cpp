@@ -116,7 +116,7 @@ void Scena::aspetto(int i) {
     for (const char* s : FILE_SERIE) ris_.leggi(dati_ + "/serie/" + s);
     if (a.serie == "classica") ris_.leggi(dati_ + "/locale/guardia.pak"), ris_.leggi(dati_ + "/locale/cast.pak");
     if (a.serie == "classica" && std::filesystem::exists(dati_ + "/locale/pareti.pak")) ris_.leggi(dati_ + "/locale/pareti.pak");
-    constexpr const char* muri[][2] = {{"pietra", "cemento"}, {"pietra_alta", "cemento"}, {"muschio", "cemento"}, {"marmo", "cemento"}, {"marmo_crepa", "cemento"}, {"marmo_scarico", "cemento"}, {"carta", "cemento"}, {"blu", "cemento"}, {"blu_alta", "cemento"}, {"cella_blu", "saracinesca"}, {"cella_ossa", "saracinesca"}, {"legno", "cassa"}, {"acciaio", "lamiera"}, {"divieto", "lamiera"}, {"porta_acciaio", "rivetti"}, {"mattone_rosso", "mattone"}, {"mattone_misto", "mattone"}, {"roccia", "cemento"}, {"tessera", "mattone"}, {"intonaco", "cemento"}, {"grigio", "pavimento"}, {"binario", "lamiera"}};
+    constexpr const char* muri[][2] = {{"breccia", "mattone"}, {"breccia_pietra", "cemento"}, {"breccia_legno", "cassa"}, {"calcinacci", "pavimento"}, {"pietra", "cemento"}, {"pietra_alta", "cemento"}, {"muschio", "cemento"}, {"marmo", "cemento"}, {"marmo_crepa", "cemento"}, {"marmo_scarico", "cemento"}, {"carta", "cemento"}, {"blu", "cemento"}, {"blu_alta", "cemento"}, {"cella_blu", "saracinesca"}, {"cella_ossa", "saracinesca"}, {"legno", "cassa"}, {"acciaio", "lamiera"}, {"divieto", "lamiera"}, {"porta_acciaio", "rivetti"}, {"mattone_rosso", "mattone"}, {"mattone_misto", "mattone"}, {"roccia", "cemento"}, {"tessera", "mattone"}, {"intonaco", "cemento"}, {"grigio", "pavimento"}, {"binario", "lamiera"}};
     for (const auto& k : muri) ris_.ripiego(k[0], k[1]);
     guai_mod.clear();
     for (const Coperte::Figura& f : mod_->figure) if (const std::string s = ris_.copri(f.nome, f.g, f.ancora); !s.empty()) guai_mod.push_back({f.di, "immagini/" + f.nome + ".png: " + s});
@@ -128,11 +128,11 @@ void Scena::aspetto(int i) {
     constexpr std::uint8_t F[8][3] = {{9, 11, 14}, {20, 23, 28}, {33, 37, 44}, {50, 55, 63}, {71, 77, 86}, {98, 104, 113}, {133, 139, 146}, {186, 190, 194}};
     for (std::size_t k = 0; k < acciaio_.size(); ++k) acciaio_[k] = tab_.vicino(F[k][0], F[k][1], F[k][2]);
     for (std::size_t k = 0; k < 10; ++k) grani_[k] = tab_.vicino(g[k][0], g[k][1], g[k][2]);
-    constexpr int P[static_cast<std::size_t>(Materia::QUANTE)][3] = {{156, 150, 142}, {176, 104, 76}, {196, 188, 172}, {168, 116, 66}, {150, 156, 162}, {164, 204, 206}, {150, 136, 128}, {198, 144, 108}, {70, 116, 50}, {116, 98, 76}, {206, 190, 158}, {124, 158, 178}, {120, 22, 46}, {200, 204, 206}, {255, 166, 52}, {140, 14, 12}};
+    constexpr int P[static_cast<std::size_t>(Materia::QUANTE)][3] = {{156, 150, 142}, {176, 104, 76}, {196, 188, 172}, {168, 116, 66}, {150, 156, 162}, {164, 204, 206}, {150, 136, 128}, {198, 144, 108}, {70, 116, 50}, {116, 98, 76}, {206, 190, 158}, {124, 158, 178}, {120, 22, 46}, {200, 204, 206}, {255, 166, 52}, {140, 14, 12}, {34, 28, 30}};
     for (std::size_t k = 0; k < static_cast<std::size_t>(Materia::QUANTE); ++k) pezzi_[k] = tab_.vicino(P[k][0], P[k][1], P[k][2]);
 }
 
-void Scena::nuova() { resa_.pulisci_segni(), resa_.riaccendi(), buie_ = 0, sbuffi_.clear(), scossa_ = calore_ = 0, scoppi_.clear(), prima_.clear(), ora_.clear(), messaggio_.clear(), avvisi_.clear(), viste_.clear(), chiavi_ = tesori_ = 0, rivelata_ = false; }
+void Scena::nuova() { resa_.pulisci_segni(), resa_.riaccendi(), buie_ = cambiate_ = 0, sbuffi_.clear(), scossa_ = calore_ = 0, scoppi_.clear(), prima_.clear(), ora_.clear(), messaggio_.clear(), avvisi_.clear(), viste_.clear(), chiavi_ = tesori_ = 0, rivelata_ = false; }
 
 float Scena::esposizione(const Mondo& m, const Punto& p) const {
     const Lume l = resa_.luci().volume({p.x, p.y, p.z + 0.4f}, m.corrente);
@@ -170,6 +170,7 @@ void Scena::tic(Mondo& m) {
     std::erase_if(sbuffi_, [](const Sbuffo& q) { return q.da >= (q.forza > 1.9f ? 32 : 24); });
     for (const Urto& u : m.urti) if (sbuffi_.size() < 96) sbuffi_.push_back({u.p, u.che, u.forza, 0, u.seme % 2 == 1});
     for (; buie_ < m.buie.size(); ++buie_) resa_.spegni(m.buie[buie_]);
+    for (const int w = m.mappa().larghezza(); cambiate_ < m.cambiate.size(); ++cambiate_) resa_.cambia(m.cambiate[cambiate_], m.mappa().at(m.cambiate[cambiate_] % w, m.cambiate[cambiate_] / w));
     scossa_ *= 0.92f, calore_ *= 0.988f;
     if (m.g.da_sparo == 0) { constexpr float SCALDA[] = {0, 0.20f, 0.13f, 0.62f, 0.07f, 0.75f, 0, 0.55f, 0.02f};
         static_assert(std::size(SCALDA) == MODELLI + 1);
@@ -335,7 +336,20 @@ void Scena::disegna(Tela& t, const Mondo& m, float fra, bool in_mano) {
                 figure_.push_back({nullptr, {p.x + std::cos(a) * 0.16f, p.y + std::sin(a) * 0.16f, p.z + 0.05f + 0.5f * u}, 0, Figura::accesa, ui_[r == Rarita::unico ? rosso : ambra], 0.012f * (1 - u), 0.02f * (1 - u)});
             }
     };
-    for (const Cosa& c : m.cose) {
+    // lo stesso arredo, ma con i colpi che ha preso: 1 e 2 sono i danni, 3 il moncone, 4 un lampadario a terra
+    auto rovinato = [&](const std::string& n, const Punto& p, float ang, int stadio, int seme) -> const Immagine& {
+        const int v = vista_di(ang, p, cam.p, 16);
+        const std::string intero = "oggetto." + n;
+        return ris_.rovinata(ris_.trova(intero) ? intero : intero + "." + std::to_string(v), stadio, seme % 3, v);
+    };
+    // ciò che è a portata di E o di X si schiarisce appena
+    const int sotto_mano = m.esito == Esito::in_corso && imp.inviti && g.tiene < 0 ? std::max(m.cosa_davanti(false), m.cosa_davanti(true)) : -1;
+    for (std::size_t n = 0; n < m.cose.size(); ++n) {
+        const Cosa& c = m.cose[n];
+        if (!c.presente && c.resti && c.nome != "macerie") {
+            figure_.push_back({&rovinato(c.nome, c.p, c.ang, c.resti == 2 ? 4 : 3, static_cast<int>(n)), c.p, FIGURA, Figura::piena, 0, 0, 0, -4, true});
+            continue;
+        }
         if (!c.presente) continue;
         const bool sospesa = c.gruppo >= 0;                 // le offerte di una cassa stanno sollevate, a portata d'occhio
         const float trema = c.trema > 0 ? std::sin(static_cast<float>(m.tempo) * 2.1f) * 0.0022f * static_cast<float>(c.trema) : 0.0f;       // un colpo lo fa oscillare
@@ -416,7 +430,11 @@ void Scena::disegna(Tela& t, const Mondo& m, float fra, bool in_mano) {
                     else if (m.corrente && !arriva) alone(lume, 5, 0.45f, 0.05f);
                     break;
                 }
-                figure_.push_back({&arredo(c.nome, c.p, c.ang), posto, FIGURA, Figura::piena, 0, 0, 0, c.rotta ? -12 : 0, c.rotta}); break;
+                {
+                    const int regge = c.fatta ? tiene(*c.fatta) : 0, stadio = c.danno <= 0 || regge <= 0 ? 0 : 3 * c.danno >= 2 * regge ? 2 : 4 * c.danno >= regge ? 1 : 0;
+                    const int luce = c.rotta ? -12 : static_cast<int>(n) == sotto_mano ? 5 : 0;
+                    figure_.push_back({stadio ? &rovinato(c.nome, c.p, c.ang, stadio, static_cast<int>(n)) : &arredo(c.nome, c.p, c.ang), posto, FIGURA, Figura::piena, 0, 0, 0, luce, c.rotta}); break;
+                }
         }
     }
     for (const Bomba& b : m.bombe) {                        // in aria gira su se stessa, a terra rotola e si ferma
@@ -501,7 +519,9 @@ void Scena::disegna(Tela& t, const Mondo& m, float fra, bool in_mano) {
         figure_.push_back({&im("urto." + std::string(nome(q.che)) + "." + std::to_string(quadro)), {q.p.x + dx / d * avanti, q.p.y + dy / d * avanti, q.p.z + dz / d * avanti}, scala, velata ? Figura::meta : acceso ? Figura::accesa : Figura::piena, 0, 0, 0, 6});
         if (acceso && q.da < 5) alone(q.p, q.che == Materia::vetro ? 1 : 0, 0.55f * q.forza, 0.14f);
     }
-    for (const Particella& p : m.grani) {
+    for (std::size_t n = 0; n < m.grani.size(); ++n) {
+        const Particella& p = m.grani[n];
+        if ((p.tipo == Grana::scheggia || p.tipo == Grana::polvere) && static_cast<int>(p.forma) * 37 % 100 >= imp.detriti) continue;       // la forma resta la stessa finché vive: chi manca manca sempre
         const float eta = static_cast<float>(p.vita) / static_cast<float>(p.durata), grezza = static_cast<float>(p.forma) / 255.0f;
         const auto che = static_cast<std::size_t>(p.che);
         const bool ferma = p.v.x == 0 && p.v.y == 0 && p.v.z == 0;
@@ -905,10 +925,19 @@ void Scena::interfaccia(Tela& t, const Mondo& m, bool mirino) {
         break;
     }
     const bool alle_spalle = m.preda() >= 0 && g.lama == 0;
-    const char* invito = alle_spalle ? "V  Elimina in silenzio" : g.trascina >= 0 ? "X  Lascia il corpo" : m.davanti() == Uso::leva ? "E  Apri la saracinesca" : m.davanti() == Uso::quadro ? (m.corrente ? "E  Stacca la corrente" : "E  Riattacca la corrente") : m.davanti() == Uso::pompa ? (m.pompe ? "E  Ferma le pompe: l'acqua sale" : "E  Accendi le pompe: l'acqua scende") : m.davanti() == Uso::segnale ? (m.via_libera ? "E  Chiudi la linea: i treni si fermano" : "E  Dai via libera: arriva un treno") : m.davanti() == Uso::uscita ? "E  Sali sul montacarichi"
+    const char* invito = alle_spalle ? "V  Elimina in silenzio" : g.trascina >= 0 ? "X  Lascia il corpo" : g.tiene >= 0 ? (m.carico() <= 15 ? "X  Posa    SPARA  Scaglia" : "X  Lascia    SPARA  Spingi via") : m.davanti() == Uso::leva ? "E  Apri la saracinesca" : m.davanti() == Uso::quadro ? (m.corrente ? "E  Stacca la corrente" : "E  Riattacca la corrente") : m.davanti() == Uso::pompa ? (m.pompe ? "E  Ferma le pompe: l'acqua sale" : "E  Accendi le pompe: l'acqua scende") : m.davanti() == Uso::segnale ? (m.via_libera ? "E  Chiudi la linea: i treni si fermano" : "E  Dai via libera: arriva un treno") : m.davanti() == Uso::uscita ? "E  Sali sul montacarichi"
                          : m.davanti() == Uso::saracinesca ? (m.mappa().sale.empty() ? "Chiusa. La leva è sul ballatoio, accanto all'altoforno" : "Saracinesca chiusa. Cerca la leva")
                          : m.davanti() == Uso::porta ? (m.serratura() == Serra::oro ? "Serve la chiave d'oro" : m.serratura() == Serra::argento ? "Serve la chiave d'argento" : m.serratura() == Serra::magnete ? "Porta magnetica. Stacca la corrente al quadro" : "E  Apri") : nullptr;
     if (!invito && m.vicina() < 0 && m.corpo() >= 0 && m.allarme == 0) invito = "X  Trascina il corpo";
+    if (!invito && m.vicina() < 0 && g.tiene < 0) {         // gli arredi: prima quello che ci si fa, poi se si può prendere
+        if (const int k = m.cosa_davanti(false); k >= 0) {
+            constexpr const char* GESTI[] = {nullptr, "E  Rovescia", "E  Spegni", "E  Bevi", "E  Suona", "E  Butta giù"};
+            invito = GESTI[static_cast<std::size_t>(m.maneggio(m.cose[static_cast<std::size_t>(k)]))];
+        } else if (const int p = m.cosa_davanti(true); p >= 0) {
+            const Cosa& c = m.cose[static_cast<std::size_t>(p)];
+            invito = peso(c.tipo == Cosa::barile ? "barile" : c.nome) <= 15 ? "X  Raccogli" : "X  Sposta";
+        }
+    }
     if (!invito && m.esito == Esito::in_corso) targhetta(t, m);
     if (invito && imp.inviti && m.esito == Esito::in_corso) {
         const std::string detto = legenda.frase(invito, col_pad);

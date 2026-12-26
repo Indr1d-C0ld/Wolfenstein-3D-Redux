@@ -32,6 +32,7 @@ constexpr Regola TAVOLA[] = {
     {C::immagine, "dondolio", "Dondolio del passo", "Quanto ondeggiano la vista e l'arma camminando. A zero la vista resta ferma.", &I::dondolio, R::percento, 0, 150, 10},
     {C::immagine, "scossa", "Scossa delle esplosioni", "Quanto trema la vista quando scoppia qualcosa vicino.", &I::scossa, R::percento, 0, 150, 10},
     {C::immagine, "lampi", "Lampi", "Quanto rischiarano la stanza spari, scoppi e fuochi. Da abbassare se la luce che lampeggia ti dà fastidio.", &I::lampi, R::percento, 0, 100, 10},
+    {C::immagine, "detriti", "Detriti", "Quante schegge volano e quante ne restano a terra. Meno detriti, più immagini al secondo sui computer lenti.", &I::detriti, R::percento, 0, 100, 10},
     {C::immagine, "ferita", "Bordo rosso quando ti colpiscono", "Il segno che dice da che parte arriva il colpo resta comunque.", &I::ferita, R::sino, 0, 1, 1},
     {C::immagine, "arma_in_vista", "Arma in mano", "Toglierla libera la vista, e le istantanee.", &I::arma, R::scelta, 0, 1, 1, "nascosta|in vista"},
     {C::immagine, "misure", "Misure tecniche", "Immagini al secondo, tempo di disegno, colori usati e seme. Anche con F3.", &I::misure, R::sino, 0, 1, 1},

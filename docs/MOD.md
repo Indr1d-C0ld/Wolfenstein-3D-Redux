@@ -31,7 +31,7 @@ Le mod stanno in `~/.local/share/Officina/stanza042/mod` su Linux e in `%APPDATA
 ~~~text
 mia-mod-1/
   mod.txt              nome, autore, versione, descrizione
-  regole.txt           le misure di armi e nemici
+  regole.txt           le misure di armi, nemici e ambiente
   immagini/            PNG, più ancore.txt
   suoni/               WAV
   palette/             .pal o .gpl
@@ -126,6 +126,21 @@ Nemici: `guardia` `ss` `ufficiale` `mutante` `cane` `castellano` `primario` `fon
 | `danno` | per colpo | 0, 90 |
 | `piega` | quanto facilmente un colpo lo ferma, su cento | 0, 100 |
 | `saldo` | quanto il morale lo guida: 0 non arretra mai | 0, 3 |
+
+Ambiente: si scrive `ambiente` da solo, senza un nome accanto. I valori sono in percento: 100 è il gioco com’è.
+
+| Voce | Che cos’è | Da, a |
+|---|---|---|
+| `muri` | quanto reggono muri, colonne e casse: 50 è la metà, 0 vuol dire che non cedono mai | 0, 1000 |
+| `porte` | quanto reggono le porte; 0, non si divelgono | 0, 1000 |
+| `arredi` | quanto reggono gli arredi; 0, non si rompono | 0, 1000 |
+| `scoppi` | quanto pesano le esplosioni su muri, colonne, casse e porte | 0, 1000 |
+
+~~~text
+ambiente
+  muri 50
+  scoppi 200
+~~~
 
 ## Quando qualcosa non va
 

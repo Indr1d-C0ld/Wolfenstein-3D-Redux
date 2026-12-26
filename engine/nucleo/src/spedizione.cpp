@@ -10,7 +10,7 @@
 namespace officina {
 
 namespace {
-constexpr int VERSIONE = 4;                                 // la 2 pescava fra tre quartieri, la 3 fra quattro: si leggono ancora
+constexpr int VERSIONE = 5;                                 // fino alla 4 nessuno cadeva per mano dell'arredamento; la 2 pescava fra tre quartieri, la 3 fra quattro: si leggono ancora
 
 std::uint32_t mescola(std::uint32_t a, std::uint32_t b) {
     std::uint32_t h = a * 0x9e3779b1u ^ (b + 1u) * 0x85ebca77u;
@@ -315,8 +315,8 @@ std::optional<Spedizione> Spedizione::leggi(const std::string& testo) {
             t.riga = n(0, RIGHE - 1), t.colonna = n(0, 2), t.superato = n(0, 1), t.voto = static_cast<char>(n('-', 'Z'));
             for (int* v : {&t.secondi, &t.abbattuti, &t.nemici, &t.silenziose, &t.sparati, &t.a_segno, &t.subiti, &t.salute}) *v = n(0, 9999999);
             t.colpa = static_cast<Colpa>(n(0, static_cast<int>(Colpa::QUANTE))), t.fatto = static_cast<Incarico>(n(0, static_cast<int>(Incarico::QUANTI) - 1));
-            if ((versione == 2 && t.colpa == Colpa::palombaro) || (versione == 3 && t.colpa == Colpa::capostazione)) t.colpa = Colpa::QUANTE;       // quel numero voleva dire nessuno
-            for (int& v : t.per_causa) v = n(0, 9999);
+            if ((versione == 2 && t.colpa == Colpa::palombaro) || (versione == 3 && t.colpa == Colpa::capostazione) || (versione == 4 && t.colpa == Colpa::vapore)) t.colpa = Colpa::QUANTE;       // quel numero voleva dire nessuno
+            for (std::size_t k = 0; k < t.per_causa.size() - (versione < 5); ++k) t.per_causa[k] = n(0, 9999);
             if (q && r.diario.size() < DIARIO && t.colonna < static_cast<int>(r.piani[static_cast<std::size_t>(t.riga)].size())) r.diario.push_back(t);
         } else if (parola == "fine") { fine = true; continue; }
         else return {};
@@ -340,7 +340,7 @@ std::optional<Spedizione> Spedizione::leggi(const std::string& testo) {
 std::string riepilogo(const Spedizione& s, const Contorno& c) {
     constexpr const char* LUOGO[] = {"castello", "bunker", "officine", "cisterne", "scalo"};
     constexpr const char* MISURA[] = {"piccolo", "medio", "grande"};
-    constexpr const char* CON[] = {"pistola", "mitra", "fucile", "rotante", "doppietta", "balestra", "lanciarazzi", "lanciafiamme", "coltello", "scoppi", "fuoco amico"};
+    constexpr const char* CON[] = {"pistola", "mitra", "fucile", "rotante", "doppietta", "balestra", "lanciarazzi", "lanciafiamme", "coltello", "scoppi", "fuoco amico", "arredamento e crolli"};
     static_assert(std::size(CON) == static_cast<std::size_t>(Causa::QUANTE));
     auto ore = [](int sec) { char t[16]; std::snprintf(t, sizeof t, "%d:%02d", sec / 60, sec % 60); return std::string(t); };
     auto quanti = [](int n, const char* uno, const char* tanti) { return std::to_string(n) + " " + (n == 1 ? uno : tanti); };

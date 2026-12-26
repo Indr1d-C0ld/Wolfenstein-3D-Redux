@@ -19,7 +19,8 @@ const Resa_colpo& resa(Materia m) {
         {6, 4, 5, 0.030f, Suono::colpo_muro, 0.7f},      {8, 1, 6, 0.028f, Suono::colpo_muro, 0.7f},   {7, 0, 8, 0.022f, Suono::colpo_muro, 0.7f},     {9, 0, 2, 0.032f, Suono::colpo_legno, 0.8f},
         {1, 13, 1, 0.040f, Suono::colpo_metallo, 0.7f},  {12, 3, 0, 0.026f, Suono::vetro, 0.8f},       {6, 0, 3, 0.014f, Suono::colpo_muro, 0.35f},    {9, 1, 3, 0.028f, Suono::coccio, 0.6f},
         {8, 0, 0, 0.016f, Suono::colpo_muro, 0.25f},     {5, 0, 9, 0.024f, Suono::colpo_muro, 0.6f},   {6, 0, 2, 0.026f, Suono::colpo_legno, 0.6f},    {0, 0, 0, 0.030f, Suono::spruzzo, 0.7f},
-        {0, 0, 0, 0.030f, Suono::spruzzo, 0.7f},         {0, 0, 0, 0.020f, Suono::sfiato, 0.6f},       {0, 0, 0, 0.040f, Suono::spruzzo, 0.6f},        {0, 0, 0, 0.020f, Suono::colpo_carne, 1.0f}};
+        {0, 0, 0, 0.030f, Suono::spruzzo, 0.7f},         {0, 0, 0, 0.020f, Suono::sfiato, 0.6f},       {0, 0, 0, 0.040f, Suono::spruzzo, 0.6f},        {0, 0, 0, 0.020f, Suono::colpo_carne, 1.0f},
+        {0, 0, 0, 0.024f, Suono::spruzzo, 0.6f}};
     return v[static_cast<std::size_t>(m)];
 }
 }  // namespace
@@ -38,7 +39,7 @@ void Mondo::grana(const Punto& p, Grana t, int quanti, float forza, const Punto&
 void Mondo::schegge(const Punto& p, const Punto& verso, Materia che, float forza) {
     const Resa_colpo& r = resa(che);
     const auto quante = [forza](int n) { return static_cast<int>(static_cast<float>(n) * forza + 0.5f); };
-    if (che == Materia::acqua || che == Materia::vino) {
+    if (che == Materia::acqua || che == Materia::vino || che == Materia::nafta) {
         const std::size_t da = grani.size();
         grana(p, Grana::goccia, quante(12), 0.030f, {verso.x, verso.y, 0.9f});
         for (std::size_t i = da; i < grani.size(); ++i) grani[i].che = che;
@@ -133,9 +134,10 @@ void Mondo::urta(std::size_t i, const Punto& p, const Punto& d, int danno) {
     suona(resa(f.che).voce, p, resa(f.che).forte);
     c.trema = 9;
     if (c.nome == "botte" && getti.size() < 24) getti.push_back({p, {-d.x, -d.y, 0}, Materia::vino, 160});
-    if (!f.regge) return;
+    reagisce_cosa(i, p, d, danno);
+    if (!tiene(f)) return;
     c.danno += danno;
-    if (c.danno >= f.regge) rompi(i, d);
+    if (c.danno >= tiene(f)) rompi(i, d);
 }
 
 void Mondo::rompi(std::size_t i, const Punto& d) {
@@ -144,6 +146,8 @@ void Mondo::rompi(std::size_t i, const Punto& d) {
     const Fibra& f = *c.fatta;
     const Punto p = c.p;
     const std::string che = c.nome;
+    danni += prezzo(che);
+    if (g.tiene == static_cast<int>(i)) g.tiene = -1;
     if (c.tipo == Cosa::lavoro) {                           // resta lì, rotto: e rotto va bene lo stesso
         for (int k = 0; k < 3; ++k) schegge({p.x + vista_.fra(-0.5f, 0.5f) * f.largo, p.y + vista_.fra(-0.5f, 0.5f) * f.largo, p.z + f.basso + (f.alto - f.basso) * (0.2f + 0.3f * static_cast<float>(k))}, {d.x * 0.7f, d.y * 0.7f, 0.7f}, f.che, 1.2f);
         urti.push_back({{p.x, p.y, p.z + 0.5f * (f.basso + f.alto)}, {0, 0, 1}, f.che, 2.0f, vista_.intero()});
@@ -155,7 +159,7 @@ void Mondo::rompi(std::size_t i, const Punto& d) {
         return;
     }
     const bool appeso = f.basso > 0.6f || f.alto < 0;
-    c.presente = appeso, c.rotta = appeso, c.fatta = nullptr, c.trema = 24, ++rotti;
+    c.presente = appeso, c.rotta = appeso, c.fatta = nullptr, c.trema = 24, c.resti = !appeso, ++rotti;
     const float su = f.basso + (f.alto - f.basso) * 0.5f;
     for (int k = 0; k < 3; ++k) {
         const float z = p.z + f.basso + (f.alto - f.basso) * (0.2f + 0.3f * static_cast<float>(k));
@@ -171,22 +175,9 @@ void Mondo::rompi(std::size_t i, const Punto& d) {
         if (f.che == Materia::foglia) resti(Segno::cocci, Materia::terra, 1.0f);
         resti(Segno::cocci, f.che, std::clamp(f.largo / 0.20f, 0.7f, 1.5f));
     }
-    if (f.lume) {                                           // la luce più vicina era la sua
-        int chi = -1;
-        float meglio = 0.9f;
-        for (std::size_t k = 0; k < m_.luci.size(); ++k) {
-            const Luce& l = m_.luci[k];
-            if (const float lon = std::hypot(l.p.x - p.x, l.p.y - p.y); l.raggio > 0 && l.gruppo != Gruppo::emergenza && lon < meglio) meglio = lon, chi = static_cast<int>(k);
-        }
-        if (chi >= 0) {
-            Luce& l = m_.luci[static_cast<std::size_t>(chi)];
-            if (l.gruppo == Gruppo::elettrica && corrente && getti.size() < 24) getti.push_back({{p.x, p.y, p.z + su}, {0, 0, -0.6f}, Materia::ferro, 55}), suona(Suono::sfrigola, p, 0.6f);
-            l.r = l.g = l.b = l.raggio = 0;
-            buie.push_back(chi);
-        }
-    }
-    if (che == "tavolo" || che == "tavola")                 // ciò che stava sopra finisce a terra
-        for (Cosa& q : cose) if (q.presente && q.p.z > p.z + 0.3f && q.p.z < p.z + 0.62f && std::hypot(q.p.x - p.x, q.p.y - p.y) < 0.45f) q.p.z = p.z, q.trema = 12;
+    if (f.lume) spegne(i, f, true);
+    if (che == "lampadario") tiri.push_back({static_cast<int>(i), 0, {}, true, false, true, p.z - f.basso, f.basso});          // si stacca, e sotto c'è chi c'è
+    scende_da(p);                                           // ciò che stava sopra finisce a terra
     suona(f.che == Materia::legno ? Suono::crollo : f.che == Materia::ferro ? Suono::colpo_metallo : resa(f.che).voce, p, f.che == Materia::foglia || f.che == Materia::stoffa ? 0.6f : 1.2f);
     rumore(p, 8.0f);
     if (f.dentro && caso_.fino(100) < 18) {
@@ -255,10 +246,11 @@ void Mondo::scoppia(const Punto& p, int danno, float raggio, int suo, bool nemic
         const float u = forza({q.x, q.y, q.z + (f.basso + f.alto) * 0.5f}), l = std::max(0.1f, std::hypot(q.x - p.x, q.y - p.y));
         if (u <= 0) continue;
         cose[k].trema = 16;
-        if (!f.regge) continue;
+        if (!tiene(f)) { reagisce_cosa(k, {q.x, q.y, q.z + 0.3f}, {(q.x - p.x) / l, (q.y - p.y) / l, 0}, static_cast<int>(static_cast<float>(danno) * u * 1.6f)); continue; }
         cose[k].danno += static_cast<int>(static_cast<float>(danno) * u * 1.6f);
-        if (cose[k].danno >= f.regge) rompi(k, {(q.x - p.x) / l, (q.y - p.y) / l, 0.3f});
+        if (cose[k].danno >= tiene(f)) rompi(k, {(q.x - p.x) / l, (q.y - p.y) / l, 0.3f});
     }
+    sbreccia(p, danno, raggio);
 }
 
 // --- ogni tic ---------------------------------------------------------------------------------------------------------

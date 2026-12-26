@@ -187,7 +187,7 @@ void Mondo::sparo_nemico(Guardia& a) {
     const int danno = tratti(a.tipo).danno + caso_.fino(7);
     const float resta = attraversa(o, dir, preso ? t : muro.preso ? muro.t : 50.0f, danno);      // un arredo di mezzo ne ferma una parte
     if (preso) ferisci(std::max(1, static_cast<int>(static_cast<float>(danno) * resta)), a.p, colpa_di(a.tipo));
-    else if (muro.preso) impatto(muro, dir);
+    else if (muro.preso) impatto(muro, dir), causa_ = Causa::altrui, logora(muro, danno);
     if (!preso && arriva && fuori < 0.8f && z > -0.2f && z < 1.2f) suona(Suono::sfiora, g.p, 0.5f);
 }
 
@@ -276,7 +276,7 @@ void Mondo::guardia(std::size_t i) {
 
     if (!vede && a.allertata && !a.previsto && a.da_vista == 25 && !capo(a.tipo)) a.previsto = true, a.cerca = static_cast<int>(0.4f + 2.2f * a.animo.disciplina + 3.4f * a.animo.acume), prevede(a);
     if (a.tipo == Tipo::cane) return cane(a, vede, d);
-    if (capo(a.tipo)) return capo_agisce(a, vede, d);
+    if (capo(a.tipo)) return sfascia_davanti(a), capo_agisce(a, vede, d);
     if (!a.allertata && a.tempo % 10 == static_cast<int>(i) % 10) scorge(a, i);
     // una granata a portata: chi ha la testa a posto scappa, dopo il tempo di accorgersene
     if (a.fuga == 0 && a.tipo != Tipo::mutante && a.fase != Fase::dolore)
