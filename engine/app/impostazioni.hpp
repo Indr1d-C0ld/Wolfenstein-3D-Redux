@@ -34,7 +34,7 @@ struct Impostazioni {
     // interfaccia
     int quadro = 0, mirino = 0, mirino_colore = 0, mirino_grande = 1, mirino_vivo = 1, centro = 1, inviti = 1, indole = 1, punti = 1, avvisi = 1;
     // audio, in centesimi
-    int tutto = 80, musica = 60, effetti = 100, ambiente = 100, menu = 100, larghezza = 100, sordina = 1;
+    int tutto = 80, musica = 60, effetti = 100, ambiente = 100, menu = 100, larghezza = 100, eco = 100, sordina = 1;
     // mouse e gamepad
     int mouse_x = 100, mouse_y = 100, mouse_giu = 0, mouse_lente = 100, pad_x = 100, pad_y = 100, pad_giu = 0, pad_zona = 18, pad_scambia = 0, vibra = 70;
     // gioco

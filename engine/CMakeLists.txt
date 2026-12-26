@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(officina LANGUAGES CXX VERSION 0.62.0)       # il numero di mezzo è quello dell'ultima nota
+project(officina LANGUAGES CXX VERSION 0.63.0)       # il numero di mezzo è quello dell'ultima nota
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -58,6 +58,12 @@ target_compile_definitions(prove PRIVATE DATI="${CMAKE_CURRENT_SOURCE_DIR}/../da
 add_test(NAME nucleo COMMAND prove -ts=nucleo)
 add_test(NAME cisterne COMMAND prove -ts=cisterne)
 add_test(NAME scalo COMMAND prove -ts=scalo)
+if(SDL3_FOUND)
+  add_executable(ascolto test/ascolto.cpp)                   # il mescolatore senza altoparlanti
+  target_link_libraries(ascolto PRIVATE nucleo piattaforma)
+  add_test(NAME ascolto COMMAND ascolto ${CMAKE_CURRENT_SOURCE_DIR}/../data/suoni)
+  set_tests_properties(ascolto PROPERTIES ENVIRONMENT "SDL_AUDIODRIVER=none")
+endif()
 add_test(NAME partite COMMAND prove -ts=partite)
 add_test(NAME resa COMMAND prove -ts=resa)
 add_test(NAME generatore COMMAND prove -ts=generatore)

@@ -69,6 +69,8 @@ Ordinary PNG files, full colour or indexed, not interlaced. **The file name is t
 
 16-bit WAV, mono or stereo, at any sample rate: `sparo_fucile.wav`, `porta.wav`. The game converts them to mono at 32,000 Hz.
 
+A gunshot has several takes (`sparo~1.wav`, `sparo~2.wav`) and sometimes a distant version (`sparo_fucile.lontano.wav`). Covering `sparo.wav` covers them all: only your file is heard. You can also cover a single take. `sparo_nemico.wav` applies to every enemy; `nemico_pistola`, `nemico_mitra` and `nemico_fucile` to those carrying a pistol, submachine gun or rifle. Reloads work the same way: `ricarica.wav` covers the whole gesture for every weapon, the `mec_*.wav` files (release, insert, cartridge, bolt) a single moment.
+
 ### Palettes
 
 One per district: `castello`, `bunker`, `officine`, `cisterne`, `scalo`, `fonderia`, `quartieri`. Use a GIMP `.gpl` or a 768-byte `.pal`.

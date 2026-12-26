@@ -55,6 +55,7 @@ constexpr Regola TAVOLA[] = {
     {C::audio, "a_ambiente", "Ambiente", "Forni, pioggia, ventole: ciò che non smette mai.", &I::ambiente, R::percento, 0, 100, 5},
     {C::audio, "a_menu", "Menu e avvisi", "Gli scatti dei menu, gli obiettivi raggiunti.", &I::menu, R::percento, 0, 100, 5},
     {C::audio, "a_larghezza", "Larghezza stereo", "A zero tutto suona al centro: meglio se ascolti con un orecchio solo o con un altoparlante.", &I::larghezza, R::percento, 0, 125, 25},
+    {C::audio, "a_eco", "Eco delle stanze", "Una sala rimbomba, un corridoio risuona, all'aperto quasi niente. A zero gli spari restano asciutti.", &I::eco, R::percento, 0, 150, 10},
     {C::audio, "a_sordina", "Silenzio in secondo piano", "Tace quando passi a un'altra finestra.", &I::sordina, R::sino, 0, 1, 1},
 
     {C::puntamento, "mouse_x", "Mouse, di lato", "Quanto gira la vista muovendo il mouse a destra e a sinistra.", &I::mouse_x, R::percento, 10, 400, 5},

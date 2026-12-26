@@ -69,6 +69,8 @@ PNG normali, a colori pieni o con tavolozza, non interlacciati. **Il nome del fi
 
 WAV a 16 bit, a una o due voci, di qualunque frequenza: `sparo_fucile.wav`, `porta.wav`. Il gioco li porta a una voce e a 32.000 Hz.
 
+Uno sparo ha più riprese (`sparo~1.wav`, `sparo~2.wav`) e a volte una versione da lontano (`sparo_fucile.lontano.wav`). Chi copre `sparo.wav` le copre tutte: si sente sempre il tuo file. Si può anche coprire una ripresa sola. `sparo_nemico.wav` vale per tutti i nemici; `nemico_pistola`, `nemico_mitra` e `nemico_fucile` per chi porta quell’arma. Lo stesso per le ricariche: `ricarica.wav` copre l’intero gesto di ogni arma, i `mec_*.wav` (sgancio, innesto, cartuccia, otturatore) un momento solo.
+
 ### Palette
 
 Una per quartiere: `castello`, `bunker`, `officine`, `cisterne`, `scalo`, `fonderia`, `quartieri`. Va bene un `.gpl` di GIMP o un `.pal` di 768 byte.

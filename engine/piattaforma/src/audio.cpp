@@ -63,18 +63,30 @@ std::vector<std::pair<std::string, std::string>> Audio::copri(const std::map<std
                 std::vector<float> c;
                 if (leggi_wav(q.path().string(), c)) v[q.path().stem().string()] = std::move(c);
             }
+    std::set<std::string> coperti;
     for (const auto& [nome, file] : suoi) {
         std::vector<float> c;
         if (!v.contains(nome)) guai.push_back({file, "nessun suono del gioco si chiama così"});
         else if (!leggi_wav(file, c) || c.empty()) guai.push_back({file, "serve un WAV a 16 bit, a una o due voci"});
-        else v[nome] = std::move(c);
+        else v[nome] = std::move(c), coperti.insert(nome);
     }
+    // chi copre uno sparo lo copre tutto: riprese, versione da lontano e, per quello dei nemici, le armi di ciascuno
+    std::erase_if(v, [&](const auto& q) {
+        const std::string& n = q.first;
+        if (coperti.contains(n)) return false;
+        const std::string radice = n.substr(0, n.find_first_of("~."));
+        return (radice != n && coperti.contains(radice)) || (n.starts_with("nemico_") && coperti.contains("sparo_nemico"));
+    });
+    std::unordered_map<std::string, int> riprese;
+    for (const auto& [n, c] : v) if (n.find('~') == n.npos) { int k = 1; while (v.contains(n + "~" + std::to_string(k))) ++k; if (k > 1) riprese[n] = k; }
     const std::lock_guard<std::mutex> l(m_);
-    voci_.clear(), anelli_.clear(), suoni_ = std::move(v);  // le voci puntano ai campioni di prima: si fermano tutte
+    voci_.clear(), anelli_.clear(), suoni_ = std::move(v), riprese_ = std::move(riprese), ultima_.clear(), coperti_ = std::move(coperti);  // le voci puntano ai campioni di prima: si fermano tutte
     return guai;
 }
 
 Audio::Audio(const std::string& cartella) : cartella_(cartella), musica_(FREQUENZA) {
+    constexpr std::size_t LUNGHE[] = {951, 1187, 1423, 1693};  // da 30 a 53 millesimi, senza divisori comuni
+    for (std::size_t k = 0; k < 4; ++k) linee_[k].assign(LUNGHE[k], 0.0f);
     copri({});
     if (!SDL_InitSubSystem(SDL_INIT_AUDIO)) return;
     const SDL_AudioSpec s{SDL_AUDIO_F32, 2, FREQUENZA};
@@ -97,14 +109,21 @@ void Audio::sordina(bool si) { const std::lock_guard<std::mutex> l(m_); zitta_ =
 void Audio::musica(Brano b, int tensione) { const std::lock_guard<std::mutex> l(m_); musica_.suona(b), musica_.tensione(tensione); }
 void Audio::zitto() { const std::lock_guard<std::mutex> l(m_); voci_.clear(); for (auto& [n, v] : anelli_) v.vs = v.vd = 0; }
 
-void Audio::suona(const std::string& nome, float volume, float lato, float ovatta, float tono) { aggiungi(nome, volume * l_.menu, lato, ovatta, tono); }
-void Audio::nel_mondo(const std::string& nome, float volume, float lato, float ovatta, float tono) { aggiungi(nome, volume * l_.effetti, lato * l_.larghezza, ovatta, tono); }
+void Audio::suona(const std::string& nome, float volume, float lato, float ovatta, float tono) { aggiungi(nome, volume * l_.menu, lato, ovatta, tono, 0); }
+void Audio::nel_mondo(const std::string& nome, float volume, float lato, float ovatta, float tono) { aggiungi(nome, volume * l_.effetti, lato * l_.larghezza, ovatta, tono, 1); }
+void Audio::stanza(float durata, float quanto, float scura) { const std::lock_guard<std::mutex> l(m_); durata_ = std::clamp(durata, 0.05f, 4.0f), quanto_ = std::clamp(quanto, 0.0f, 1.0f), scura_ = std::clamp(scura, 0.0f, 0.95f); }
 
-void Audio::aggiungi(const std::string& nome, float volume, float lato, float ovatta, float tono) {
-    const auto it = suoni_.find(nome);
+void Audio::aggiungi(const std::string& nome, float volume, float lato, float ovatta, float tono, float eco) {
+    std::string quale = nome;
+    if (const auto r = riprese_.find(nome); r != riprese_.end()) {
+        int& u = ultima_.try_emplace(nome, -1).first->second, k = std::rand() % (u < 0 ? r->second : r->second - 1);
+        u = k + (u >= 0 && k >= u);
+        if (u) quale += "~" + std::to_string(u);
+    }
+    const auto it = suoni_.find(quale);
     if (it == suoni_.end() || volume < 0.004f) return;
     Voce v;
-    v.c = &it->second, v.passo = tono;
+    v.c = &it->second, v.passo = tono, v.eco = eco;
     const float a = (std::clamp(lato, -1.0f, 1.0f) + 1.0f) * 0.785398f;
     v.s = volume * std::cos(a) * 1.3f, v.d = volume * std::sin(a) * 1.3f;
     v.taglio = 1.0f - 0.93f * std::clamp(ovatta, 0.0f, 1.0f);
@@ -123,9 +142,28 @@ void Audio::continuo(const std::string& nome, float volume, float lato) {
     v.c = &it->second, v.anello = true, v.vs = volume * std::cos(a) * 1.3f, v.vd = volume * std::sin(a) * 1.3f;
 }
 
+// Quattro ritardi che si rimescolano: il suono rimbalza fra i muri e si spegne, più scuro a ogni giro
+void Audio::riverbero(float* fuori, int quadri) {
+    std::array<float, 4> resta;
+    for (std::size_t k = 0; k < 4; ++k) resta[k] = std::pow(10.0f, -3.0f * static_cast<float>(linee_[k].size()) / (static_cast<float>(FREQUENZA) * durata_));
+    for (int i = 0; i < quadri; ++i) {
+        quanto_ora_ += (quanto_ * l_.eco - quanto_ora_) * 0.0002f;
+        std::array<float, 4> o;
+        for (std::size_t k = 0; k < 4; ++k) scuro_[k] += (linee_[k][testa_[k]] - scuro_[k]) * (1.0f - scura_), o[k] = scuro_[k];
+        const float meta = 0.5f * (o[0] + o[1] + o[2] + o[3]), x = invio_[static_cast<std::size_t>(i)];
+        for (std::size_t k = 0; k < 4; ++k) {
+            const float y = x + (o[k] - meta) * resta[k];
+            linee_[k][testa_[k]] = std::abs(y) < 1e-9f ? 0.0f : y;
+            if (++testa_[k] == linee_[k].size()) testa_[k] = 0;
+        }
+        fuori[2 * i] += (o[0] + o[2]) * quanto_ora_, fuori[2 * i + 1] += (o[1] + o[3]) * quanto_ora_;
+    }
+}
+
 void Audio::mescola(float* fuori, int quadri) {
     const std::lock_guard<std::mutex> l(m_);
     std::fill(fuori, fuori + quadri * 2, 0.0f);
+    invio_.assign(static_cast<std::size_t>(quadri), 0.0f);
     auto voce = [&](Voce& v) {
         const std::vector<float>& c = *v.c;
         for (int i = 0; i < quadri; ++i) {
@@ -138,11 +176,13 @@ void Audio::mescola(float* fuori, int quadri) {
             v.m1 += (x - v.m1) * v.taglio, v.m2 += (v.m1 - v.m2) * v.taglio;
             if (v.anello) v.s += (v.vs - v.s) * 0.0008f, v.d += (v.vd - v.d) * 0.0008f;
             fuori[2 * i] += v.m2 * v.s, fuori[2 * i + 1] += v.m2 * v.d;
+            if (v.eco > 0) invio_[static_cast<std::size_t>(i)] += v.m2 * (v.s + v.d) * 0.5f * v.eco;
             v.pos += v.passo;
         }
     };
     for (Voce& v : voci_) voce(v);
     for (auto& [n, v] : anelli_) voce(v);
+    riverbero(fuori, quadri);
     std::erase_if(voci_, [](const Voce& v) { return v.pos > 1e17; });
     if (l_.musica > 0) musica_.rendi(fuori, quadri, l_.musica);
     for (int i = 0; i < quadri; ++i) {                      // un freno morbido evita che gli spari insieme gracchino

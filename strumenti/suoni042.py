@@ -16,7 +16,12 @@ def cade(d,k,att=.001):q=t(d);return np.minimum(1,q/att)*np.exp(-q*k)
 def tono(f,d,k,fase=0):return np.sin(2*np.pi*f*t(d)+fase)*cade(d,k)
 def metti(base,x,quando,v=1.):
     i=int(quando*F);n=min(len(x),len(base)-i);base[i:i+n]+=x[:n]*v;return base
+# questi li monta spari063.py da registrazioni vere: qui non si riscrivono. La vampata del razzo gli serve da ingrediente
+VERI={'sparo','sparo_nemico','sparo_pistola','sparo_fucile','sparo_rotante','sparo_doppietta','smorzato','corda','ricarica','otturatore','vuoto'}
 def salva(n,x,picco=.8):
+    if n in VERI:return
+    fuori=root/'.re/063/scaricati' if n=='sparo_razzo' else globals()['fuori']
+    if n=='sparo_razzo':fuori.mkdir(parents=True,exist_ok=True);n='razzo-prima'
     x=x/max(1e-9,np.abs(x).max())*picco;k=min(200,len(x)//8);x[-k:]*=np.linspace(1,0,k)
     with wave.open(str(fuori/f'{n}.wav'),'wb') as w:w.setnchannels(1);w.setsampwidth(2);w.setframerate(F);w.writeframes((x*32767).astype('<i2').tobytes())
 def anello(n,x,picco=.7,giunta=.5):
@@ -33,8 +38,6 @@ def passo(s,ferro):
     return x
 def main():
     fuori.mkdir(parents=True,exist_ok=True)
-    for a,b in (('smg','sparo'),('enemy-rifle','sparo_nemico'),('pistol','sparo_pistola'),('enemy-rifle','sparo_fucile'),('chaingun','sparo_rotante')):shutil.copyfile(iron/f'{a}.wav',fuori/f'{b}.wav')
-    shutil.copyfile(iron/'CREDITS.txt',fuori/'CREDITI-SPARI.txt')
     salva('vuoto',scatto(2300,1,.07),.4)
     x=np.zeros(int(F*1.2))                                 # i tempi seguono il gesto disegnato: sgancio, innesto, colpo di mano, carrello
     metti(x,scatto(1500,2),.10,.7);metti(x,filtro(bianco(.18,3),700,2400)*cade(.18,16,.05),.14,.25);metti(x,filtro(bianco(.2,4),500,1900)*cade(.2,14,.08),.62,.25)

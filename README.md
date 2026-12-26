@@ -14,12 +14,12 @@ Una notte, nove piani, tre comandanti. Si entra alle 22 in un complesso che camb
 
 ## Scaricare
 
-I pacchetti pronti stanno fra le [release](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases). Il più recente è [Officina 0.62.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases/tag/v0.62.0).
+I pacchetti pronti stanno fra le [release](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases). Il più recente è [Officina 0.63.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases/tag/v0.63.0).
 
 | Sistema | File | Come si avvia |
 |---|---|---|
-| Debian 13 a 64 bit | `officina_0.62.0_amd64.deb` | `sudo apt install ./officina_0.62.0_amd64.deb`, poi «Officina» nel menu dei giochi |
-| Windows 10 (1903 o successiva) e 11 a 64 bit | `Officina-0.62.0-windows-x64.zip` | si estrae tutto e si apre `officina.exe` |
+| Debian 13 a 64 bit | `officina_0.63.0_amd64.deb` | `sudo apt install ./officina_0.63.0_amd64.deb`, poi «Officina» nel menu dei giochi |
+| Windows 10 (1903 o successiva) e 11 a 64 bit | `Officina-0.63.0-windows-x64.zip` | si estrae tutto e si apre `officina.exe` |
 
 Accanto a ogni file c’è la sua impronta SHA-256. Serve un processore dal 2009 in poi. Il programma per Windows non è firmato: se SmartScreen avvisa, «Ulteriori informazioni» e poi «Esegui comunque». Finora è stato provato solo sotto Wine.
 
@@ -39,15 +39,15 @@ engine/build/officina data
 Le prove e le misure si lanciano dalla stessa cartella.
 
 ~~~sh
-engine/build/prove                 # 215 prove: regole, il Mulino, mod, rovine, armi per pezzi, impostazioni, armi, generatore, cisterne, treni, partite simulate, incarichi, addestramento, editor, obiettivi, 256 colori
+engine/build/prove                 # 215 prove, più `ascolto` per il suono: regole, il Mulino, mod, rovine, armi per pezzi, impostazioni, armi, generatore, cisterne, treni, partite simulate, incarichi, addestramento, editor, obiettivi, 256 colori
 engine/build/officina-banco data tempi 8
 ~~~
 
 I pacchetti si rifanno da un’esportazione pulita di git. Per Windows servono [llvm-mingw](https://github.com/mstorsjo/llvm-mingw/releases) e l’archivio MinGW di [SDL3](https://github.com/libsdl-org/SDL/releases).
 
 ~~~sh
-strumenti/pacchetti/prepara.sh deb v0.62.0
-LLVM_MINGW=… SDL3_MINGW=…/x86_64-w64-mingw32 strumenti/pacchetti/prepara.sh windows v0.62.0
+strumenti/pacchetti/prepara.sh deb v0.63.0
+LLVM_MINGW=… SDL3_MINGW=…/x86_64-w64-mingw32 strumenti/pacchetti/prepara.sh windows v0.63.0
 ~~~
 
 ## Il gioco
@@ -70,6 +70,7 @@ Officina gira su un motore scritto da zero in **C++20 e SDL3**, a **960 × 540**
 - **Il Mulino.** Una casa fra una notte e l’altra: stanze da ricostruire, armi da conservare, poligono, contratti e chi hai liberato.
 - **Obiettivi.** Centocinquantadue, ognuno con la sua icona in pixel art e un avviso in gioco.
 - **Mod.** Immagini, suoni, palette, mappe e regole tue in una cartella, da accendere e ordinare dentro il gioco.
+- **Suoni delle armi.** Spari registrati dal vero, con più riprese per arma, l’eco della stanza e ricariche gesto per gesto.
 - **Musica.** Nove brani suonati da un sintetizzatore FM scritto per il gioco, più tesi quando scatta l’allarme.
 
 Comandi: WASD e mouse, clic per sparare, `1` `2` `3` o rotella per cambiare arma, `R` ricarica, `E` usa e prende (per un incarico si tiene premuto), `V` o tasto destro coltello, `Z` o primo tasto laterale mira con il fucile, `G` o tasto centrale granata, `X` afferra oggetti e corpi, `clic` li scaglia, `H` cura, `I` inventario, `Spazio` salta, `Ctrl` si abbassa, `Maiusc` cammina, `TAB` pianta, `F2` cambia aspetto, `F3` misure, `F11` schermo intero, `F12` istantanea. Tranne `Esc` e i tasti funzione, si cambiano tutti dalle impostazioni.
@@ -83,7 +84,7 @@ Si aprono dal titolo e dalla pausa, e ogni cambiamento vale subito. Sette pagine
 - **Schermo.** L’immagine riempie la finestra a qualunque misura. Si sceglie se mantenere il 16:9, stirarla su tutto lo schermo o usare solo multipli interi. I pixel possono restare uniformi, netti o morbidi; ci sono righe da tubo catodico, limite di immagini al secondo, luminosità, contrasto, colore e ombre.
 - **Immagine.** Campo visivo, dondolio del passo, scossa e lampi delle esplosioni, quantità di detriti, graffi e tacche sulle armi.
 - **Interfaccia.** Quadro completo, essenziale o nascosto; forma, colore e grandezza del mirino; inviti, messaggi e carattere dei nemici si spengono uno per uno.
-- **Audio.** Volumi separati per musica, effetti, ambiente e menu, e larghezza dello stereo.
+- **Audio.** Volumi separati per musica, effetti, ambiente e menu, larghezza dello stereo ed eco delle stanze.
 - **Gioco.** Velocità di tutta la partita dal 50 al 200%, senza toccare quella del mouse; andatura, mira da tenere o da alternare, ricarica automatica, pausa in secondo piano.
 - **Comandi.** Venticinque azioni, ognuna con due tasti di tastiera o mouse e un pulsante del gamepad. Un tasto fa una cosa sola: se era già preso passa alla voce nuova, e il gioco dice quale è rimasta senza. Inviti e lezioni mostrano i tasti scelti.
 
@@ -523,9 +524,13 @@ Lo stesso giocatore affronta gli stessi livelli in due modi. Medie delle partite
 
 **Oggetti degli incarichi.** Radio, forziere, deposito, prigioniero, generatore, cilindro, carica, dispaccio e combinazione, 21 figure fra stati e movimento, da 16 angolazioni, stanno in `strumenti/incarichi053.hpp`. `python3 strumenti/incarichi053.py` riscrive `data/serie/incarichi.pak`, `python3 strumenti/suoni042.py incarichi` gli otto suoni.
 
-**Armi.** Le prime quattro armi, il coltello e la granata stanno in `strumenti/arma043.cpp`. Le quattro nuove e i pezzi montati su tutte e otto stanno in `strumenti/arsenale054.hpp`, gli oggetti a terra in `terra054.hpp`, vampe, fiamme e finiture in `fuoco054.py`. `python3 strumenti/arsenale054.py` rende ciò che è cambiato e riscrive `data/serie/arsenale.pak`; `python3 strumenti/suoni042.py arsenale` rifà i sette suoni.
+**Armi.** Le prime quattro armi, il coltello e la granata stanno in `strumenti/arma043.cpp`. Le quattro nuove e i pezzi montati su tutte e otto stanno in `strumenti/arsenale054.hpp`, gli oggetti a terra in `terra054.hpp`, vampe, fiamme e finiture in `fuoco054.py`. `python3 strumenti/arsenale054.py` rende ciò che è cambiato e riscrive `data/serie/arsenale.pak`; `python3 strumenti/suoni042.py arsenale` rifà il dardo che si pianta e i suoni del fuoco.
 
 **Sezioni delle armi.** Le 104 sezioni e lo strato che dice dove cadono graffi, chiazze e tacche stanno in `strumenti/fogge061.hpp`, i colori dei materiali in `fogge061.py`. `python3 strumenti/fogge061.py` rende ciò che manca (circa 20 minuti la prima volta) e riscrive `data/serie/fogge.pak`; `python3 strumenti/fogge061.py foglio prova.png mitra` disegna le sezioni di un’arma. Il montaggio lo fa il motore, un’immagine per volta. `engine/build/officina-banco data fogge <cartella> [seme]` ne fotografa otto esemplari per arma.
+
+**Suoni delle armi.** Gli spari vengono da registrazioni vere: `strumenti/spari063.py` unisce per ogni colpo la ripresa da vicino e la coda ripresa più lontano, e ne ricava da tre a cinque riprese per arma. Il gioco non ripete mai due volte di fila la stessa. Ogni nemico spara con la propria arma e, da lontano, si sente la ripresa lontana. Caricatori, otturatori e bossoli suonano quando la figura compie il gesto (`engine/app/gesti.hpp`), e la stanza in cui ti trovi dà l’eco. Le raccolte, tutte CC0, sono elencate in [CREDITI-SPARI.txt](data/suoni/CREDITI-SPARI.txt), insieme alle armi registrate: P38, MP40 e K98 non ci sono, e al loro posto suonano armi dello stesso calibro o quasi. La balestra è vera, dal tiro alla noce. Restano sintetizzati il dardo che si pianta, il getto del lanciafiamme e la vampata del razzo.
+
+![Il suono del Kar98k nella 0.62.0 e nella 0.63.0: due colpi e la ricarica](docs/images/063-onde.png)
 
 **Rovine.** Le sezioni dei muri rotti, gli orli dei varchi, le pozze di nafta, i tavoli rovesciati e l’anta divelta nascono da `strumenti/rovine060.py` e `rovine060.hpp`, che riscrivono `data/serie/rovine.pak`; `python3 strumenti/suoni042.py rovine` rifà i tre suoni. Gli stadi di danno degli arredi li ricava il motore dalle figure integre.
 
@@ -711,7 +716,7 @@ Le prove usano percorsi prestabiliti e posizioni di controllo. La sensazione del
 
 Per segnalare un problema indica la versione, il seme, il piano e i passi per riprodurlo; per la 041 anche la lingua e le modalità grafiche e di combattimento. Per le modifiche artistiche mantieni i bordi netti, la leggibilità delle sagome e i gruppi di pixel coerenti con il materiale. Evita segni decorativi simili a caratteri. Non allegare file WL6, pacchetti contenenti risorse estratte o salvataggi personali.
 
-Il tag [v0.54.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/v0.54.0) è la prima release del nuovo motore. Il più recente è [v0.62.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/v0.62.0). I tag [generator-005](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/generator-005) e [v0.41.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/v0.41.0) identificano rispettivamente il generatore autonomo e la prima pubblicazione di Officina 041.
+Il tag [v0.54.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/v0.54.0) è la prima release del nuovo motore. Il più recente è [v0.63.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/v0.63.0). I tag [generator-005](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/generator-005) e [v0.41.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/v0.41.0) identificano rispettivamente il generatore autonomo e la prima pubblicazione di Officina 041.
 
 ## Licenza e riconoscimenti
 

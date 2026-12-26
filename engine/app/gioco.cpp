@@ -34,6 +34,7 @@
 #include "notte.hpp"
 #include "piattaforma/audio.hpp"
 #include "piattaforma/finestra.hpp"
+#include "gesti.hpp"
 #include "scena.hpp"
 #include "segni.hpp"
 
@@ -157,7 +158,7 @@ public:
         if (scena.aspetto() != i.aspetto) scena.aspetto(i.aspetto);
         scena.imp = i, scena.legenda.aggiorna(i, lettera);
         auto cento = [](int v) { return static_cast<float>(v) / 100.0f; };
-        audio.livelli({cento(i.tutto), 0.75f * cento(i.musica), cento(i.effetti), cento(i.ambiente), cento(i.menu), cento(i.larghezza)});
+        audio.livelli({cento(i.tutto), 0.75f * cento(i.musica), cento(i.effetti), cento(i.ambiente), cento(i.menu), cento(i.larghezza), cento(i.eco)});
         mondo.ricarica_sola = i.sola != 0;
     }
     // Lo sfondo del menu: la sala più caratteristica, inquadrata con calma
@@ -213,7 +214,23 @@ public:
                 case Suono::vuoto: case Suono::ricarica: case Suono::vittoria: case Suono::otturatore: case Suono::cassa: case Suono::raro0: case Suono::raro1: case Suono::raro2: case Suono::raro3: case Suono::raro4: case Suono::incarico: case Suono::mancato: case Suono::innesco: tono = 1; break;
                 default: break;
             }
-            audio.nel_mondo(n, v, lato, coperto ? 0.85f : std::min(0.6f, d / 40.0f), tono);
+            // gli spari: ogni nemico con la sua arma, ogni esemplare con la sua voce, e da lontano la ripresa lontana
+            const Arma& mia = mondo.g.arma();
+            const bool proprio = d < 1.0f;
+            if (e.suono == Suono::sparo_nemico) {
+                const char* suo = "nemico_fucile";
+                for (const Guardia& a : mondo.guardie) if (a.da_sparo == 0 && a.p.x == e.p.x && a.p.y == e.p.y) suo = arma_di(a.tipo);
+                if (audio.c_e(suo)) n = suo;
+            }
+            if (proprio && (e.suono == Suono::smorzato || (e.suono >= Suono::sparo_pistola && e.suono <= Suono::sparo_rotante) || e.suono == Suono::sparo || e.suono == Suono::sparo_doppietta))
+                tono = voce_arma(mia) * (0.99f + 0.02f * static_cast<float>(std::rand() % 100) / 100.0f);
+            if (proprio && ((e.suono == Suono::ricarica && !audio.coperto("ricarica")) || (e.suono == Suono::otturatore && !audio.coperto("otturatore")))) continue;      // ci pensano le mani, gesto per gesto
+            const float ovatta = coperto ? 0.85f : std::min(0.6f, d / 40.0f);
+            if (const std::string l = n + ".lontano"; !proprio && audio.c_e(l)) {
+                const float w = std::max(std::clamp((d - 5.0f) / 11.0f, 0.0f, 1.0f), coperto ? 0.5f : 0.0f);
+                audio.nel_mondo(l, v * std::sqrt(w), lato, ovatta * 0.7f, tono), v *= std::sqrt(1.0f - w);
+            }
+            audio.nel_mondo(n, v, lato, ovatta, tono);
         }
         // rumori continui: il più vicino di ogni specie
         float forno = 99, pioggia = 99, vent = 99;
@@ -228,6 +245,41 @@ public:
         audio.continuo("forno", 0.55f / (1.0f + forno * forno / 14.0f));
         audio.continuo("pioggia", 0.40f / (1.0f + pioggia * pioggia / 9.0f));
         audio.continuo("ventola", mondo.corrente ? 0.28f / (1.0f + vent * vent / 9.0f) : 0.0f);
+    }
+
+    static const char* arma_di(Tipo t) { return t == Tipo::ss || t == Tipo::mutante ? "nemico_mitra" : t == Tipo::ufficiale ? "nemico_pistola" : "nemico_fucile"; }
+    // Due esemplari dello stesso modello non hanno la stessa voce; una canna lunga la abbassa
+    static float voce_arma(const Arma& a) { return (0.97f + 0.06f * static_cast<float>((a.seme * 2654435761u) >> 24) / 255.0f) * (a.ha(Modulo::canna) ? 0.95f : 1.0f); }
+    void mani() {
+        const Arma& a = mondo.g.arma();
+        const float tono = voce_arma(a);
+        mani_.tic(mondo.g, [&](const Gesto& q) {
+            if (audio.coperto(&q >= gesti_otturatore().data() && &q < gesti_otturatore().data() + gesti_otturatore().size() ? "otturatore" : "ricarica")) return;
+            const bool pesa = a.ha(Modulo::caricatore) && (std::string(q.suono) == "mec_sgancio" || std::string(q.suono) == "mec_innesto");
+            audio.nel_mondo(q.suono, 0.55f * q.forza, 0.12f, 0, q.tono * tono * (pesa ? 0.88f : 1.0f));
+        });
+    }
+    // Che stanza è: si guarda in otto direzioni e in alto, quattro volte al secondo
+    void eco() {
+        const Punto o = mondo.g.occhio();
+        const Mappa& m = mondo.mappa();
+        float somma = 0;
+        int aperte = 0;
+        for (int k = 0; k < 8; ++k) {
+            const float a = static_cast<float>(k) * 0.785398f, x = std::cos(a), y = std::sin(a);
+            float d = 0;
+            while (d < 14.0f) {
+                d += 0.5f;
+                const int cx = static_cast<int>(o.x + x * d), cy = static_cast<int>(o.y + y * d);
+                if (cx < 0 || cy < 0 || cx >= m.larghezza() || cy >= m.altezza() || m.at(cx, cy).muro) break;
+                if (m.at(cx, cy).cielo) ++aperte;
+            }
+            somma += d;
+        }
+        const Cella& qui = m.at(std::clamp(static_cast<int>(o.x), 0, m.larghezza() - 1), std::clamp(static_cast<int>(o.y), 0, m.altezza() - 1));
+        const float media = somma / 8.0f, alto = std::clamp(qui.c - qui.f, 0.8f, 3.0f), grande = media * std::sqrt(alto);
+        const float fuori = qui.cielo ? 1.0f : std::min(1.0f, static_cast<float>(aperte) / 60.0f);
+        audio.stanza(0.28f + 0.17f * grande, (0.20f + 0.012f * std::min(10.0f, grande)) * (1.0f - 0.75f * fuori), 0.30f + 0.25f * std::clamp(media / 8.0f, 0.0f, 1.0f));
     }
 
     // Quanto è tesa la scena, da 0 a 3: sale subito, scende con calma
@@ -247,7 +299,7 @@ public:
         audio.musica(comando ? Brano::comando : mappa.palette == "castello" || mappa.palette == "quartieri" ? Brano::castello : mappa.palette == "bunker" ? Brano::bunker : mappa.palette == "cisterne" ? Brano::cisterne : mappa.palette == "scalo" ? Brano::scalo : Brano::officine, teso);
     }
 
-    void tic(const Comandi& c) { mondo.tic(c), scena.tic(mondo), suoni(), ++passi; if (scuola && scuola->tic(mondo)) audio.suona("incarico", 0.5f); if (passi % 10 == 0) musica(); }
+    void tic(const Comandi& c) { mondo.tic(c), scena.tic(mondo), suoni(), mani(), ++passi; if (passi % 18 == 1) eco(); if (scuola && scuola->tic(mondo)) audio.suona("incarico", 0.5f); if (passi % 10 == 0) musica(); }
     // Un gesto dall'inventario, a tempo fermo: si sentono solo i suoni che ha fatto lui
     template <class F> void gesto(F f) { mondo.eventi.clear(), f(), suoni(), mondo.eventi.clear(); if (!mondo.notizia.empty()) scena.messaggio(mondo.notizia), mondo.notizia.clear(); }
 
@@ -260,6 +312,7 @@ public:
     std::optional<Istruttore> scuola;
     std::uint32_t seme = static_cast<std::uint32_t>(SDL_GetTicksNS());
     int passi = 0, teso = 0, da_teso = 0;
+    Mani mani_;
 };
 
 enum class Quadro { titolo, gioco, pausa, zaino, fine, bottega, mappa, finale, fascicolo, editor, impostazioni, mod, materiali, casa };

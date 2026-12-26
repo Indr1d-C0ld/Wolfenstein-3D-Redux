@@ -12,12 +12,12 @@ It is an independent, unofficial tribute to VGA games for DOS, and to Wolfenstei
 
 ## Download
 
-Ready-made packages are on the [releases page](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases). The latest is [Officina 0.62.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases/tag/v0.62.0).
+Ready-made packages are on the [releases page](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases). The latest is [Officina 0.63.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases/tag/v0.63.0).
 
 | System | File | How to start |
 |---|---|---|
-| 64-bit Debian 13 | `officina_0.62.0_amd64.deb` | `sudo apt install ./officina_0.62.0_amd64.deb`, then "Officina" in the games menu |
-| 64-bit Windows 10 (1903 or later) and 11 | `Officina-0.62.0-windows-x64.zip` | extract everything and open `officina.exe` |
+| 64-bit Debian 13 | `officina_0.63.0_amd64.deb` | `sudo apt install ./officina_0.63.0_amd64.deb`, then "Officina" in the games menu |
+| 64-bit Windows 10 (1903 or later) and 11 | `Officina-0.63.0-windows-x64.zip` | extract everything and open `officina.exe` |
 
 Each file comes with its SHA-256 checksum. You need a processor from 2009 or later. The Windows program is not signed: if SmartScreen warns you, choose "More info", then "Run anyway". So far it has only been tested under Wine.
 
@@ -37,15 +37,15 @@ engine/build/officina data
 Tests and timings run from the same folder.
 
 ~~~sh
-engine/build/prove                 # 215 tests: rules, the Mill, mods, ruins, weapon sections, settings, weapons, generator, cisterns, trains, simulated games, tasks, training, editor, achievements, 256 colours
+engine/build/prove                 # 215 tests, plus `ascolto` for sound: rules, the Mill, mods, ruins, weapon sections, settings, weapons, generator, cisterns, trains, simulated games, tasks, training, editor, achievements, 256 colours
 engine/build/officina-banco data tempi 8
 ~~~
 
 The packages are rebuilt from a clean git export. For Windows you need [llvm-mingw](https://github.com/mstorsjo/llvm-mingw/releases) and the MinGW archive of [SDL3](https://github.com/libsdl-org/SDL/releases).
 
 ~~~sh
-strumenti/pacchetti/prepara.sh deb v0.62.0
-LLVM_MINGW=… SDL3_MINGW=…/x86_64-w64-mingw32 strumenti/pacchetti/prepara.sh windows v0.62.0
+strumenti/pacchetti/prepara.sh deb v0.63.0
+LLVM_MINGW=… SDL3_MINGW=…/x86_64-w64-mingw32 strumenti/pacchetti/prepara.sh windows v0.63.0
 ~~~
 
 ## The game
@@ -65,7 +65,7 @@ They open from the title and from the pause menu, and every change applies at on
 - **Screen.** The picture fills the window at any size. Keep 16:9, stretch it over the whole screen, or use whole multiples only. Pixels can be even, sharp or soft; there are scanlines, a frame limit, brightness, contrast, colour and shadows.
 - **Picture.** Field of view, walking sway, explosion shake and flashes, amount of debris.
 - **Interface.** Full, minimal or hidden display; shape, colour and size of the crosshair; prompts, messages and enemy traits switch off one by one.
-- **Audio.** Separate volumes for music, effects, ambience and menus, and stereo width.
+- **Audio.** Separate volumes for music, effects, ambience and menus, stereo width and room echo.
 - **Game.** Speed of the whole game from 50 to 200%, leaving the mouse untouched; walk or run by default, hold or toggle aim, automatic reload, pause in the background.
 - **Controls.** Twenty-five actions, each with two keyboard or mouse keys and one gamepad button. A key does one thing only: if it was taken it moves to the new action, and the game says which one was left without. Prompts and lessons show the keys you chose.
 
@@ -509,13 +509,17 @@ If you own Wolfenstein 3D, `cast` and `pareti` do for the other enemies and for 
 
 **Task objects.** Radio, strongbox, depot, prisoner, generator, cylinder, charge, dispatch and combination, 21 figures counting states and movement, from 16 angles, live in `strumenti/incarichi053.hpp`. `python3 strumenti/incarichi053.py` rewrites `data/serie/incarichi.pak`, `python3 strumenti/suoni042.py incarichi` the eight sounds.
 
+**Weapon sounds.** The gunshots come from real recordings: for each shot `strumenti/spari063.py` joins the close take and the tail recorded further away, giving three to five takes per weapon. The game never plays the same take twice in a row. Every enemy fires with their own weapon, and from afar you hear the distant take. Magazines, bolts and shells sound when the figure makes the gesture (`engine/app/gesti.hpp`), and the room you are in adds its echo. The libraries, all CC0, are listed in [CREDITI-SPARI.txt](../data/suoni/CREDITI-SPARI.txt) with the weapons recorded: there is no P38, MP40 or K98 among them, so weapons of the same or a similar calibre stand in. The crossbow is real, from the shot to the nut. The bolt hitting its target, the flamethrower jet and the rocket's flare are still synthesized.
+
+![The sound of the Kar98k in 0.62.0 and 0.63.0: two shots and the reload](images/063-onde.png)
+
 **Ruins.** Broken wall sections, breach edges, fuel oil pools, overturned tables and the torn-off door come from `strumenti/rovine060.py` and `rovine060.hpp`, which rewrite `data/serie/rovine.pak`; `python3 strumenti/suoni042.py rovine` rebuilds the three sounds. The engine derives the damaged stages of furniture from the intact pictures.
 
 **The Mill.** Ten surfaces drawn for the house (limewash, timber frame, boards, fieldstone, brick, wallpaper, plank floor, brick floor, loft ceiling, house door) are in `strumenti/pareti062.py`; residents, millstone, shelves and targets in `strumenti/rifugio062.hpp`. `python3 strumenti/rifugio062.py` rewrites `data/serie/rifugio.pak`. The map editor offers the surfaces too. `engine/build/officina <folder> --mostra casa --dove 20.6,12.6,205` opens the house at an exact spot: x, y and degrees.
 
 **Achievement icons.** One hundred and fifty-two emblems and a padlock, modelled in `strumenti/obiettivi052.hpp` and rendered twice: at 48 pixels for the notice and at 96 for the page. `python3 strumenti/obiettivi052.py` rewrites `data/serie/obiettivi.pak`; `python3 strumenti/obiettivi052.py foglio test.png 96 0 1 2` draws only the listed icons. `python3 strumenti/suoni042.py obiettivi` rebuilds the two notice sounds; `riposo` rebuilds the one for resting on the night map.
 
-The first four weapons, the knife and the grenade are original models rendered by `strumenti/arma043.cpp`. The four new ones, and the attachments on all eight, live in `strumenti/arsenale054.hpp`, the objects on the floor in `terra054.hpp`, flashes, flames and finishes in `fuoco054.py`. `python3 strumenti/arsenale054.py` renders whatever has changed and rewrites `data/serie/arsenale.pak`; `python3 strumenti/suoni042.py arsenale` rebuilds the seven sounds. The 104 weapon sections, and the layer that says where scratches, paint and notches fall, live in `strumenti/fogge061.hpp`, material colours in `fogge061.py`: `python3 strumenti/fogge061.py` renders whatever is missing (about 20 minutes the first time) and rewrites `data/serie/fogge.pak`. The engine assembles each picture at run time; `engine/build/officina-banco data fogge <folder> [seed]` photographs eight specimens of each weapon. A full rebuild of the weapons takes several minutes. If you own Wolfenstein 3D, `python3 strumenti/serie042.py classica` redraws the 1992 guard at four times the resolution from your own `VSWAP.WL6` (in `pre_assets/Wolf3D/WOLF3D/WOLF3D/`) and writes it to `data/locale/`, which is never committed. It needs Python with NumPy, SciPy and Pillow, plus the game palette in `.re/run/lab/gamepal.dac`.
+The first four weapons, the knife and the grenade are original models rendered by `strumenti/arma043.cpp`. The four new ones, and the attachments on all eight, live in `strumenti/arsenale054.hpp`, the objects on the floor in `terra054.hpp`, flashes, flames and finishes in `fuoco054.py`. `python3 strumenti/arsenale054.py` renders whatever has changed and rewrites `data/serie/arsenale.pak`; `python3 strumenti/suoni042.py arsenale` rebuilds the bolt impact and the fire sounds. The 104 weapon sections, and the layer that says where scratches, paint and notches fall, live in `strumenti/fogge061.hpp`, material colours in `fogge061.py`: `python3 strumenti/fogge061.py` renders whatever is missing (about 20 minutes the first time) and rewrites `data/serie/fogge.pak`. The engine assembles each picture at run time; `engine/build/officina-banco data fogge <folder> [seed]` photographs eight specimens of each weapon. A full rebuild of the weapons takes several minutes. If you own Wolfenstein 3D, `python3 strumenti/serie042.py classica` redraws the 1992 guard at four times the resolution from your own `VSWAP.WL6` (in `pre_assets/Wolf3D/WOLF3D/WOLF3D/`) and writes it to `data/locale/`, which is never committed. It needs Python with NumPy, SciPy and Pillow, plus the game palette in `.re/run/lab/gamepal.dac`.
 
 ## Officina 041 for ECWolf
 
