@@ -3,6 +3,8 @@
 #include <cmath>
 #include <sstream>
 
+#include "nucleo/fogge.hpp"
+#include "nucleo/regole.hpp"
 #include "scena.hpp"
 
 namespace officina {
@@ -82,11 +84,17 @@ int Scena::a_capo(Tela& t, const std::string& testo, int x, int y, int w, std::u
     return y;
 }
 
-int Scena::carta(Tela& t, const Arma& a, const Arma* contro, int x, int y, int w) const {
+int Scena::carta(Tela& t, const Arma& a, const Arma* contro, int x, int y, int w, bool stretta) const {
     const int cima = y;
     medio.disegna(t, x, y, nome(a), colore(a.rarita), Allinea::sinistra, ui_[nero]);
     piccolo.disegna(t, x + w, y + 5, nome(a.rarita), colore(a.rarita), Allinea::destra);
     y += 24;
+    const Fattura f = fattura(a);
+    if (!f.di_serie()) {                                    // chi l'ha fatta e che cos'ha di diverso
+        const std::string e = epiteto(a);
+        piccolo.disegna(t, x, y - 4, e, colore(a.rarita)), piccolo.disegna(t, x + (e.empty() ? 0 : piccolo.misura(e) + 8), y - 4, a.rarita == Rarita::unico ? std::string(nome(f.casa)) : std::string(nome(f.casa)) + " " + std::to_string(f.matricola) + f.lettera, ui_[grigio]);
+        y += 12;
+    }
     const auto mie = misure(a, chi_), sue = contro && contro->c_e() ? misure(*contro, chi_) : mie;
     const int barra = w - 128, x0 = x + 76;
     for (std::size_t k = 0; k < mie.size(); ++k, y += 12) {
@@ -99,11 +107,32 @@ int Scena::carta(Tela& t, const Arma& a, const Arma* contro, int x, int y, int w
         piccolo.disegna(t, x + w, y, mie[k].testo, mie[k].testo == sue[k].testo ? ui_[osso] : qui > li ? ui_[verde] : qui < li ? ui_[rosso] : ui_[osso], Allinea::destra);
     }
     y += 4;
+    if (stretta) {                                          // solo i nomi: gli effetti stanno scritti in fondo al foglio
+        std::string s, p;
+        for (std::size_t k = 0; k < SEZIONI; ++k) if (const int q = in_opera(a, f, static_cast<Sezione>(k))) s += (s.empty() ? "" : ", ") + std::string(nome_foggia(a.modello, indice(static_cast<Sezione>(k), q)));
+        for (const Modulo m : a.moduli) if (m != Modulo::niente) p += (p.empty() ? "" : ", ") + std::string(nome(m));
+        if (!s.empty()) y = a_capo(t, s, x, y, w, ui_[osso]) + 2;
+        if (!p.empty()) y = a_capo(t, p, x, y, w, ui_[bianco]) + 2;
+    } else {
+        for (std::size_t k = 0; k < SEZIONI; ++k)
+            if (const int q = in_opera(a, f, static_cast<Sezione>(k))) {
+                const int i = indice(static_cast<Sezione>(k), q);
+                const std::vector<Effetto> e = effetti(in_vigore().fogge[static_cast<std::size_t>(a.modello)][static_cast<std::size_t>(i)]);
+                int largo = 0;
+                for (const Effetto& r : e) largo += piccolo.misura(r.testo) + 8;
+                piccolo.disegna(t, x, y, nome_foggia(a.modello, i), ui_[osso]);
+                if (piccolo.misura(nome_foggia(a.modello, i)) + largo > w) y += 11;      // non ci sta: va sotto
+                int u = x + w - largo + 8;
+                for (const Effetto& r : e) piccolo.disegna(t, u, y, r.testo, ui_[r.meglio ? verde : rosso]), u += piccolo.misura(r.testo) + 8;
+                y += 12;
+            }
+        if (f.fuori_serie()) y += 2;
+    }
     for (const Modulo m : a.moduli)
-        if (m != Modulo::niente) piccolo.disegna(t, x, y, nome(m), ui_[bianco]), y = a_capo(t, spiega(m), x + 10, y + 11, w - 10, ui_[grigio]) + 2;
+        if (!stretta && m != Modulo::niente) piccolo.disegna(t, x, y, nome(m), ui_[bianco]), y = a_capo(t, spiega(m), x + 10, y + 11, w - 10, ui_[grigio]) + 2;
     for (const Tratto q : a.tratti)
         if (q != Tratto::niente) piccolo.disegna(t, x, y, nome(q), ui_[ambra]), y = a_capo(t, spiega(q), x + 10, y + 11, w - 10, ui_[grigio]) + 2;
-    if (a.rarita == Rarita::unico) y = a_capo(t, storia(a), x, y + 2, w, ui_[osso]);
+    if (a.rarita == Rarita::unico && !stretta) y = a_capo(t, storia(a), x, y + 2, w, ui_[osso]);
     return y - cima;
 }
 
@@ -167,10 +196,11 @@ void Scena::targhetta(Tela& t, const Mondo& m) const {
         const Arma& mia = m.g.armi[static_cast<std::size_t>(m.g.posto(c.pezzo))];
         static Tela prova;                                  // prima si misura quanto è alta, poi si disegna
         chi_ = m.g;
-        const int h = carta(prova, c.pezzo, &mia, 0, 0, w - 24) + 38;
+        const int nuda = carta(prova, c.pezzo, &mia, 0, 0, w - 24) + 38, foto = nuda < 300 ? 92 : 0, h = nuda + foto;      // il ritratto, se ci sta
         targa(t, x, y, w, h, 2);
         t.rettangolo_pieno(x, y, 3, h, colore(c.pezzo.rarita));
-        carta(t, c.pezzo, &mia, x + 12, y + 10, w - 24);
+        if (foto) ritratto(t, c.pezzo, x + w / 2, y + 6, w - 12, foto - 4), t.linea_orizzontale(x + 12, x + w - 13, y + foto + 2, ui_[fumo]);
+        carta(t, c.pezzo, &mia, x + 12, y + 10 + foto, w - 24);
         t.linea_orizzontale(x + 12, x + w - 13, y + h - 24, ui_[fumo]);
         piccolo.disegna(t, x + 12, y + h - 16, legenda.frase(mia.c_e() ? "E  Prendi, lascia " + nome(mia) : "E  Prendi", col_pad), ui_[bianco]);
         return;
@@ -283,8 +313,8 @@ void Scena::zaino(Tela& t, const Mondo& m, int voce) const {
             if (k == g.mano) piccolo.disegna(t, x + w - 12, y + 10, "IN MANO", ui_[ambra], Allinea::destra);
             if (!a.c_e()) { medio.disegna(t, x + w / 2, y + 140, "Posto libero", ui_[grigio], Allinea::centro); continue; }
             t.rettangolo_pieno(x, y, 3, h, colore(a.rarita));
-            icona(t, immagine(a.modello), x + w / 2, y + 58, 220, 84);
-            if (const int giu = y + 101 + carta(t, a, nullptr, x + 12, y + 101, w - 24); giu < y + 230) a_capo(t, che_fa(a.modello), x + 12, giu + 8, w - 24, ui_[grigio]);
+            ritratto(t, a, x + w / 2, y + 10, 200, 84), t.linea_orizzontale(x + 12, x + w - 13, y + 94, ui_[fumo]);
+            if (const int giu = y + 101 + carta(t, a, nullptr, x + 12, y + 101, w - 24, true); giu < y + 260) a_capo(t, che_fa(a.modello), x + 12, giu + 8, w - 24, ui_[grigio]);
         }
         for (int k = 0; k < 6; ++k) {
             const Tasca& q = g.tasche[static_cast<std::size_t>(k)];
@@ -298,6 +328,18 @@ void Scena::zaino(Tela& t, const Mondo& m, int voce) const {
         if (voce < 3) {
             const Arma& a = g.armi[static_cast<std::size_t>(voce)];
             sotto = a.c_e() ? voce == g.mano ? "È quella che hai in mano." : "Pronta: si impugna con " + std::to_string(voce + 1) + "." : "Una seconda arma lunga trova posto qui.";
+            if (a.c_e() && a.rarita == Rarita::unico) sotto = storia(a);
+            else if (const Fattura f = fattura(a); !f.di_serie()) sotto = std::string(nome(f.casa)) + ": " + stile(f.casa);
+            if (a.c_e()) {                                  // che cosa fanno le sezioni e i pezzi, per esteso
+                const Fattura f = fattura(a);
+                for (std::size_t j = 0; j < SEZIONI; ++j)
+                    if (const int q = in_opera(a, f, static_cast<Sezione>(j))) {
+                        const int i = indice(static_cast<Sezione>(j), q);
+                        poi += (poi.empty() ? "" : "   ") + std::string(nome_foggia(a.modello, i)) + ":";
+                        for (const Effetto& r : effetti(in_vigore().fogge[static_cast<std::size_t>(a.modello)][static_cast<std::size_t>(i)])) poi += " " + r.testo;
+                    }
+                if (a.caduti) sotto += (sotto.size() < 60 ? "  Nemici caduti con questa: " : "  Caduti: ") + std::to_string(a.caduti) + ".";
+            }
             if (a.c_e()) tasti += "INVIO  impugna   ";
             if (a.c_e() && voce) tasti += "CANC  lascia a terra   ";
         } else if (const Tasca& q = g.tasche[static_cast<std::size_t>(voce - 3)]; q.tipo != Tasca::vuota) {
@@ -310,7 +352,8 @@ void Scena::zaino(Tela& t, const Mondo& m, int voce) const {
         }
     }
     medio.disegna(t, 32, 480, sotto, ui_[bianco], Allinea::sinistra, ui_[nero]);
-    piccolo.disegna(t, 32, 502, poi, ui_[verde]);
+    if (piccolo.misura(poi) > 896) a_capo(t, poi, 32, 498, 896, ui_[osso]);
+    else piccolo.disegna(t, 32, 502, poi, ui_[!abiti && voce < 3 ? osso : verde]);
     piccolo.disegna(t, 32, H - 20, tasti + legenda.frase("I  torna al gioco", false), ui_[osso]);
 }
 
@@ -393,7 +436,8 @@ void Scena::bottega(Tela& t, const Corredo& c, const std::vector<Offerta>& v, in
     targa(t, 532, 96, 380, 370);
     if (voce < n) {
         const Offerta& o = v[static_cast<std::size_t>(voce)];
-        icona(t, figura(o), 722, 156, 300, 110);
+        if (o.tipo == Offerta::arma) ritratto(t, o.pezzo, 722, 100, 340, 108), t.linea_orizzontale(550, 893, 209, ui_[fumo]);
+        else icona(t, figura(o), 722, 156, 300, 110);
         if (o.tipo == Offerta::arma) {
             const Arma& mia = c.armi[static_cast<std::size_t>(c.cede(o.pezzo))];
             int q = 216 + carta(t, o.pezzo, &mia, 550, 216, 344);

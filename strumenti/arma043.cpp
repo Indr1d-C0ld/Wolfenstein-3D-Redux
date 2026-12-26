@@ -80,6 +80,7 @@ struct Modello {
 #ifdef ARSENALE
     void speciale(V p, Ris& e) const;
     void pezzi(V p, Ris& e) const;
+    void fogge(V p, Ris& e) const;                                                  // fogge061.hpp
 #endif
     Posa s;
     M3 r;

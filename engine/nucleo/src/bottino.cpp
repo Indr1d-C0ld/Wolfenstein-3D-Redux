@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "nucleo/fogge.hpp"
 #include "nucleo/mondo.hpp"
 
 namespace officina {
@@ -19,6 +20,13 @@ int primi(const Arma& a) { return PRIMI[static_cast<std::size_t>(scheda(a).calib
 Suono tono(Rarita r) { return static_cast<Suono>(static_cast<int>(Suono::raro0) + static_cast<int>(r)); }
 }  // namespace
 
+void Giocatore::prova(const Arma& a) {
+    const Fattura f = fattura(a);
+    if (f.di_serie()) return;
+    case_viste = static_cast<std::uint8_t>(case_viste | 1u << static_cast<int>(f.casa));
+    std::uint16_t& v = provate[static_cast<std::size_t>(a.modello)];
+    for (std::size_t k = 0; k < SEZIONI; ++k) if (f.sezioni[k]) v = static_cast<std::uint16_t>(v | 1u << indice(static_cast<Sezione>(k), f.sezioni[k]));
+}
 int Guardia::chiave() const {
     int v = 0;
     for (const std::string& q : addosso) v |= q == "chiave_oro" ? 1 : q == "chiave_argento" ? 2 : 0;
@@ -49,6 +57,11 @@ void Mondo::merita(Merito::Tipo t, int punti) { meriti.push_back({t, punti}), ++
 void Mondo::vanta(const Guardia& a, bool testa, bool sorpreso, bool zitto, float d) {
     constexpr int VALE[] = {10, 18, 25, 22, 8, 500, 500, 500, 500, 500};
     static_assert(std::size(VALE) == static_cast<std::size_t>(Tipo::QUANTI));
+    if (causa_ < Causa::lama) {                             // una tacca in più sull'arma che è stata
+        Arma* sua = nullptr;
+        for (Arma& q : g.armi) if (q.c_e() && causa_di(q.modello) == causa_ && (!sua || &q == &g.arma())) sua = &q;
+        if (sua) ++sua->caduti;
+    }
     ++g.per_tipo[static_cast<std::size_t>(a.tipo)], ++g.per_causa[static_cast<std::size_t>(causa_)];
     if (capo(a.tipo)) return merita(Merito::comandante, VALE[static_cast<std::size_t>(a.tipo)] + 60 * a.grado);
     merita(Merito::caduto, VALE[static_cast<std::size_t>(a.tipo)] * (100 + 6 * a.grado) / 100);
@@ -332,7 +345,7 @@ void Mondo::raccogli() {
                 // i colpi si prendono sempre; il ferro resta, a meno che sia un doppione comune di ciò che si ha
                 const int presi = g.aggiungi(scheda(c.pezzo).calibro, c.pezzo.colpi);
                 const Arma* mia = g.gemella(c.pezzo.modello);
-                const bool doppione = c.pezzo.rarita == Rarita::comune && mia && pregio(*mia) >= pregio(c.pezzo);
+                const bool doppione = c.pezzo.rarita == Rarita::comune && fattura(c.pezzo).fuori_serie() == 0 && mia && pregio(*mia) >= pregio(c.pezzo);
                 c.pezzo.colpi -= presi;
                 if (!presi && !(doppione && c.pezzo.colpi == 0)) continue;
                 if (doppione && c.pezzo.colpi == 0) c.presente = false;

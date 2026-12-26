@@ -120,6 +120,9 @@ struct Giocatore : Corredo {
     int travolti = 0, segnalati = 0, coperti = 0, capo_travolto = 0, sfiorato = 0;     // nemici presi dal treno; comandi del segnale mossi; colpi nascosti dal fragore; volte che il treno ha preso chi lo comanda; volte che ha preso chi gioca
     int ripresi = 0, accesi = 0, abbagliati = 0, sfondate = 0;           // dardi raccolti; nemici in fiamme e accecati; porte aperte a schioppettate
     int tiene = -1;                        // l'arredo che si sta spostando a mani nude
+    std::array<std::uint16_t, MODELLI + 1> provate{};                    // le sezioni non di serie avute fra le mani in questo piano, un segno ciascuna
+    std::uint8_t case_viste = 0;           // e chi le ha fatte
+    void prova(const Arma& a);
     int brecce = 0, colonne = 0, casse_rotte = 0, divelte = 0;           // muri, colonne, casse e porte buttati giù
     int ribaltati = 0, lanci = 0, centrati = 0, spente = 0, rintocchi = 0, incendi = 0;      // tavoli rovesciati, cose scagliate, nemici presi, lampade spente a mano, campane, nafta accesa
     Punto occhio() const { return {p.x, p.y, p.z + occhi - scalino}; }

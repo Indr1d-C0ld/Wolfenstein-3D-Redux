@@ -129,7 +129,7 @@ std::uint64_t Mondo::firma() const {
     mescola(static_cast<std::uint64_t>(tempo));
     num(g.p.x), num(g.p.y), num(g.p.z), num(g.ang), mescola(static_cast<std::uint64_t>(g.salute * 1000 + g.arma().colpi)), mescola(caso_.stato()), mescola(static_cast<std::uint64_t>(g.chiavi * 64 + segreti_trovati));
     mescola(static_cast<std::uint64_t>(g.mano * 1000003 + g.scorta[0] * 1009 + g.scorta[1])), mescola(static_cast<std::uint64_t>(g.monete)), mescola(fortuna_.stato());
-    for (const Arma& a : g.armi) mescola(static_cast<std::uint64_t>(pregio(a) * 256 + static_cast<int>(a.moduli[0]) * 16 + static_cast<int>(a.moduli[1])));
+    for (const Arma& a : g.armi) mescola(static_cast<std::uint64_t>(pregio(a) * 256 + static_cast<int>(a.moduli[0]) * 16 + static_cast<int>(a.moduli[1]))), mescola(a.seme);
     for (const Guardia& a : guardie) num(a.p.x), num(a.p.y), num(a.p.z), mescola(static_cast<std::uint64_t>(a.vita + 1000) * 16 + static_cast<std::uint64_t>(a.fase));
     for (const Porta& p : porte) num(m_.at(p.x, p.y).varco);
     for (const Guardia& a : guardie) num(a.pressione), num(a.morale), num(a.ang), mescola(static_cast<std::uint64_t>(a.braccio * 4 + a.gamba * 2 + a.trovato));
@@ -820,6 +820,7 @@ void Mondo::tic(const Comandi& c) {
         arma(c);
         raccogli();
         if (c.tasca >= 0) usa_tasca(c.tasca);
+        if (tempo % 14 == 1) for (const Arma& a : g.armi) g.prova(a);
         if (c.cura && !cura_prima_)
             for (int k = 0; k < 6; ++k) if (g.tasche[static_cast<std::size_t>(k)].tipo == Tasca::cura) { usa_tasca(k); break; }
         if (g.siero > 0 && --g.siero == 0) g.salute = std::max(1, g.salute - 15), g.da_ferita = 30;      // il conto si paga dopo

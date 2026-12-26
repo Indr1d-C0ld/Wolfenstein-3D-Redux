@@ -115,6 +115,21 @@ Weapons (`arma`): `pistola` pistol, `mitra` submachine gun, `fucile` rifle, `rot
 | `pallini` | pellets per shot | 1, 24 |
 | `automatica` `trapassa` | automatic, piercing: `sì` or `no` | |
 
+Weapon sections: write `foggia`, then weapon, section and variant, for example `foggia mitra.canna.3`. The sections are `canna` barrel (variants 1-3), `castello` receiver (1-3), `presa` grip (1-2), `mira` sights (1-3) and `alimentazione` feed (1-2). Values are **percentages added to or taken from** the weapon's figures, from -60 to 100; whatever you leave out stays as it is. Next to each one, a new mod's file writes its name in the game.
+
+| Entry | What it changes |
+|---|---|
+| `danno` `portata` `colpi` `passo` | damage, hold over distance, magazine size, walking speed: more is better |
+| `ricarica` `cono` `moto` `rinculo` `rumore` | reload time, spread standing and moving, recoil, noise: less is better |
+
+~~~text
+foggia mitra.canna.3
+  rinculo -30
+  rumore 20
+~~~
+
+The drawings can be covered too: `sz.mitra.2.ferma.png` is variant 3 of the submachine gun barrel, at rest (the thirteen sections are counted from 0, in the order above). Paint, wear and notches only recolour the original material colours: a weapon redrawn in colours of its own stays as you made it.
+
 Enemies (`nemico`): `guardia` guard, `ss`, `ufficiale` officer, `mutante` mutant, `cane` dog, and the commanders `castellano` `primario` `fonditore` `palombaro` `capostazione`.
 
 | Entry | Meaning | From, to |

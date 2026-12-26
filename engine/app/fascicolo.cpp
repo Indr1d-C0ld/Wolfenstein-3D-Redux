@@ -135,7 +135,7 @@ void Scena::fascicolo(Tela& t, const Carriera& c, int foglio, int voce, bool con
         tasti = std::string("FRECCE  scegli   ") + (*no ? "" : "INVIO  impara   ") + (c.addestramento.spesi() ? "CANC  ricomincia da capo   " : "") + tasti;
     } else if (foglio == fg_armi) {
         armeria(t, c, voce);
-        tasti = "SU GIÙ  arma   SINISTRA DESTRA  finitura   " + tasti;
+        tasti = std::string("SU GIÙ  arma   ") + (voce < MODELLI ? "SINISTRA DESTRA  finitura   E  catalogo   " : "E  torna all'arma   ") + tasti;
     } else if (foglio == fg_raccolta) {
         voce = std::clamp(voce, 0, REPERTI - 1);
         for (int s = 0; s < SERIE; ++s) {

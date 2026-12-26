@@ -1093,14 +1093,15 @@ int main(int n, char** a) try {
                 const bool armi = pagina == Scena::fg_armi, griglia = armi || pagina == Scena::fg_perizie || pagina == Scena::fg_raccolta;
                 if (indietro || avanti_ || (!griglia && (sx || dx))) pagina = (pagina + (indietro || (!griglia && sx) ? Scena::FOGLI - 1 : 1)) % Scena::FOGLI, scelto = 0;
                 else if (armi) {                            // su e giù l'arma, di lato la finitura fra quelle guadagnate
-                    if (su || giu) scelto = (scelto + (giu ? 1 : MODELLI - 1)) % MODELLI;
-                    const auto m = static_cast<Modello>(std::clamp(scelto, 0, MODELLI - 1) + 1);
-                    if (sx || dx) {
+                    if (su || giu) scelto = scelto / MODELLI * MODELLI + (scelto % MODELLI + (giu ? 1 : MODELLI - 1)) % MODELLI;
+                    if (t == SDL_SCANCODE_E) scelto = (scelto + MODELLI) % (2 * MODELLI);       // l'arma, o il catalogo delle sue sezioni
+                    const auto m = static_cast<Modello>(scelto % MODELLI + 1);
+                    if ((sx || dx) && scelto < MODELLI) {
                         const int quante = carriera.confidenza(m) + 1;
                         carriera.rifinisci(m, (carriera.finiture[static_cast<std::size_t>(m)] + (dx ? 1 : quante - 1)) % quante), salva_profilo(), audio.suona(quante > 1 ? "monta" : "chiusa", 0.45f);
                     }
                     if (t == SDL_SCANCODE_RETURN || t == SDL_SCANCODE_KP_ENTER || t == SDL_SCANCODE_SPACE) {
-                        if (carriera.preferisci(m)) audio.suona("impugna", 0.7f), salva_profilo();
+                        if (scelto < MODELLI && carriera.preferisci(m)) audio.suona("impugna", 0.7f), salva_profilo();
                         else audio.suona("chiusa", 0.5f);
                     }
                 }

@@ -4,6 +4,8 @@
 //     danno 95
 //   nemico ss
 //     vita 110
+//   foggia mitra.canna.3 una sezione non di serie: arma, dove sta, quale; i valori sono percentuali in più o in meno
+//     rinculo -25
 //   ambiente
 //     muri 50
 // Ciò che non si nomina resta com'era. Ogni misura ha un limite: una regola sbagliata si dice, non ferma il gioco.
@@ -12,6 +14,7 @@
 #include <vector>
 
 #include "nucleo/armi.hpp"
+#include "nucleo/fogge.hpp"
 #include "nucleo/mondo.hpp"
 
 namespace officina {
@@ -20,6 +23,7 @@ struct Regole {
     std::array<Scheda, MODELLI + 1> armi;
     std::array<std::string, MODELLI + 1> nomi;
     std::array<int, MODELLI + 1> prezzi;
+    std::array<std::array<Foggia, FOGGE>, MODELLI + 1> fogge;       // che cosa cambia ogni sezione non di serie
     std::array<Tratti, static_cast<std::size_t>(Tipo::QUANTI)> nemici;
     // Quanto reggono le cose, in percento rispetto al solito: 0 vuol dire che non si rompono mai
     enum Ambiente { muri, porte, arredi, scoppi, AMBIENTE };        // scoppi: quanto pesa un'esplosione su tutto questo

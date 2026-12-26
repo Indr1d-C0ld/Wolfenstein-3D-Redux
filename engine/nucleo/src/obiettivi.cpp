@@ -5,6 +5,7 @@
 #include <cstring>
 
 #include "nucleo/carriera.hpp"
+#include "nucleo/fogge.hpp"
 #include "nucleo/generatore.hpp"
 #include "nucleo/incarichi.hpp"
 #include "nucleo/mondo.hpp"
@@ -36,6 +37,11 @@ N serie_finite(const F& f) {
 template <class P> N indossati(const F& f, P&& vale) {
     const Corredo* c = f.corredo();
     return c ? std::count_if(c->vesti.begin(), c->vesti.end(), [&](const Indumento& a) { return a.c_e() && vale(a); }) : 0;
+}
+template <class V> N la_migliore(const F& f, V&& vale) {      // fra le armi che si hanno addosso
+    N n = 0;
+    if (const Corredo* c = f.corredo()) for (const Arma& a : c->armi) if (a.c_e()) n = std::max<N>(n, vale(a));
+    return n;
 }
 template <class P> N rotte(const F& f, P&& quale) { return f.mondo ? std::count_if(f.mondo->cose.begin(), f.mondo->cose.end(), [&](const Cosa& c) { return !c.presente && quale(c); }) : 0; }
 bool svolto(const F& f, Incarico i) { return f.mondo && f.mondo->impegno.quale == i && f.mondo->impegno.stato == Impegno::fatto; }
@@ -235,6 +241,15 @@ constexpr std::array<Obiettivo, OBIETTIVI> TAVOLA{{
     {"soffitto", "Soffitto basso", "Dieci nemici rimasti sotto un crollo.", ARGENTO, IN_VISTA, 10, somma<Conto::sepolti>},
     {"conto_danni", "Mandatemi il conto", "Centomila marchi di danni alla proprietà.", ORO, IN_VISTA, 100000, somma<Conto::marchi>},
     {"cantina", "Lume in cantina", "Dai fuoco alla nafta che cola da un fusto.", BRONZO, NASCOSTO, 1, somma<Conto::incendi>},
+    // --- armaioli
+    {"fuori_serie", "Fuori serie", "Porta un'arma con almeno una sezione che non è di serie.", FERRO, IN_VISTA, 1, [](const F& f) { return la_migliore(f, [](const Arma& a) { return fattura(a).fuori_serie(); }); }},
+    {"venti_tacche", "Legno segnato", "Venti nemici con la stessa arma, proprio quella.", BRONZO, IN_VISTA, 20, [](const F& f) { return la_migliore(f, [](const Arma& a) { return a.caduti; }); }},
+    {"officine", "Giro delle officine", "Usa armi di tutte e sei le officine.", BRONZO, IN_VISTA, CASE, [](const F& f) -> N { return std::popcount(f.carriera.case_viste); }},
+    {"su_ordinazione", "Su ordinazione", "Porta un'arma non unica con quattro sezioni fuori serie.", ARGENTO, IN_VISTA, 4, [](const F& f) { return la_migliore(f, [](const Arma& a) { return a.rarita == Rarita::unico ? 0 : fattura(a).fuori_serie(); }); }},
+    {"vecchia_amica", "Vecchia amica", "Centoventi nemici con la stessa arma, in una notte sola.", ARGENTO, IN_VISTA, 120, [](const F& f) { return la_migliore(f, [](const Arma& a) { return a.caduti; }); }},
+    {"mezzo_catalogo", "Mezzo catalogo", "Usa cinquantadue sezioni diverse, contando tutte le armi.", ARGENTO, IN_VISTA, FOGGE * MODELLI / 2, [](const F& f) -> N { return f.carriera.fogge_viste(); }},
+    {"catalogo", "Catalogo completo", "Usa tutte le centoquattro sezioni che gli armaioli sanno fare.", ORO, IN_VISTA, FOGGE * MODELLI, [](const F& f) -> N { return f.carriera.fogge_viste(); }},
+    {"tiene_ancora", "Tiene ancora", "Dieci nemici con la stessa arma mangiata dalla ruggine.", BRONZO, NASCOSTO, 10, [](const F& f) { return la_migliore(f, [](const Arma& a) { return fattura(a).veste.mimetica == 5 ? a.caduti : 0; }); }},
     // --- editor
     {"geometra", "Geometra", "Salva nell'editor una mappa che si può finire.", FERRO, IN_VISTA, 1, [](const F& f) -> N { return disegnata_bene(f); }},
     {"fabbro", "Fabbro", "Disegna una mappa con tre tipi di serratura.", BRONZO, IN_VISTA, 3, [](const F& f) -> N { return disegnata_bene(f) ? f.bozza->serrature : 0; }},
@@ -246,7 +261,7 @@ constexpr std::array<Obiettivo, OBIETTIVI> TAVOLA{{
     {"collana", "La collana", "Cinque mappe tue nella cartella.", ARGENTO, IN_VISTA, 5, [](const F& f) -> N { return f.mappe; }},
     {"assemblea", "Assemblea generale", "Disegna una mappa con tre comandanti, e che si possa finire lo stesso.", BRONZO, NASCOSTO, 3, [](const F& f) -> N { return disegnata_bene(f) ? f.bozza->capi : 0; }},
 }};
-constexpr const char* CAPITOLI[] = {"La notte", "I comandanti", "Ombra", "Assalto", "Armi", "Materia", "Segreti e tesori", "Raccolta", "Guardaroba", "Rigori", "Mestiere", "Incarichi", "Arsenale", "Cisterne", "Scalo", "Rovine", "Editor"};
+constexpr const char* CAPITOLI[] = {"La notte", "I comandanti", "Ombra", "Assalto", "Armi", "Materia", "Segreti e tesori", "Raccolta", "Guardaroba", "Rigori", "Mestiere", "Incarichi", "Arsenale", "Cisterne", "Scalo", "Rovine", "Armaioli", "Editor"};
 constexpr const char* METALLI[] = {"Ferro", "Bronzo", "Argento", "Oro"};
 static_assert(static_cast<std::size_t>(Conto::QUANTI) <= 96);
 }  // namespace

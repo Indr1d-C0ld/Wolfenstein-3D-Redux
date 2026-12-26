@@ -1,9 +1,11 @@
 #include "nucleo/carriera.hpp"
 
 #include <algorithm>
+#include <bit>
 #include <cmath>
 #include <sstream>
 
+#include "nucleo/fogge.hpp"
 #include "nucleo/mondo.hpp"
 #include "nucleo/spedizione.hpp"
 
@@ -79,6 +81,7 @@ std::array<std::uint8_t, MODELLI + 1> Carriera::mestiere() const {
     for (int k = 1; k <= MODELLI; ++k) v[static_cast<std::size_t>(k)] = static_cast<std::uint8_t>(confidenza(static_cast<Modello>(k)));
     return v;
 }
+int Carriera::fogge_viste() const { int n = 0; for (const std::uint16_t v : fogge) n += std::popcount(v); return n; }
 int Carriera::raggiunti() const { return static_cast<int>(std::count_if(obiettivi.begin(), obiettivi.end(), [](int q) { return q != 0; })); }
 
 // I reperti non ci sono: contano solo se si esce vivi
@@ -167,6 +170,10 @@ Pagella Carriera::chiudi(const Mondo& m, int tic, int grandezza, int grado_, int
         for (int s = 0; s < SERIE; ++s) if (!gia[static_cast<std::size_t>(s)] && completa(s)) p.serie.push_back(s);
     }
 
+    // il catalogo degli armaioli: basta averle impugnate, ma non su una mappa fatta in casa
+    if (!disegnata) { for (std::size_t k = 0; k < fogge.size(); ++k) fogge[k] = static_cast<std::uint16_t>(fogge[k] | g.provate[k]); case_viste = static_cast<std::uint8_t>(case_viste | g.case_viste);
+        for (const Arma& a : g.armi) if (a.c_e() && a.caduti > compagna.caduti) compagna = {a.modello, a.rarita, {}, {}, 0, a.seme, a.caduti}; }
+
     // e le statistiche, che non mentono
     auto piu = [this](Conto c, std::int64_t n) { conti[static_cast<std::size_t>(c)] += n; };
     const Conti v = del_piano(m, tic);
@@ -210,10 +217,11 @@ void Carriera::arma_la_notte(Corredo& c) const {
     if (preferita == Modello::pistola || preferita == Modello::mitra) {
         c.mano = preferita == Modello::pistola ? 0 : 1;
         Arma& a = c.arma();
+        if (compagna.modello == preferita) a.seme = compagna.seme;      // se è la più fedele di tutte, torna proprio lei
         monta(a, preferita == Modello::pistola ? Modulo::silenziatore : Modulo::caricatore), a.colpi = scheda(a).caricatore;
         return;
     }
-    Arma a{preferita, Rarita::comune, {}, {}, 0};
+    Arma a{preferita, Rarita::comune, {}, {}, 0, compagna.modello == preferita ? compagna.seme : 0};
     const Scheda s = scheda(a);
     a.colpi = s.caricatore, c.armi[2] = a, c.mano = 2;
     c.riserva(s.calibro) = std::max(c.riserva(s.calibro), speciale(s.calibro) ? PRIMI[static_cast<std::size_t>(s.calibro)] : DA_BOTTEGA[static_cast<std::size_t>(s.calibro)]);
@@ -229,6 +237,9 @@ std::string Carriera::scrivi() const {
     for (std::size_t k = 0; k < fuori.size(); ++k) if (fuori[k]) s << "fuori " << CONTI[k].chiave << ' ' << fuori[k] << "\n";
     for (int k = 0; k < OBIETTIVI; ++k) if (const int q = obiettivi[static_cast<std::size_t>(k)]) s << "obiettivo " << obiettivo(k).sigla << ' ' << q << "\n";
     for (int k = 1; k <= MODELLI; ++k) if (const int q = finiture[static_cast<std::size_t>(k)]) s << "finitura " << immagine(static_cast<Modello>(k)) << ' ' << q << "\n";
+    for (int k = 1; k <= MODELLI; ++k) if (const int q = fogge[static_cast<std::size_t>(k)]) s << "fogge " << immagine(static_cast<Modello>(k)) << ' ' << q << "\n";
+    if (case_viste) s << "officine " << static_cast<int>(case_viste) << "\n";
+    if (compagna.c_e()) s << "compagna " << immagine(compagna.modello) << ' ' << static_cast<int>(compagna.rarita) << ' ' << compagna.seme << ' ' << compagna.caduti << "\n";
     if (preferita != Modello::niente) s << "preferita " << immagine(preferita) << "\n";
     for (const Impresa& i : albo) s << "impresa " << i.seme << ' ' << i.punti << ' ' << i.rigore << ' ' << i.piani << ' ' << i.minuti << ' ' << i.cadute << ' ' << i.livello << ' ' << i.finita << "\n";
     if (addestrato) s << "addestrato 1\n";
@@ -273,6 +284,18 @@ std::optional<Carriera> Carriera::leggi(const std::string& testo) {
             if (parola == "finitura") q >> n;
             if (q) for (int k = 1; k <= MODELLI; ++k)
                 if (const auto m = static_cast<Modello>(k); quale == immagine(m)) parola == "finitura" ? static_cast<void>(c.finiture[static_cast<std::size_t>(k)] = static_cast<std::uint8_t>(std::clamp(n, 0, FINITURE - 1))) : static_cast<void>(c.preferita = m);
+        } else if (parola == "fogge") {
+            std::string quale;
+            int n = 0;
+            if (q >> quale >> n) for (int k = 1; k <= MODELLI; ++k) if (quale == immagine(static_cast<Modello>(k))) c.fogge[static_cast<std::size_t>(k)] = static_cast<std::uint16_t>(n & ((1 << FOGGE) - 1));
+        } else if (parola == "compagna") {
+            std::string quale;
+            int r = 0, n = 0;
+            std::uint32_t seme = 0;
+            if (q >> quale >> r >> seme >> n) for (int k = 1; k <= MODELLI; ++k) if (quale == immagine(static_cast<Modello>(k))) c.compagna = {static_cast<Modello>(k), static_cast<Rarita>(std::clamp(r, 0, 4)), {}, {}, 0, seme, std::max(0, n)};
+        } else if (parola == "officine") {
+            int n = 0;
+            if (q >> n) c.case_viste = static_cast<std::uint8_t>(n & ((1 << CASE) - 1));
         } else if (parola == "impresa") {
             Impresa i;
             if (q >> i.seme >> i.punti >> i.rigore >> i.piani >> i.minuti >> i.cadute >> i.livello >> i.finita && c.albo.size() < ALBO) c.albo.push_back(i);

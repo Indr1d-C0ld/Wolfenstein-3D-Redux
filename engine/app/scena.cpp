@@ -690,6 +690,29 @@ void Scena::lente(Tela& t, const Mondo& m) const {
     piccolo.disegna(t, W - 204, H - 88, g.affanno ? "SENZA FIATO" : "FIATO", ui_[g.affanno ? rosso : osso], Allinea::destra, ui_[nero]);
 }
 
+Abito Scena::abito(const Arma& a, const std::string& quadro) const {
+    const Fattura f = fattura(a);
+    Abito v{in_mano(a.modello), quadro, {}, finitura(a), f.veste, f.grana, imp.segni < 2 ? tacche(a) : 0};
+    if (imp.segni > 0) v.veste.usura = 0;
+    for (std::size_t k = 0; k < SEZIONI; ++k)               // le sezioni non di serie, poi i pezzi montati: sempre dal più lontano al più vicino
+        if (const int q = in_opera(a, f, static_cast<Sezione>(k))) v.strati.push_back("sz." + v.arma + "." + std::to_string(indice(static_cast<Sezione>(k), q)));
+    for (const Modulo q : {Modulo::canna, Modulo::silenziatore, Modulo::caricatore, Modulo::calcio, Modulo::mirino, Modulo::molla})
+        if (a.ha(q)) v.strati.push_back("pz." + v.arma + "." + std::to_string(static_cast<int>(q)));
+    return v;
+}
+// Nell'inventario e in bottega non basta il modello: si guarda quella che si ha, o che si compra
+void Scena::ritratto(Tela& t, const Arma& a, int cx, int y, int largo, int alto, bool intera) const {
+    if (a.c_e()) ritratto(t, abito(a, "ferma"), cx, y, largo, alto, intera);
+}
+void Scena::ritratto(Tela& t, const Abito& a, int cx, int y, int largo, int alto, bool intera, const std::uint8_t* tavola) const {
+    const Immagine& q = ris_.vestita(a);
+    const int w = intera ? q.w : q.rw[0], h = intera ? q.h : q.rh[0], x = std::max(cx - w / 2, cx - largo / 2), giu = std::max(0, alto - h);       // la mano esce dal bordo di sotto
+    const std::vector<std::uint8_t>& p = intera ? q.pix : q.ridotta[0];
+    for (int i = 0; i < std::min(w, largo); ++i)
+        for (int j = 0; j < std::min(h, alto); ++j)
+            if (const std::uint8_t e = p[static_cast<std::size_t>(i * h + j)]; e != VUOTO) t.pixel(x + i, y + giu + j, tavola ? tavola[e] : e);
+}
+
 void Scena::arma(Tela& t, const Mondo& m, float) {
     const Giocatore& g = m.g;
     const float vel = std::min(1.0f, std::hypot(g.vx, g.vy) * TIC / 5.0f) * static_cast<float>(imp.dondolio) / 100.0f * (1.0f - g.ottica), k = g.passo * PI / 1.15f;
@@ -703,7 +726,6 @@ void Scena::arma(Tela& t, const Mondo& m, float) {
     const Arma& mia = g.arma();
     const Scheda scheda_arma = g.mia();
     const std::string quale = in_mano(mia.modello), base = "arma." + quale + ".";
-    const int tinta_arma = finitura(mia);
     // ogni arma ha i suoi quadri: ricarica, rinculo, e per il fucile e la rotante il giro dell'otturatore e delle canne
     constexpr int QUADRI[] = {1, 18, 24, 22, 24, 24, 24, 20, 24}, CICLO = 12;
     static_assert(std::size(QUADRI) == MODELLI + 1);
@@ -722,7 +744,8 @@ void Scena::arma(Tela& t, const Mondo& m, float) {
     // dove esce il colpo: il silenziatore e la canna pesante spostano la volata
     const Immagine* bocca = nullptr;
     for (Modulo q : {Modulo::silenziatore, Modulo::canna}) if (!bocca && mia.ha(q)) bocca = ris_.trova("volata." + quale + "." + std::to_string(static_cast<int>(q)));
-    const Immagine &a = ris_.rifinita(base + n, tinta_arma), &volata = bocca ? *bocca : im("volata." + quale);
+    if (const int q = mia.c_e() ? in_opera(mia, fattura(mia), Sezione::canna) : 0; q && !bocca) bocca = ris_.trova("volata." + quale + "." + std::to_string(9 + q));
+    const Immagine &a = im(base + n), &volata = bocca ? *bocca : im("volata." + quale);
     // nel cambio la vecchia scende e la nuova sale
     const float giu = g.cambio > CAMBIO / 2 ? static_cast<float>(CAMBIO - g.cambio) / (CAMBIO * 0.5f) : static_cast<float>(g.cambio) / (CAMBIO * 0.5f);
     // con il coltello, la granata o un corpo per le mani l'arma si abbassa; la pistola resta in vista, le altre vogliono due mani
@@ -764,12 +787,8 @@ void Scena::arma(Tela& t, const Mondo& m, float) {
         const Immagine& filo = im("filo." + std::to_string(m.tempo / 6 % 10));
         velo(t, filo, bx - filo.ax, by - filo.ay + 4);
     }
-    Resa::immagine(t, a, x - a.ax, y - a.ay, 1, tavola);
-    for (Modulo q : {Modulo::canna, Modulo::silenziatore, Modulo::caricatore, Modulo::calcio, Modulo::mirino, Modulo::molla})      // i pezzi montati, dal più lontano al più vicino
-        if (mia.ha(q)) if (const std::string pezzo = "pz." + quale + "." + std::to_string(static_cast<int>(q)) + "." + n; ris_.trova(pezzo)) {
-            const Immagine& p = ris_.rifinita(pezzo, tinta_arma);
-            Resa::immagine(t, p, x - p.ax, y - p.ay, 1, tavola);
-        }
+    const Immagine& tutta = ris_.vestita(abito(mia, n));
+    Resa::immagine(t, tutta, x - tutta.ax, y - tutta.ay, 1, tavola);
     if (getto && g.ricarica == 0) {                         // la lancetta del manometro dice quanta miscela resta
         const Immagine& perno = im("ago." + quale);
         const float w = -2.1f + 4.2f * static_cast<float>(mia.colpi) / static_cast<float>(std::max(1, scheda_arma.caricatore)) + 0.05f * std::sin(static_cast<float>(m.tempo) * 0.7f) * (g.da_sparo < 6 ? 1.0f : 0.2f);

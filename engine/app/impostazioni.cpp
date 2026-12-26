@@ -35,6 +35,7 @@ constexpr Regola TAVOLA[] = {
     {C::immagine, "detriti", "Detriti", "Quante schegge volano e quante ne restano a terra. Meno detriti, più immagini al secondo sui computer lenti.", &I::detriti, R::percento, 0, 100, 10},
     {C::immagine, "ferita", "Bordo rosso quando ti colpiscono", "Il segno che dice da che parte arriva il colpo resta comunque.", &I::ferita, R::sino, 0, 1, 1},
     {C::immagine, "arma_in_vista", "Arma in mano", "Toglierla libera la vista, e le istantanee.", &I::arma, R::scelta, 0, 1, 1, "nascosta|in vista"},
+    {C::immagine, "segni", "Segni sulle armi", "Graffi e metallo nudo dove le mani consumano, e una tacca ogni cinque nemici caduti con quell'arma.", &I::segni, R::scelta, 0, 2, 1, "tutti|solo le tacche|nessuno"},
     {C::immagine, "misure", "Misure tecniche", "Immagini al secondo, tempo di disegno, colori usati e seme. Anche con F3.", &I::misure, R::sino, 0, 1, 1},
 
     {C::interfaccia, "quadro", "Quadro", "Essenziale lascia salute e colpi. Nascosto toglie tutto, tranne gli inviti e la vita dei comandanti.", &I::quadro, R::scelta, 0, 2, 1, "completo|essenziale|nascosto"},

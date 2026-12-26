@@ -47,6 +47,16 @@ const Regole& di_serie() {
         q.armi[static_cast<std::size_t>(Modello::lanciafiamme)] = {7, 4, 7, 3, 100, 150, 9, 0.055f, 0.004f, 0, 0.10f, 13.0f, 0.80f, 0, true, false, Calibro::miscela, 40, 0.58f, 0.15f, 1, Scheda::getto, 4.4f};
         q.nomi = {"", "Pistola P38", "MP40", "Fucile K98", "Rotante", "Doppietta", "Balestra", "Pistola lanciarazzi", "Lanciafiamme"};
         q.prezzi = {0, 1200, 2000, 2600, 3600, 2400, 2200, 1800, 3400};
+        //                      danno portata colpi passo ricarica cono moto rinculo rumore
+        constexpr std::array<Foggia, FOGGE> F{{{0, 15, 0, -2, 0, 0, 6, 0, 0}, {0, -10, 0, 0, 0, 0, 0, 0, -16}, {0, 0, 0, 0, 0, 0, 0, -16, 12},
+                                               {5, 0, 0, -2, 3, 0, 0, 0, 0}, {0, 0, 0, 0, -7, 6, 0, 0, 0}, {0, 0, 0, 0, 5, 0, -8, 0, -9},
+                                               {0, 0, 0, -1, 0, 0, -12, -4, 0}, {0, 0, 0, 0, 0, 0, 7, -11, 0},
+                                               {0, 0, 0, 0, 0, 8, -14, 0, 0}, {0, 0, 0, 0, 0, -14, 10, 0, 0}, {0, -6, 0, 0, 0, -7, -5, 0, 0},
+                                               {0, 0, 25, -1, 10, 0, 0, 0, 0}, {0, 0, -12, 0, -11, 0, 0, 0, 0}}};
+        for (std::size_t k = 1; k <= static_cast<std::size_t>(MODELLI); ++k) {
+            q.fogge[k] = F;                                 // con uno o due colpi in canna non se ne aggiungono: si prende altro
+            if (q.armi[k].caricatore <= 2) q.fogge[k][11] = {0, 0, 0, 0, -8, 0, 7, 0, 0}, q.fogge[k][12] = {5, 0, 0, 0, 6, 0, 0, 0, 0};
+        }
         q.nemici = {{{60, 1.0f, 0, 2, 7, 45, 1.0f}, {80, 0.95f, 6, 3, 4, 28, 0.8f}, {50, 1.2f, -6, 2, 7, 40, 0.7f}, {70, 1.05f, 0, 3, 4, 10, 0.0f}, {25, 1.6f, 0, 1, 8, 100, 0.0f},
                      {660, 1.0f, 0, 0, 1, 0, 0.0f}, {560, 1.0f, 0, 0, 15, 0, 0.0f}, {820, 1.0f, 0, 0, 24, 0, 0.0f}, {900, 1.0f, 0, 0, 30, 0, 0.0f}, {800, 1.0f, 0, 0, 13, 0, 0.0f}}};
         return q;
@@ -60,8 +70,8 @@ Esito_regole applica(Regole& r, const std::string& testo) {
     Esito_regole e;
     std::istringstream in(testo);
     int n = 0;
-    std::size_t arma = 0, nemico = 0;
-    enum { fuori, armi, nemici, ambiente } dove = fuori;
+    std::size_t arma = 0, nemico = 0, sezione = 0;
+    enum { fuori, armi, nemici, ambiente, fogge } dove = fuori;
     auto guaio = [&](const std::string& s) { if (e.guai.size() < 12) e.guai.push_back("regole.txt, riga " + std::to_string(n) + ": " + s); };
     for (std::string riga; std::getline(in, riga);) {
         ++n;
@@ -74,6 +84,17 @@ Esito_regole applica(Regole& r, const std::string& testo) {
         std::getline(p >> std::ws, v);
         while (!v.empty() && (v.back() == '\r' || v.back() == ' ' || v.back() == '\t')) v.pop_back();
         if (v.empty()) { guaio("dopo «" + che + "» manca il valore"); continue; }
+        if (che == "foggia") {                              // mitra.canna.3
+            const auto a = v.find('.'), b = v.rfind('.');
+            dove = fuori;
+            if (a != std::string::npos && b > a + 1 && b + 2 == v.size())
+                for (std::size_t k = 1; k <= static_cast<std::size_t>(MODELLI); ++k)
+                    for (std::size_t s = 0; s < SEZIONI; ++s)
+                        if (const int q = v[b + 1] - '0'; v.substr(0, a) == immagine(static_cast<Modello>(k)) && v.substr(a + 1, b - a - 1) == chiave(static_cast<Sezione>(s)) && q >= 1 && q <= VARIANTI[s])
+                            dove = fogge, arma = k, sezione = static_cast<std::size_t>(indice(static_cast<Sezione>(s), q));
+            if (dove == fuori) guaio("«" + v + "» non è una foggia: si scrive come mitra.canna.3");
+            continue;
+        }
         if (che == "arma" || che == "nemico") {
             dove = fuori;
             if (che == "arma") { for (std::size_t k = 1; k <= static_cast<std::size_t>(MODELLI); ++k) if (v == immagine(static_cast<Modello>(k))) dove = armi, arma = k; }
@@ -105,6 +126,8 @@ Esito_regole applica(Regole& r, const std::string& testo) {
                     if (m.intera) s.*m.intera = static_cast<int>(std::lround(x)); else if (m.reale) s.*m.reale = x; else s.*m.si = x > 0.5f;
                     ++e.cambiate;
                 }
+        } else if (dove == fogge) {
+            for (const Foggia::Misura& m : Foggia::MISURE) if (che == m.nome && entro(-60, 100)) r.fogge[arma][sezione].*m.dove = static_cast<int>(std::lround(x)), ++e.cambiate;
         } else if (dove == ambiente) {
             for (std::size_t k = 0; k < r.ambiente.size(); ++k) if (che == AMBIENTE[k] && entro(0, 1000)) r.ambiente[k] = static_cast<int>(x), ++e.cambiate;
         } else
@@ -127,6 +150,14 @@ std::string scrivi(const Regole& r, bool commento) {
         }
         o << "\n";
     }
+    for (std::size_t k = 1; k <= static_cast<std::size_t>(MODELLI); ++k)
+        for (std::size_t s = 0; s < SEZIONI; ++s)
+            for (int v = 1; v <= VARIANTI[s]; ++v) {        // solo ciò che cambia qualcosa: le altre misure valgono zero
+                const int q = indice(static_cast<Sezione>(s), v);
+                o << "foggia " << immagine(static_cast<Modello>(k)) << "." << chiave(static_cast<Sezione>(s)) << "." << v << "    ; " << nome_foggia(static_cast<Modello>(k), q) << "\n";
+                for (const Foggia::Misura& m : Foggia::MISURE) if (const int n = r.fogge[k][static_cast<std::size_t>(q)].*m.dove) o << c << m.nome << " " << n << "\n";
+            }
+    o << "\n";
     for (std::size_t k = 0; k < r.nemici.size(); ++k) {
         o << "nemico " << nome(static_cast<Tipo>(k)) << "\n";
         for (const Dote_& m : NEMICI) o << c << m.nome << " " << (m.intera ? std::to_string(r.nemici[k].*m.intera) : corto(r.nemici[k].*m.reale)) << "\n";

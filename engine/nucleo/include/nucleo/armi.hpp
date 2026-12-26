@@ -26,6 +26,8 @@ struct Arma {
     std::array<Modulo, 2> moduli{};                         // il primo è il più vecchio: è quello che cede il posto
     std::array<Tratto, 2> tratti{};
     int colpi = 0;
+    std::uint32_t seme = 0;                                 // com'è fatta: vedi fogge.hpp. 0: di serie
+    int caduti = 0;                                         // quanti ne hai fatti cadere con questa, e solo con questa
     bool c_e() const { return modello != Modello::niente; }
     bool ha(Modulo m) const { return moduli[0] == m || moduli[1] == m; }
     bool ha(Tratto t) const { return tratti[0] == t || tratti[1] == t; }
@@ -34,6 +36,17 @@ struct Arma {
     bool muta() const { return ha(Modulo::silenziatore) || modello == Modello::balestra; }       // né botto né vampata
     bool operator==(const Arma&) const = default;
 };
+
+// Di quanto una sezione non di serie cambia le misure, in percento. Ognuna dà qualcosa e chiede qualcosa
+struct Foggia {
+    int danno = 0, portata = 0, colpi = 0, passo = 0, ricarica = 0, cono = 0, moto = 0, rinculo = 0, rumore = 0;
+    struct Misura { const char *nome, *testo; int Foggia::*dove; bool piu; };          // piu: di più è meglio
+    static const std::array<Misura, 9> MISURE;
+    Foggia& operator+=(const Foggia& a) { for (const Misura& m : MISURE) this->*m.dove += a.*m.dove; return *this; }
+    bool operator==(const Foggia&) const = default;
+};
+inline constexpr std::array<Foggia::Misura, 9> Foggia::MISURE{{{"danno", "danno", &Foggia::danno, true}, {"portata", "portata", &Foggia::portata, true}, {"colpi", "colpi", &Foggia::colpi, true}, {"passo", "passo", &Foggia::passo, true}, {"ricarica", "ricarica", &Foggia::ricarica, false},
+    {"cono", "dispersione", &Foggia::cono, false}, {"moto", "in corsa", &Foggia::moto, false}, {"rinculo", "rinculo", &Foggia::rinculo, false}, {"rumore", "rumore", &Foggia::rumore, false}}};
 
 // Come si comporta un'arma, moduli e tratti compresi. I tempi sono in tic, gli angoli in radianti
 struct Scheda {

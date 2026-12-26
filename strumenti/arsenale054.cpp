@@ -222,6 +222,9 @@ void Modello::speciale(V p, Ris& e) const {
     }
 }
 #include "arsenale054.hpp"
+#ifdef FOGGE
+#include "fogge061.hpp"
+#endif
 
 // Quadri della ricarica: gli stessi numeri stanno in Scena::arma
 static std::vector<Posa> pose_nuove(int tipo) {
@@ -303,13 +306,15 @@ static std::vector<Posa> pose_nuove(int tipo) {
 static V bocca(int tipo, int pezzo) {
     constexpr float Z[] = {0.532f, 0.217f, 0.664f, 0.590f, 0, 0, 0.640f, 0.470f, 0.178f, 0.476f};
     float z = Z[tipo];
+    if (pezzo == 11) z += tipo == 1 || tipo == 9 ? 0.034f : tipo == 7 ? 0.0f : 0.048f;       // cono e freno
+    if (pezzo == 12) z += tipo == 7 ? 0.0f : 0.028f;
     if (pezzo == 4) z += tipo == 0 ? 0.128f : 0.112f;
     if (pezzo == 5) z += tipo == 0 ? 0.004f : tipo == 1 ? 0.030f : tipo == 2 ? 0.036f : tipo == 9 ? 0.040f : 0.008f;
     return {0, tipo == 6 ? 0.004f : tipo == 7 ? 0.008f : 0.0f, z};
 }
 int main(int n, char** v) {
     if (n < 5) return 2;
-    const int fili = std::atoi(v[2]), tipo = std::atoi(v[3]), pezzo = std::atoi(v[4]), solo = n > 5 ? std::atoi(v[5]) : -1;
+    const int fili = std::atoi(v[2]), tipo = std::atoi(v[3]), pezzo = std::atoi(v[4]), solo = n > 5 ? std::atoi(v[5]) : -1;       // pezzo: da 10 le sezioni di fogge061.hpp, -1 lo strato dei segni
     SU = n > 6 ? 1 : 2, A = 420, Y0 = 120;                                          // più alto del riquadro di arma043: canne aperte e cannocchiali salgono
     std::vector<Posa> pose = tipo < 6 ? pose_di(tipo) : pose_nuove(tipo);
     const Posa ferma = pose.front();
@@ -320,8 +325,11 @@ int main(int n, char** v) {
     std::fwrite("OFA1", 1, 4, f), std::fwrite(t, 4, 3, f);
     auto squadra = [&](auto&& fai) { std::atomic<int> riga{0}; std::vector<std::thread> th; for (int i = 0; i < fili; ++i) th.emplace_back([&] { fai(riga); }); for (auto& q : th) q.join(); };
     for (Posa& p : pose) {
-        p.pezzo = pezzo;
+        p.pezzo = std::max(0, pezzo);
         std::vector<std::uint8_t> out(static_cast<std::size_t>(L * A * 2)), dove;
+#ifdef FOGGE
+        if (pezzo < 0) { squadra([&](std::atomic<int>& riga) { segni(p, out, riga); }), std::fwrite(out.data(), 1, out.size(), f); continue; }
+#endif
         if (pezzo) {                                                                // prima si cerca dove il pezzo si vede, poi si rende solo lì
             std::vector<std::uint8_t> vista(static_cast<std::size_t>(L * A));
             const Modello m(p);

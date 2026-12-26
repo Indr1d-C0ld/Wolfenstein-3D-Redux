@@ -56,8 +56,9 @@ std::string Risorse::copri(const std::string& nome, Grezza g, bool ancora) {
     const Grezza& era = k->second;
     const std::string misura = std::to_string(era.w) + " x " + std::to_string(era.h);
     // figure e oggetti si appoggiano a un punto e possono cambiare misura; il resto ha un posto preciso
-    const bool libera = nome.starts_with("n.") || nome.starts_with("oggetto.") || nome.starts_with("arma.") || nome.starts_with("pz.");
-    if (nome.starts_with("tinta.")) return "le finiture non si coprono con un'immagine";
+    const bool libera = nome.starts_with("n.") || nome.starts_with("oggetto.") || nome.starts_with("arma.") || nome.starts_with("pz.") || nome.starts_with("sz.");
+    if (nome.starts_with("sg.")) return "lo strato dei segni non è un'immagine";
+    if (nome.starts_with("tinta.") || nome.starts_with("veste.")) return "le finiture non si coprono con un'immagine";
     if (!libera && (g.w != era.w || g.h != era.h)) return "deve essere " + misura;
     if (libera && (g.w > 1024 || g.h > 1024)) return "non può passare 1024 x 1024";
     if (!ancora) g.ax = era.ax * g.w / std::max(1, era.w), g.ay = era.ay * g.h / std::max(1, era.h), g.viva = era.viva;
@@ -122,7 +123,7 @@ static void riduci(Immagine& m, const Risorse::Grezza& g, Ricordo& v) {
 void Risorse::colora(const Palette& p) {
     vicino_ = std::make_shared<const Vicino>(p);
     const Vicino& vicino = *vicino_;
-    pronte_.clear(), rifinite_.clear();
+    pronte_.clear(), rifinite_.clear(), vestite_.clear(), vecchie_.clear();
     std::vector<std::pair<const std::string*, const Grezza*>> lavoro;
     std::vector<Immagine*> posto;
     for (const auto& [nome, g] : grezze_) lavoro.push_back({&nome, &g}), posto.push_back(&pronte_[nome]);
@@ -159,7 +160,7 @@ void Risorse::colora(const Palette& p) {
                     c = std::move(d);
                 }
             }
-            else if (g.w >= 32 && g.h >= 32 && nome.compare(0, 5, "arma.") != 0 && nome.compare(0, 3, "pz.") != 0) {
+            else if (g.w >= 32 && g.h >= 32 && nome.compare(0, 5, "arma.") != 0 && nome.compare(0, 3, "pz.") != 0 && nome.compare(0, 3, "sz.") != 0 && nome.compare(0, 3, "sg.") != 0) {
                 riduci(m, g, v);
             }
         }
@@ -200,6 +201,127 @@ const Immagine& Risorse::rifinita(const std::string& nome, int k) const {
     m = base;
     for (std::size_t i = 0; i < m.pix.size(); ++i) m.pix[i] = lut[g.pix[i]];
     return m;
+}
+
+// L'arma intera, montata punto per punto. Ogni colore dice da solo di che materiale è e a che gradino della sua rampa sta: si cambia la
+// rampa e il disegno resta. Lo strato dei segni dice a quale scaglia dell'arma appartiene il punto, così i graffi non scorrono quando si muove
+const Immagine& Risorse::vestita(const Abito& a) const {
+    std::string chiave = a.arma + "." + a.quadro + "#" + std::to_string(a.finitura) + "." + std::to_string(a.grana) + "." + std::to_string(a.tacche);
+    for (const int q : {a.veste.metallo, a.veste.legno, a.veste.guance, a.veste.ottone, a.veste.mimetica, a.veste.usura, a.veste.fascia}) chiave += "." + std::to_string(q);
+    for (const std::string& s : a.strati) chiave += "+" + s;
+    if (const auto k = vestite_.find(chiave); k != vestite_.end()) return k->second;
+    if (const auto k = vecchie_.find(chiave); k != vecchie_.end()) return k->second;
+    if (vestite_.size() >= 200) vecchie_ = std::move(vestite_), vestite_.clear();
+
+    using Colore = std::array<std::uint8_t, 3>;
+    enum { acciaio, canna, legno, guance, ottone, smalto, turchese, MATERIE, altro = 255 };       // l'ordine di "tinta.0"
+    using Rampa = std::array<Colore, 11>;
+    auto rampa = [&](const std::string& nome, std::size_t da) {
+        Rampa r{};
+        const Grezza* g = grezza(nome);
+        for (std::size_t i = 0; g && i < 11 && da + i < g->pix.size(); ++i) for (std::size_t k = 0; k < 3; ++k) r[i][k] = g->pal[3 * static_cast<std::size_t>(g->pix[da + i]) + k];
+        return r;
+    };
+    auto aspetto = [&](const char* che, int k) { return rampa(std::string("veste.") + che + "." + std::to_string(k), 0); };
+    std::array<Rampa, MATERIE> serie, sue;
+    for (std::size_t k = 0; k < MATERIE; ++k) serie[k] = rampa("tinta.0", 11 * k), sue[k] = a.finitura > 0 ? rampa("tinta." + std::to_string(a.finitura), 11 * k) : serie[k];
+    const Veste v = a.veste;
+    const bool sua = a.finitura <= 0 && grezza("veste.metallo.0"), dipinta = sua && v.mimetica > 0 && v.mimetica < 5, ruggine = sua && v.mimetica == 5;
+    if (sua) {
+        sue[acciaio] = aspetto("metallo", v.metallo), sue[canna] = aspetto("canna", v.metallo), sue[legno] = aspetto("legno", v.legno), sue[guance] = aspetto("guance", v.guance), sue[ottone] = aspetto("ottone", v.ottone);
+        if (v.metallo != 0 && v.metallo != 2) sue[smalto] = sue[acciaio];        // chi smalta e chi smonta: il verde e il turchese restano solo a chi li ha di serie
+        if (v.metallo != 0 && v.metallo != 2 && v.metallo != 3) sue[turchese] = sue[canna];
+    }
+    const Rampa fondo = aspetto("fondo", v.mimetica), chiazza = aspetto("chiazza", v.mimetica), fascia = aspetto("fascia", v.fascia);
+    auto sorte = [&](std::uint32_t che) { std::uint32_t h = (a.grana ^ che * 0x9e3779b1u) * 0x85ebca77u; h ^= h >> 15, h *= 0x2c1b3c6du, h ^= h >> 13; return static_cast<int>(h % 100u); };
+    std::array<bool, 8> zone{};
+    for (std::uint32_t z = 0, n = 0; z < 7; ++z) zone[z] = n < 4 && (sorte(900 + z) < 48 || (z > 4 && n < 2)), n += zone[z];
+    constexpr int SPIGOLO[] = {0, 22, 50, 80}, FACCIA[] = {0, 2, 7, 16};
+
+    // la tela che tiene tutti gli strati
+    struct Strato { const Grezza* g; std::array<std::uint8_t, 256> materia, gradino; };
+    std::vector<Strato> strati;
+    auto metti = [&](const std::string& nome) {
+        const Grezza* g = grezza(nome);
+        if (!g) return;
+        Strato s{g, {}, {}};
+        s.materia.fill(altro), s.gradino.fill(0);
+        for (std::size_t i = 0; i * 3 < g->pal.size(); ++i)
+            for (std::size_t m = 0; m < MATERIE && s.materia[i] == altro; ++m)
+                for (std::size_t k = 0; k < 11; ++k) if (serie[m][k] == Colore{g->pal[3 * i], g->pal[3 * i + 1], g->pal[3 * i + 2]}) { s.materia[i] = static_cast<std::uint8_t>(m), s.gradino[i] = static_cast<std::uint8_t>(k); break; }
+        strati.push_back(s);
+    };
+    metti("arma." + a.arma + "." + a.quadro);
+    if (strati.empty()) throw std::out_of_range("immagine mancante: arma." + a.arma + "." + a.quadro);
+    for (const std::string& s : a.strati) metti(s + "." + a.quadro);
+    int x0 = 32767, y0 = 32767, x1 = -32768, y1 = -32768;
+    for (const Strato& s : strati) x0 = std::min(x0, -s.g->ax), y0 = std::min(y0, -s.g->ay), x1 = std::max(x1, s.g->w - s.g->ax), y1 = std::max(y1, s.g->h - s.g->ay);
+    Immagine& im = vestite_[chiave];
+    im.w = x1 - x0, im.h = y1 - y0, im.ax = -x0, im.ay = -y0, im.viva = strati[0].g->viva;
+    im.pix.assign(static_cast<std::size_t>(im.w) * static_cast<std::size_t>(im.h), VUOTO);
+    const Grezza* segni = grezza("sg." + a.arma + "." + a.quadro);
+    auto segno = [&](int x, int y) {                        // il numero sta nel rosso
+        if (!segni) return 255;
+        x += segni->ax, y += segni->ay;
+        if (x < 0 || y < 0 || x >= segni->w || y >= segni->h) return 255;
+        const std::uint8_t q = segni->pix[static_cast<std::size_t>(x) * static_cast<std::size_t>(segni->h) + static_cast<std::size_t>(y)];
+        return q == VUOTO ? 255 : static_cast<int>(segni->pal[3 * static_cast<std::size_t>(q)]);
+    };
+    const bool piccola = a.quadro == "ferma";               // questa si guarda anche nell'inventario, a metà
+    std::vector<float> somma(piccola ? static_cast<std::size_t>((im.w + 1) / 2) * static_cast<std::size_t>((im.h + 1) / 2) * 4 : 0);
+    Ricordo vicino(*vicino_);
+    for (int x = 0; x < im.w; ++x)
+        for (int y = 0; y < im.h; ++y) {
+            Colore c{};
+            int m = -1, g = 0;
+            for (auto s = strati.rbegin(); s != strati.rend(); ++s) {
+                const int u = x + x0 + s->g->ax, w = y + y0 + s->g->ay;
+                if (u < 0 || w < 0 || u >= s->g->w || w >= s->g->h) continue;
+                const std::uint8_t q = s->g->pix[static_cast<std::size_t>(u) * static_cast<std::size_t>(s->g->h) + static_cast<std::size_t>(w)];
+                if (q == VUOTO) continue;
+                m = s->materia[q], g = s->gradino[q];
+                for (std::size_t k = 0; k < 3; ++k) c[k] = s->g->pal[3 * static_cast<std::size_t>(q) + k];
+                break;
+            }
+            if (m < 0) continue;
+            if (m != altro) {
+                const int s = segno(x + x0, y + y0);
+                const bool metallo = m == acciaio || m == canna || m == smalto || m == turchese, scaglia = s < 240, spigolo = scaglia && s >= 128;
+                const int cella = s & 15, zona = s >> 4 & 7;
+                const Rampa* r = &sue[static_cast<std::size_t>(m)];
+                bool vernice = sua && (m == smalto || (metallo && v.metallo >= 2 && v.metallo != 6));
+                if (s != 255) {
+                    if (dipinta && (metallo || m == legno)) r = scaglia && zone[static_cast<std::size_t>(zona)] ? &chiazza : &fondo, g = std::min(g, 9), vernice = metallo;
+                    if (ruggine && metallo && scaglia) {
+                        const int q = sorte(300 + static_cast<std::uint32_t>(cella));
+                        if (zone[static_cast<std::size_t>(zona)] ? q < 62 : q < 14) r = &chiazza, g = std::min(g, 8);
+                        else if (zone[static_cast<std::size_t>(zona)] && q < 86) r = &fondo, g = std::min(g, 8);
+                    }
+                    if (s == 248 && v.fascia && metallo && sua) r = &fascia, g = std::min(g + 1, 10), vernice = true;
+                    if (sua && v.profilo && spigolo && metallo) r = &sue[ottone], g = std::min(10, g + 1);
+                    if (scaglia && v.usura) {               // dove la mano e il fodero hanno portato via
+                        const int q = sorte(static_cast<std::uint32_t>(s & 127));
+                        if (q < (spigolo ? SPIGOLO : FACCIA)[v.usura & 3]) {
+                            if (metallo) { if (vernice) r = &serie[acciaio]; g = std::min(10, g + (spigolo ? 3 : 2)); }
+                            else if (m == legno) g = spigolo ? std::min(10, g + 2) : std::max(0, g - 2);
+                            else g = std::min(10, g + 1);
+                        }
+                    }
+                    if (s >= 240 && s < 248 && s - 240 < a.tacche) {       // una tacca: solco scuro, labbro chiaro dalla parte della luce
+                        const bool labbro = segno(x + x0 - 1, y + y0) != s || segno(x + x0, y + y0 + 1) != s;
+                        g = labbro ? std::min(10, g + 2) : std::max(0, std::min(1, g - 3));
+                    }
+                }
+                c = (*r)[static_cast<std::size_t>(g)];
+            }
+            im.pix[static_cast<std::size_t>(x) * static_cast<std::size_t>(im.h) + static_cast<std::size_t>(y)] = vicino(c[0], c[1], c[2]);
+            if (piccola) { float* q = &somma[(static_cast<std::size_t>(x / 2) * static_cast<std::size_t>((im.h + 1) / 2) + static_cast<std::size_t>(y / 2)) * 4]; for (std::size_t k = 0; k < 3; ++k) q[k] += c[k]; ++q[3]; }
+        }
+    if (piccola) {
+        im.rw[0] = (im.w + 1) / 2, im.rh[0] = (im.h + 1) / 2, im.ridotta[0].assign(somma.size() / 4, VUOTO);
+        for (std::size_t i = 0; i < im.ridotta[0].size(); ++i) if (const float* q = &somma[4 * i]; q[3] >= 2) im.ridotta[0][i] = vicino(q[0] / q[3], q[1] / q[3], q[2] / q[3]);
+    }
+    return im;
 }
 
 // Lo stesso arredo dopo i colpi. Le ferite stanno a un angolo e a un'altezza precisi: girandogli intorno restano dov'erano.

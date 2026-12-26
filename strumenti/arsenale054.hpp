@@ -63,6 +63,9 @@ static void fascia(V p, Ris& e, V a, V b, float r) {                            
     uni(e, (caps(p, a, b, r, r * 1.06f) + 0.0011f * cl(std::sin(h * 520.0f) * 2.0f, -1, 1)) * 0.8f, BACHELITE);
 }
 void Modello::pezzi(V p, Ris& e) const {
+#ifdef FOGGE
+    if (s.pezzo >= 10) { fogge(p, e); return; }
+#endif
     const int m = s.pezzo;
     const V scorre = p - V{0, 0, -0.034f * s.otturatore};                            // il carrello della pistola
     switch (s.tipo) {

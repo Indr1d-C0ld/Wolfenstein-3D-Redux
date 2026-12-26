@@ -523,7 +523,7 @@ static void modello(int k, S& s) {
 }
 struct Voce { int n, viste; };
 #ifdef OBIETTIVI
-static const std::vector<Voce> VOCI = [] { std::vector<Voce> v; for (int k = 200; k < 337; ++k) v.push_back({k, 1}); return v; }();
+static const std::vector<Voce> VOCI = [] { std::vector<Voce> v; for (int k = 200; k < 345; ++k) v.push_back({k, 1}); return v; }();
 #elif defined INCARICHI
 static const std::vector<Voce> VOCI = [] { std::vector<Voce> v; for (int k = 300; k < 321; ++k) v.push_back({k, 16}); return v; }();
 #elif defined CISTERNE

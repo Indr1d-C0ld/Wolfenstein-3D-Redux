@@ -30,9 +30,9 @@ def rendi(rifare=False,fili=max(4,(os.cpu_count() or 4)//2)):
             n,p=k;f=Path(d)/f'{n}-{p}.raw';subprocess.run(['nice',e,f,str(max(2,fili//4)),str(ARMI[n][0]),str(p)],check=True);f.replace(cartella/f.name);print(n,p,flush=True)
         with ThreadPoolExecutor(4) as x:list(x.map(uno,lavori))
 def punti(f):return struct.unpack('<4i',Path(f).read_bytes()[-16:])
-def alto(l,righe=420):                                              # i quadri di arma043 sono piu' bassi: sopra non c'e' niente
+def alto(l,righe=420):                                              # i quadri di arma043 cominciano alla riga 230 dello schermo e finiscono sotto; questi vanno da 120 a 540
     if l.shape[1]==righe:return l
-    v=np.zeros((len(l),righe)+l.shape[2:],'uint8');v[:,-l.shape[1]:]=l;return v
+    v=np.zeros((len(l),righe)+l.shape[2:],'uint8');v[:,110:]=l[:,:righe-110];return v
 LENTE=len(a.RAMPE);a.RAMPE.append(R((4,10,20),(10,28,52),(22,58,92),(52,108,144),(120,180,204),(232,250,252)))          # il vetro dei mirini: non segue la finitura
 def monta(b,s):
     """Il pezzo sopra l'arma. Un pezzo aggiunge e basta: dove dice vuoto (il raggio radente ha finito i passi) vale l'arma. Via i fili fuori dalla sagoma, chiusi quelli in cui l'arma traspare dentro il pezzo."""

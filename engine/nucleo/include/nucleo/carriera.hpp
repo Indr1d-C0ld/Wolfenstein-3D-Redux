@@ -65,6 +65,9 @@ struct Carriera {
     Conti conti{}, fuori{};                                 // fuori: la parte fatta su mappe proprie o ritoccate, che per gli obiettivi non vale
     std::array<int, OBIETTIVI> obiettivi{};                 // quando ciascuno è stato raggiunto, come 20261224; 0: non ancora
     std::array<std::uint8_t, MODELLI + 1> finiture{};       // come si vuole vedere ogni arma: 0 di serie
+    std::array<std::uint16_t, MODELLI + 1> fogge{};         // le sezioni non di serie avute in mano, arma per arma
+    std::uint8_t case_viste = 0;                            // le officine da cui venivano
+    Arma compagna;                                          // quella con più nemici caduti, fra tutte quelle avute
     Modello preferita = Modello::niente;                    // quella con cui si comincia una notte
     bool addestrato = false;                                // ha finito la prima notte
     int rigore_vinto = -1;                                  // il più duro portato a termine
@@ -87,6 +90,7 @@ struct Carriera {
     void arma_la_notte(Corredo& c) const;                   // ciò che la preferita aggiunge al corredo di partenza
     Vantaggi vantaggi(int rigore = 0) const;                // perizie, serie finite, e ciò che il rigore toglie
     std::int64_t conto(Conto c) const { return conti[static_cast<std::size_t>(c)]; }
+    int fogge_viste() const;                                // su FOGGE * MODELLI
     int raggiunti() const;                                  // quanti obiettivi
     static Conti del_piano(const Mondo& m, int tic);        // le statistiche di un piano, chiuso o ancora in corso
 

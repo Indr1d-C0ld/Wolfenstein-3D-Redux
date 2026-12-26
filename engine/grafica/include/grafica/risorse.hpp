@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "grafica/palette.hpp"
+#include "nucleo/fogge.hpp"
 
 namespace officina {
 
@@ -19,6 +20,16 @@ struct Immagine {
     const std::uint8_t* colonna(int x) const { return pix.data() + static_cast<std::size_t>(x) * static_cast<std::size_t>(h); }
 };
 
+// Un'arma come la si vede in mano: su che cosa è fatta, che cosa ha addosso, di che colori è, quanto è vissuta
+struct Abito {
+    std::string arma, quadro;                      // "mitra", "ferma"
+    std::vector<std::string> strati;               // ciò che va sopra, dal più lontano al più vicino, senza il quadro: "sz.mitra.3"
+    int finitura = 0;                              // quella scelta sul fascicolo: se c'è, vale più dei colori suoi
+    Veste veste;
+    std::uint32_t grana = 0;
+    int tacche = 0;
+};
+
 class Risorse {
 public:
     // Le voci dell'ultima serie coprono quelle di prima: la guardia classica copre quella distribuibile
@@ -29,6 +40,7 @@ public:
     const Immagine& prendi(const std::string& nome) const;        // lancia std::out_of_range con il nome
     // La stessa immagine con un'altra finitura: "tinta.0" dice i colori di serie dei materiali, "tinta.k" quelli che li sostituiscono
     const Immagine& rifinita(const std::string& nome, int k) const;
+    const Immagine& vestita(const Abito& a) const;                          // valida finché non se ne chiedono altre duecento
     const Immagine& rovinata(const std::string& nome, int stadio, int seme, int vista) const;       // ammaccata, sbrecciata, un moncone, accasciata
     std::size_t quante() const { return pronte_.size(); }
 
@@ -43,6 +55,7 @@ private:
     std::unordered_map<std::string, Grezza> grezze_;
     std::unordered_map<std::string, Immagine> pronte_;
     mutable std::unordered_map<std::string, Immagine> rifinite_;            // si fanno la prima volta che servono
+    mutable std::unordered_map<std::string, Immagine> vestite_, vecchie_;   // i quadri dell'arma di adesso, e quelli di prima
     std::shared_ptr<const Vicino> vicino_;
 };
 

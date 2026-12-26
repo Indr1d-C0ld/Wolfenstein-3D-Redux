@@ -1,4 +1,5 @@
 #include "nucleo/armi.hpp"
+#include "nucleo/fogge.hpp"
 #include "nucleo/regole.hpp"
 
 #include <algorithm>
@@ -53,6 +54,7 @@ bool adatto(Modello m, Tratto t) { return t != Tratto::ultimo || m <= Modello::r
 Scheda scheda(const Arma& a) {
     Scheda s = in_vigore().armi[static_cast<std::size_t>(a.modello)];
     if (!a.c_e()) return s;
+    applica(a, s);
     if (a.ha(Modulo::caricatore)) s.caricatore += (s.caricatore + 1) / 2;
     if (a.ha(Modulo::calcio)) s.calcio *= 0.66f, s.apre *= 0.66f;
     if (a.ha(Modulo::mirino)) s.cono *= 0.55f, s.moto *= 0.8f;
@@ -99,11 +101,13 @@ int pregio(const Arma& a) {
 }
 int prezzo(const Arma& a) {
     constexpr float PER[] = {0.5f, 1.0f, 1.8f, 3.6f, 6.0f};
-    return static_cast<int>(static_cast<float>(in_vigore().prezzi[static_cast<std::size_t>(a.modello)]) * PER[static_cast<std::size_t>(a.rarita)]) / 100 * 100;
+    return static_cast<int>(static_cast<float>(in_vigore().prezzi[static_cast<std::size_t>(a.modello)]) * PER[static_cast<std::size_t>(a.rarita)]) * (100 + 5 * fattura(a).fuori_serie()) / 10000 * 100;       // ogni sezione fuori serie si paga
 }
 
 Arma forgia(Modello m, Rarita r, Caso& c) {
     Arma a{m, r, {}, {}, 0};
+    Caso sbircia = c;                                       // com'è fatta si decide senza spostare il caso: le altre cose restano dov'erano
+    a.seme = r == Rarita::unico ? 0 : seme_di_fattura(r, sbircia.intero() ^ static_cast<std::uint32_t>(m) * 0x6b43a9b5u);
     if (r == Rarita::unico) {
         a.moduli = unica(m).moduli, a.tratti = unica(m).tratti;
     } else {
@@ -203,7 +207,7 @@ std::vector<Offerta> bottega(const Corredo& c, std::uint32_t seme) {
     for (int prove = 0; prove < 12 && v.empty(); ++prove) {
         const Rarita quanto = sorteggia(Rarita::campo, c.sfortuna, false, d, c.doti[Vantaggio::fortuna]);
         const Arma a = forgia(static_cast<Modello>(1 + d.fino(MODELLI)), quanto, d);
-        if (const Arma* g = c.gemella(a.modello); !g || pregio(a) > pregio(*g)) v.push_back({Offerta::arma, a, Modulo::niente, prezzo(a), false, {}});
+        if (const Arma* g = c.gemella(a.modello); !g || pregio(a) > pregio(*g) || (pregio(a) == pregio(*g) && fattura(a).fuori_serie() > fattura(*g).fuori_serie())) v.push_back({Offerta::arma, a, Modulo::niente, prezzo(a), false, {}});
     }
     std::array<bool, static_cast<std::size_t>(Modulo::QUANTI)> visto{};
     for (int prove = 0, messi = 0; prove < 40 && messi < 2; ++prove) {

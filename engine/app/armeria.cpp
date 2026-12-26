@@ -1,6 +1,9 @@
 // Il foglio delle armi: tutte e otto, con la confidenza che si è presa, le misure nelle mani di chi gioca, le finiture e quella con cui cominciare.
 #include <algorithm>
+#include <bit>
 
+#include "nucleo/fogge.hpp"
+#include "nucleo/regole.hpp"
 #include "scena.hpp"
 
 namespace officina {
@@ -16,7 +19,9 @@ const char* breve(Modello m) { constexpr const char* n[] = {"", "Pistola", "Mitr
 }  // namespace
 
 void Scena::armeria(Tela& t, const Carriera& c, int voce) const {
-    voce = std::clamp(voce, 0, MODELLI - 1);
+    voce = std::clamp(voce, 0, 2 * MODELLI - 1);
+    const bool sfoglia = voce >= MODELLI;
+    voce %= MODELLI;
     constexpr int Y0 = 58, RIGA = 51, X0 = 268, LARGO = 660, VETRINA = 226;
     for (int k = 0; k < MODELLI; ++k) {                     // a sinistra: una riga per arma
         const auto m = static_cast<Modello>(k + 1);
@@ -29,6 +34,7 @@ void Scena::armeria(Tela& t, const Carriera& c, int voce) const {
         if (c.preferita == m) t.rettangolo_pieno(32, y, 3, RIGA - 5, ui_[ambra]), piccolo.disegna(t, 190, y + 30, "PRIMA", ui_[ambra], Allinea::destra);
     }
     const auto m = static_cast<Modello>(voce + 1);
+    if (sfoglia) return catalogo(t, c, m);
     const int g = c.confidenza(m), scelta = c.finiture[static_cast<std::size_t>(m)];
     const std::int64_t caduti = c.conto(static_cast<Conto>(static_cast<int>(Conto::pistola) + voce));
     // la vetrina: l'arma come la si vede in mano, con la finitura scelta
@@ -36,6 +42,14 @@ void Scena::armeria(Tela& t, const Carriera& c, int voce) const {
     medio.disegna(t, X0 + 14, Y0 + 12, nome(m), ui_[bianco], Allinea::sinistra, ui_[nero]);
     piccolo.disegna(t, X0 + 14, Y0 + 36, nome_finitura(scelta), ui_[scelta ? ambra : grigio]);
     a_capo(t, che_fa(m), X0 + 14, Y0 + 58, 156, ui_[osso]);
+    const int viste = std::popcount(c.fogge[static_cast<std::size_t>(m)]);
+    piccolo.disegna(t, X0 + 14, Y0 + 124, "Sezioni usate: " + std::to_string(viste) + " su " + std::to_string(FOGGE), ui_[viste == FOGGE ? ambra : viste ? osso : grigio]);
+    for (int k = 0; k < FOGGE; ++k) t.rettangolo_pieno(X0 + 14 + k * 11, Y0 + 138, 8, 5, ui_[c.fogge[static_cast<std::size_t>(m)] >> k & 1 ? viste == FOGGE ? ambra : verde : fumo]);
+    if (const Arma& a = c.compagna; a.modello == m) {       // la più fedele di tutte, se è di questo modello
+        const Fattura f = fattura(a);
+        piccolo.disegna(t, X0 + 14, Y0 + 158, "LA PIÙ FEDELE", ui_[ambra]);
+        a_capo(t, nome(a) + (epiteto(a).empty() ? "" : " " + epiteto(a)) + (f.di_serie() ? "" : ", " + std::string(nome(f.casa)) + (a.rarita == Rarita::unico ? "" : " " + std::to_string(f.matricola) + f.lettera)) + ": " + std::to_string(a.caduti) + " nemici.", X0 + 14, Y0 + 171, 170, ui_[osso]);
+    }
     const Immagine& q = ris_.rifinita(std::string("arma.") + in_mano(m) + ".ferma", scelta);
     const int qx = std::min(X0 + 200 + (LARGO - 200 - q.w) / 2, X0 + LARGO - 8 - q.w), qy = Y0 + std::max(8, VETRINA - q.h);       // la mano esce dal bordo di sotto
     for (int i = 0; i < q.w; ++i)
@@ -72,6 +86,41 @@ void Scena::armeria(Tela& t, const Carriera& c, int voce) const {
     for (int k = 1; k <= 4; ++k) t.rettangolo_pieno(x + 12, y + 1, 6, 6, ui_[k <= g ? k == 4 ? ambra : verde : fumo]), y = a_capo(t, std::string(nome_confidenza(k)) + ": " + spiega_confidenza(k), x + 26, y, w - 38, ui_[k <= g ? osso : grigio]);
     piccolo.disegna(t, X0, y2 + 131, c.preferita == m ? "Cominci ogni notte con questa." : g >= PER_COMINCIARE ? m <= Modello::mitra ? "INVIO: cominci la notte con questa in mano, e un pezzo già montato." : "INVIO: cominci la notte con questa in più, carica." : "Quando la senti di casa puoi cominciare la notte con questa.",
                     ui_[c.preferita == m ? ambra : g >= PER_COMINCIARE ? bianco : grigio]);
+}
+
+// Tutte le sezioni che gli armaioli fanno per un'arma: quelle avute in mano a colori, le altre in ombra. Gli effetti si leggono comunque
+void Scena::catalogo(Tela& t, const Carriera& c, Modello m) const {
+    constexpr int X0 = 268, Y0 = 58, LARGO = 128, ALTO = 124, PASSO_X = 133, PASSO_Y = 129;
+    constexpr Sezione DI[FOGGE] = {Sezione::canna, Sezione::canna, Sezione::canna, Sezione::castello, Sezione::castello, Sezione::castello, Sezione::presa, Sezione::presa, Sezione::mira, Sezione::mira, Sezione::mira, Sezione::alimentazione, Sezione::alimentazione};
+    const std::uint8_t* buio = tab_.luce(0, Tabelle::NORMALE / 4);
+    const std::string arma = in_mano(m);
+    for (int k = 0; k <= FOGGE; ++k) {
+        const int x = X0 + k % 5 * PASSO_X, y = Y0 + k / 5 * PASSO_Y;
+        if (k == FOGGE) {                                   // in fondo, le officine
+            targa(t, x, y, LARGO + PASSO_X, ALTO);
+            piccolo.disegna(t, x + 8, y + 6, "LE OFFICINE", ui_[grigio]), piccolo.disegna(t, x + LARGO + PASSO_X - 8, y + 6, std::to_string(std::popcount(c.case_viste)) + " su " + std::to_string(CASE), ui_[c.case_viste ? osso : grigio], Allinea::destra);
+            for (int q = 0; q < CASE; ++q) {
+                const bool si = c.case_viste >> q & 1;
+                t.rettangolo_pieno(x + 8, y + 23 + q * 17, 5, 5, ui_[si ? verde : fumo]);
+                piccolo.disegna(t, x + 18, y + 21 + q * 17, si ? nome(static_cast<Casa>(q)) : "Ancora sconosciuta", ui_[si ? bianco : grigio]);
+                if (si) piccolo.disegna(t, x + LARGO + PASSO_X - 8, y + 21 + q * 17, motto(static_cast<Casa>(q)), ui_[grigio], Allinea::destra);
+            }
+            break;
+        }
+        const bool si = c.fogge[static_cast<std::size_t>(m)] >> k & 1;
+        targa(t, x, y, LARGO, ALTO);
+        t.rettangolo_pieno(x, y, 3, ALTO, ui_[si ? verde : fumo]);
+        ritratto(t, Abito{arma, "ferma", {"sz." + arma + "." + std::to_string(k)}, c.finiture[static_cast<std::size_t>(m)], {}, 0, 0}, x + LARGO / 2, y + 3, LARGO - 10, 63, false, si ? nullptr : buio);
+        t.rettangolo_pieno(x + 3, y + 66, LARGO - 4, 1, ui_[fumo]);
+        piccolo.disegna(t, x + 8, y + 70, nome_foggia(m, k), ui_[si ? bianco : grigio]);
+        piccolo.disegna(t, x + 8, y + 81, nome(DI[k]), ui_[grigio]);
+        int u = x + 8, v = y + 93;
+        for (const Effetto& e : effetti(in_vigore().fogge[static_cast<std::size_t>(m)][static_cast<std::size_t>(k)])) {
+            if (u > x + 8 && u + piccolo.misura(e.testo) > x + LARGO - 4) u = x + 8, v += 10;
+            piccolo.disegna(t, u, v, e.testo, ui_[!si ? grigio : e.meglio ? verde : rosso]), u += piccolo.misura(e.testo) + 7;
+        }
+    }
+    piccolo.disegna(t, X0, 455, "In ombra ciò che non hai ancora avuto in mano. Le sezioni si trovano sulle armi: casse, bottega, comandanti.", ui_[grigio]);
 }
 
 }  // namespace officina

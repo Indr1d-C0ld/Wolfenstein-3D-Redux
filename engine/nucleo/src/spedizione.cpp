@@ -30,6 +30,7 @@ void scrivi_corredo(std::ostream& s, const Corredo& c) {
         for (const auto& p : a.pregi) s << ' ' << static_cast<int>(p.che) << ' ' << static_cast<int>(p.quanto);
     }
     for (std::size_t k = 2; k < CALIBRI; ++k) s << ' ' << c.scorta[k];
+    for (const Arma& a : c.armi) s << ' ' << a.seme << ' ' << a.caduti;
 }
 // Tutto ciò che si legge si riporta nei limiti del gioco: un file toccato a mano non deve rompere niente
 bool leggi_corredo(std::istream& s, Corredo& c) {
@@ -38,7 +39,7 @@ bool leggi_corredo(std::istream& s, Corredo& c) {
         a.modello = static_cast<Modello>(n(0, static_cast<int>(Modello::QUANTI) - 1)), a.rarita = static_cast<Rarita>(n(0, 4));
         for (Modulo& m : a.moduli) m = static_cast<Modulo>(n(0, static_cast<int>(Modulo::QUANTI) - 1));
         for (Tratto& t : a.tratti) t = static_cast<Tratto>(n(0, static_cast<int>(Tratto::QUANTI) - 1));
-        a.colpi = n(0, a.c_e() ? scheda(a).caricatore : 0);
+        a.colpi = n(0, 999);
     }
     for (Tasca& t : c.tasche) t.tipo = static_cast<Tasca::Tipo>(n(0, 3)), t.quale = static_cast<Modulo>(n(0, static_cast<int>(Modulo::QUANTI) - 1));
     c.mano = n(0, 2), c.scorta[0] = n(0, 2 * Corredo::SCORTA_BASE[0]), c.scorta[1] = n(0, 2 * Corredo::SCORTA_BASE[1]), c.salute = n(1, 100), c.monete = n(0, 9999999), c.granate = n(0, Corredo::GRANATE_BASE + tetto(Vantaggio::granate)), c.sfortuna = n(0, 99);
@@ -52,6 +53,7 @@ bool leggi_corredo(std::istream& s, Corredo& c) {
     c.rivesti();
     if (!s) return false;
     for (std::size_t k = 2; k < CALIBRI; ++k) c.scorta[k] = n(0, 2 * Corredo::SCORTA_BASE[k]);        // le notti di prima non ne hanno: la riga finisce qui, e restano a zero
+    for (Arma& a : c.armi) a.seme = static_cast<std::uint32_t>(n(0, 0x7fffffff)), a.caduti = n(0, 99999), a.colpi = std::min(a.colpi, a.c_e() ? scheda(a).caricatore : 0);      // e le loro armi restano di serie
     s.clear();
     if (!c.arma().c_e()) c.mano = c.seguente(1);
     return c.arma().c_e();

@@ -1,6 +1,7 @@
 // Banco di prova senza finestra: immagini da punti di vista fissi, tempi, conteggio dei colori.
 //   officina-banco <dati> immagini <cartella> [aspetto]      officina-banco <dati> tempi [fili]
 //   officina-banco <dati> arsenale <cartella>                le otto armi: ferme, in azione, in ricarica, con i pezzi montati
+//   officina-banco <dati> fogge <cartella> [da]           otto armi per foglio, ognuna da un seme diverso
 //   officina-banco <dati> partita [fili]                     in fondo si puo' aggiungere: --mappa <nome o file.map>, oppure --genera <seme>
 #include <algorithm>
 #include <array>
@@ -13,6 +14,7 @@
 #include <set>
 #include <string>
 
+#include "nucleo/fogge.hpp"
 #include "nucleo/generatore.hpp"
 #include "nucleo/pilota.hpp"
 #include "scena.hpp"
@@ -72,6 +74,35 @@ int main(int n, char** a) {
             s.disegna(tela, m, 1), s.interfaccia(tela, m, true);
             tela.salva_bmp(std::string(a[3]) + "/" + q.nome + ".bmp", s.palette());
         }
+    } else if (cosa == "fogge" && n > 3) {                  // otto esemplari per ogni arma: chi li ha fatti, di che cosa, quanto sono vissuti
+        const std::uint32_t da = n > 4 ? static_cast<std::uint32_t>(std::atoi(a[4])) : 1;
+        for (int k = 1; k <= MODELLI; ++k) {
+            tela.riempi(s.colore(Scena::fumo));
+            for (int j = 0; j < 8; ++j) {
+                const auto r = static_cast<Rarita>(j % 4);
+                Arma x{static_cast<Modello>(k), r, {}, {}, 0, seme_di_fattura(r, (da + static_cast<std::uint32_t>(j + 8 * k)) * 2654435761u)};
+                x.caduti = j * 6;
+                const int px = j % 4 * 240, py = j / 4 * 270;
+                s.ritratto(tela, x, px + 120, py + 22, 236, 246, true);
+                s.piccolo.disegna(tela, px + 6, py + 6, firma_di(x), s.colore(r)), s.piccolo.disegna(tela, px + 6, py + 18, epiteto(x), s.colore(Scena::osso));
+            }
+            tela.salva_bmp(std::string(a[3]) + "/" + std::to_string(k) + ".bmp", s.palette());
+        }
+        for (int k = 1; k <= MODELLI; ++k) {                // durante la ricarica le sezioni seguono l'arma
+            const Arma x{static_cast<Modello>(k), Rarita::cimelio, {}, {}, 0, seme_di_fattura(Rarita::cimelio, (da + static_cast<std::uint32_t>(k)) * 2654435761u)};
+            tela.riempi(s.colore(Scena::fumo));
+            for (int j = 0; j < 4; ++j) s.ritratto(tela, s.abito(x, "carica" + std::to_string(1 + 2 * j)), j % 2 * 480 + 240, j / 2 * 270, 478, 268, true);
+            tela.salva_bmp(std::string(a[3]) + "/gesto" + std::to_string(k) + ".bmp", s.palette());
+        }
+        Mondo m(mappa, 7);                                  // l'inventario, la targhetta di un'arma a terra, e quanto costa montare un quadro nuovo
+        auto nata = [&](Modello k, Rarita r, std::uint32_t j, int caduti) { Arma x{k, r, {}, {}, 0, seme_di_fattura(r, (da + j) * 2654435761u)}; x.colpi = scheda(x).caricatore, x.caduti = caduti; return x; };
+        posa(m, viste[0]), m.g.armi = {nata(Modello::pistola, Rarita::scelto, 3, 12), nata(Modello::mitra, Rarita::cimelio, 11, 37), nata(Modello::doppietta, Rarita::campo, 21, 4)};
+        m.g.armi[1].moduli[0] = Modulo::caricatore, m.g.armi[1].tratti[0] = static_cast<Tratto>(1), m.g.mano = m.g.prossima = 1, m.tic({}), s.nuova(), s.tic(m);
+        const auto prima = std::chrono::steady_clock::now();
+        for (int k = 1; k <= 24; ++k) { Tela q; m.g.armi[1].seme += 16, s.ritratto(q, m.g.armi[1], 480, 0, 960, 540, true); }
+        std::printf("un quadro nuovo: %.2f ms\n", std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - prima).count() / 24);
+        s.disegna(tela, m, 1), s.zaino(tela, m, 1), tela.salva_bmp(std::string(a[3]) + "/zaino.bmp", s.palette());
+        s.disegna(tela, m, 1), s.interfaccia(tela, m, true), tela.salva_bmp(std::string(a[3]) + "/mano.bmp", s.palette());
     } else if (cosa == "arsenale" && n > 3) {               // le otto armi in mano, i pezzi montati, il fuoco e i dardi, in una sala vera
         const Mappa::Vista* sala = &viste[0];
         for (const Mappa::Vista& v : viste) if (v.nome == "partenza") sala = &v;

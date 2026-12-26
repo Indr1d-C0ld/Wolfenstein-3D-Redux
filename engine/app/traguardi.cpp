@@ -28,13 +28,13 @@ template <class F> void posa(Tela& t, const Immagine* q, int x, int y, F&& color
 }  // namespace
 
 void Scena::obiettivi(Tela& t, const Carriera& c, int voce, const Fatti& f) const {
-    constexpr int CAPITOLI = static_cast<int>(Capitolo::QUANTI), Y0 = 52, RIGA = 25, X0 = 224, CARTA = 348, ALTA = 100;
+    constexpr int CAPITOLI = static_cast<int>(Capitolo::QUANTI), Y0 = 48, RIGA = 24, X0 = 224, CARTA = 348, ALTA = 100;
     voce = std::clamp(voce, 0, CAPITOLI - 1);
     std::array<int, static_cast<std::size_t>(Metallo::QUANTI)> ho{}, tutti{};
     for (int q = 0; q < CAPITOLI; ++q) {                    // a sinistra i capitoli: una tacca per obiettivo, del suo metallo
         const int y = Y0 + q * RIGA;
         int n = 0;
-        if (q == voce) t.rettangolo_pieno(32, y, 180, 25, ui_[nero]), t.rettangolo_pieno(32, y, 3, 25, ui_[ambra]);
+        if (q == voce) t.rettangolo_pieno(32, y, 180, RIGA, ui_[nero]), t.rettangolo_pieno(32, y, 3, RIGA, ui_[ambra]);
         for (int k = 0; k < PER_CAPITOLO; ++k) {
             const auto quale = static_cast<std::size_t>(q * PER_CAPITOLO + k);
             const Metallo m = obiettivo(static_cast<int>(quale)).metallo;
@@ -47,7 +47,7 @@ void Scena::obiettivi(Tela& t, const Carriera& c, int voce, const Fatti& f) cons
     }
     const std::uint8_t* buio = tab_.luce(0, Tabelle::NORMALE * 3 / 8);
     for (int k = 0; k < PER_CAPITOLO; ++k) {                // a destra le otto schede, tutte leggibili senza sceglierle
-        const int quale = voce * PER_CAPITOLO + k, x = X0 + k % 2 * (CARTA + 8), y = Y0 + k / 2 * (ALTA + 3), tx = x + 108, tw = CARTA - 118, quando = c.obiettivi[static_cast<std::size_t>(quale)];
+        const int quale = voce * PER_CAPITOLO + k, x = X0 + k % 2 * (CARTA + 8), y = Y0 + 4 + k / 2 * (ALTA + 3), tx = x + 108, tw = CARTA - 118, quando = c.obiettivi[static_cast<std::size_t>(quale)];
         const Obiettivo& o = obiettivo(quale);
         const bool ignoto = o.nascosto && !quando;
         targa(t, x, y, CARTA, ALTA);

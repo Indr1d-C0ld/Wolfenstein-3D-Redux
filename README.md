@@ -14,12 +14,12 @@ Una notte, nove piani, tre comandanti. Si entra alle 22 in un complesso che camb
 
 ## Scaricare
 
-I pacchetti pronti stanno fra le [release](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases). Il più recente è [Officina 0.60.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases/tag/v0.60.0).
+I pacchetti pronti stanno fra le [release](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases). Il più recente è [Officina 0.61.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases/tag/v0.61.0).
 
 | Sistema | File | Come si avvia |
 |---|---|---|
-| Debian 13 a 64 bit | `officina_0.60.0_amd64.deb` | `sudo apt install ./officina_0.60.0_amd64.deb`, poi «Officina» nel menu dei giochi |
-| Windows 10 (1903 o successiva) e 11 a 64 bit | `Officina-0.60.0-windows-x64.zip` | si estrae tutto e si apre `officina.exe` |
+| Debian 13 a 64 bit | `officina_0.61.0_amd64.deb` | `sudo apt install ./officina_0.61.0_amd64.deb`, poi «Officina» nel menu dei giochi |
+| Windows 10 (1903 o successiva) e 11 a 64 bit | `Officina-0.61.0-windows-x64.zip` | si estrae tutto e si apre `officina.exe` |
 
 Accanto a ogni file c’è la sua impronta SHA-256. Serve un processore dal 2009 in poi. Il programma per Windows non è firmato: se SmartScreen avvisa, «Ulteriori informazioni» e poi «Esegui comunque». Finora è stato provato solo sotto Wine.
 
@@ -39,15 +39,15 @@ engine/build/officina data
 Le prove e le misure si lanciano dalla stessa cartella.
 
 ~~~sh
-engine/build/prove                 # 192 prove: regole, mod, rovine, impostazioni, armi, generatore, cisterne, treni, partite simulate, incarichi, addestramento, editor, obiettivi, 256 colori
+engine/build/prove                 # 202 prove: regole, mod, rovine, armi per pezzi, impostazioni, armi, generatore, cisterne, treni, partite simulate, incarichi, addestramento, editor, obiettivi, 256 colori
 engine/build/officina-banco data tempi 8
 ~~~
 
 I pacchetti si rifanno da un’esportazione pulita di git. Per Windows servono [llvm-mingw](https://github.com/mstorsjo/llvm-mingw/releases) e l’archivio MinGW di [SDL3](https://github.com/libsdl-org/SDL/releases).
 
 ~~~sh
-strumenti/pacchetti/prepara.sh deb v0.60.0
-LLVM_MINGW=… SDL3_MINGW=…/x86_64-w64-mingw32 strumenti/pacchetti/prepara.sh windows v0.60.0
+strumenti/pacchetti/prepara.sh deb v0.61.0
+LLVM_MINGW=… SDL3_MINGW=…/x86_64-w64-mingw32 strumenti/pacchetti/prepara.sh windows v0.61.0
 ~~~
 
 ## Il gioco
@@ -60,14 +60,14 @@ Officina gira su un motore scritto da zero in **C++20 e SDL3**, a **960 × 540**
 - **Acqua.** Nelle Cisterne un solo pelo d’acqua sale e scende con le pompe: rallenta, nasconde, porta la corrente.
 - **Treni.** Nello Scalo i convogli passano da soli: travolgono chi trovano, coprono gli spari, si fermano e si chiamano dal segnale.
 - **Luce.** Lampade colorate con rimbalzi e ombre, calcolate all’avvio. Il quadro elettrico spegne la stanza: chi resta al buio si vede meno.
-- **Otto armi.** P38, MP40, K98, rotante, doppietta, balestra, pistola lanciarazzi e lanciafiamme, ognuna con un modo suo di giocare. Le ricariche hanno da 18 a 24 quadri, i pezzi montati si vedono in mano, e più un’arma si usa più la si conosce.
+- **Otto armi.** P38, MP40, K98, rotante, doppietta, balestra, pistola lanciarazzi e lanciafiamme, ognuna con un modo suo di giocare. **Quasi nessuna è uguale a un’altra**: ogni esemplare nasce da un seme, con officina, sezioni, materiali, usura e matricola suoi. Le ricariche hanno da 18 a 24 quadri, i pezzi montati si vedono in mano, e più un’arma si usa più la si conosce.
 - **Bottino.** Cinque livelli di rarità, pezzi da montare, sei tasche e una bottega fra un livello e l’altro.
 - **Combattimento.** Colpi alla testa, al braccio e alla gamba, ricarica attiva, granate, coltello, corpi da nascondere. Ogni materiale risponde ai colpi a modo suo.
 - **Nemici.** Ognuno ha un nome e un carattere. L’ufficiale divide i compiti fra i suoi, il cane segue l’odore, e il presidio impara come giochi. Ogni gesto è disegnato da tutti i lati: si vede a chi stanno sparando.
 - **Carriera.** Quaranta livelli, venticinque perizie, trenta reperti da collezione, statistiche e albo delle notti migliori.
 - **Incarichi.** Su ogni piano un lavoro diverso, facoltativo: dal forziere da aprire a orecchio al deposito da far saltare. Chi lo fa trova cambiato il piano dopo.
 - **Rovine.** I muri si sfondano, le colonne si abbattono, i tavoli diventano ripari e quasi tutto si può scagliare.
-- **Obiettivi.** Centotrentasei, ognuno con la sua icona in pixel art e un avviso in gioco.
+- **Obiettivi.** Centoquarantaquattro, ognuno con la sua icona in pixel art e un avviso in gioco.
 - **Mod.** Immagini, suoni, palette, mappe e regole tue in una cartella, da accendere e ordinare dentro il gioco.
 - **Musica.** Nove brani suonati da un sintetizzatore FM scritto per il gioco, più tesi quando scatta l’allarme.
 
@@ -80,7 +80,7 @@ Si aprono dal titolo e dalla pausa, e ogni cambiamento vale subito. Sette pagine
 ![La pagina dello schermo, con riempimento, pixel, monitor e colore](docs/images/058-impostazioni.png)
 
 - **Schermo.** L’immagine riempie la finestra a qualunque misura. Si sceglie se mantenere il 16:9, stirarla su tutto lo schermo o usare solo multipli interi. I pixel possono restare uniformi, netti o morbidi; ci sono righe da tubo catodico, limite di immagini al secondo, luminosità, contrasto, colore e ombre.
-- **Immagine.** Campo visivo, dondolio del passo, scossa e lampi delle esplosioni, quantità di detriti.
+- **Immagine.** Campo visivo, dondolio del passo, scossa e lampi delle esplosioni, quantità di detriti, graffi e tacche sulle armi.
 - **Interfaccia.** Quadro completo, essenziale o nascosto; forma, colore e grandezza del mirino; inviti, messaggi e carattere dei nemici si spengono uno per uno.
 - **Audio.** Volumi separati per musica, effetti, ambiente e menu, e larghezza dello stereo.
 - **Gioco.** Velocità di tutta la partita dal 50 al 200%, senza toccare quella del mouse; andatura, mira da tenere o da alternare, ricarica automatica, pausa in secondo piano.
@@ -348,6 +348,25 @@ Ogni grado apre anche una finitura: brunita, nichelata, da trincea, da parata. C
 
 ![Il foglio delle armi: la balestra nichelata, le sue misure e la confidenza](docs/images/054-foglio.png)
 
+#### Armi una diversa dall’altra
+
+![Otto MP40 da otto semi: sezioni, vernici, usura e tacche diverse](docs/images/061-mitra.png)
+
+Ogni arma che si trova, si compra o cade a qualcuno nasce da un numero, e quel numero dice tutto.
+
+- **Cinque sezioni.** Canna, castello, presa, mira e alimentazione. Oltre a quelle di serie gli armaioli ne fanno tredici per ogni arma, 104 in tutto: canne alettate, coni rompifiamma, guance a spago, alzi a scala, tamburi. Si vedono in mano, in ogni gesto, e ognuna toglie qualcosa e aggiunge altro.
+- **La rarità dice quanto si allontana dal modello.** Una Comune di solito è di serie, un Cimelio ne cambia da tre a quattro. Le differenze sono piccole e si compensano: a parità di rarità, nelle prove nessuna rende oltre un quarto in più di quella di serie.
+- **Sei officine.** Grell pesta forte e si carica con calma, Raske è precisa e nervosa, Varn è leggera e corta di gittata. Ognuna ha i suoi metalli e i suoi legni.
+- **Una storia addosso.** Vernici mimetiche, ruggine, fasce dipinte, metallo nudo dove le mani consumano. Ogni cinque nemici caduti con quell’arma si aggiunge una tacca, fino a otto.
+- **Nome e matricola.** «MP40 da torre, Grell e Figli 4417b». Inventario, bottega e targhetta mostrano proprio quell’esemplare e che cosa fa ogni sezione.
+- **Il catalogo.** Nel fascicolo, alla voce «Armi», `E` apre le tredici sezioni di ogni arma: a colori quelle già avute in mano. La più fedele, quella con più nemici caduti, si ricorda; se è del modello che preferisci, la notte comincia proprio con lei.
+
+| Nell’inventario | Il catalogo |
+|---|---|
+| ![Tre armi fuori serie nell’inventario, con officina, matricola e sezioni](docs/images/061-inventario.png) | ![Il catalogo delle sezioni dell’MP40](docs/images/061-catalogo.png) |
+
+Un pezzo da montare prende il posto della sezione che copre: il silenziatore quello della canna, il mirino quello della mira. Le notti salvate con le versioni di prima si leggono ancora, e le loro armi restano di serie.
+
 #### Il cannocchiale del K98
 
 Con il pezzo «Mirino» montato, il fucile si porta all’occhio: 2,5, 4 o 6 ingrandimenti, che cambiano con la rotella. Il tiro è molto più stretto, ma la mano ondeggia: `Maiusc` trattiene il fiato per quattro secondi, poi viene l’affanno. Abbassarsi e stare fermi aiuta. Senza il pezzo si mira sulle tacche, con un ingrandimento appena accennato.
@@ -374,12 +393,12 @@ Ogni piano si chiude con un voto da D a S, che pesa scoperta, mestiere, pelle e 
 
 ### Gli obiettivi
 
-![Il foglio degli obiettivi: due di otto raggiunti nel capitolo Rovine](docs/images/052-obiettivi.png)
+![Il foglio degli obiettivi: tre di otto raggiunti nel capitolo Armaioli](docs/images/052-obiettivi.png)
 
-Centotrentasei obiettivi in diciassette capitoli: la notte, i comandanti, ombra, assalto, armi, materia, segreti e tesori, raccolta, guardaroba, rigori, mestiere, incarichi, arsenale, cisterne, scalo, rovine, editor. Si può finire un piano senza sparare un colpo, far saltare quattro barili, trascinare un caduto dove è buio o vestirsi solo di Cimeli.
+Centoquarantaquattro obiettivi in diciotto capitoli: la notte, i comandanti, ombra, assalto, armi, materia, segreti e tesori, raccolta, guardaroba, rigori, mestiere, incarichi, arsenale, cisterne, scalo, rovine, armaioli, editor. Si può finire un piano senza sparare un colpo, far saltare quattro barili, trascinare un caduto dove è buio o vestirsi solo di Cimeli.
 
-- **Quattro metalli.** Ferro, bronzo, argento e oro dicono quanto costa arrivarci, e ognuno ha la sua cornice. Quindici sono di ferro e si prendono quasi subito, ventitré d’oro.
-- **Diciotto sono nascosti.** Sul foglio c’è un lucchetto finché non li raggiungi.
+- **Quattro metalli.** Ferro, bronzo, argento e oro dicono quanto costa arrivarci, e ognuno ha la sua cornice. Sedici sono di ferro e si prendono quasi subito, ventiquattro d’oro.
+- **Diciannove sono nascosti.** Sul foglio c’è un lucchetto finché non li raggiungi.
 - **Avviso.** Entra di lato, lontano dal mirino e dai messaggi, con un suono suo; quello d’oro è più lungo. Se arrivano insieme, passano uno alla volta.
 - **Foglio.** Si apre dal fascicolo, alla voce «Obiettivi»: su e giù scelgono il capitolo. Mostra data, metallo e a che punto sei.
 - **Che cosa conta.** Valgono la notte e i livelli generati con le dosi normali. Non contano le prove lanciate dall’editor, i livelli con le dosi ritoccate, la Fonderia e i Quartieri. Una mappa disegnata da te, giocata da «Un livello solo», vale soltanto per il capitolo dell’editor.
@@ -387,9 +406,9 @@ Centotrentasei obiettivi in diciassette capitoli: la notte, i comandanti, ombra,
 
 ![L’avviso di un obiettivo durante uno scontro](docs/images/052-avviso.png)
 
-![Le icone dei centodiciotto obiettivi in vista e il lucchetto di quelli nascosti](docs/images/052-icone.png)
+![Le icone dei centoventicinque obiettivi in vista e il lucchetto di quelli nascosti](docs/images/052-icone.png)
 
-Nove carriere del giocatore simulato, nove notti ciascuna: da 23 a 31 obiettivi dopo la prima notte, da 64 a 71 dopo la nona, 82 diversi in tutto. Gli altri chiedono silenzio, segreti, rigori o l’editor, che lui non usa: per ognuno dei centoventotto una prova automatica costruisce la situazione giusta e quella mancata per un soffio.
+Nove carriere del giocatore simulato, nove notti ciascuna: da 23 a 31 obiettivi dopo la prima notte, da 64 a 71 dopo la nona, 82 diversi in tutto. Gli altri chiedono silenzio, segreti, rigori o l’editor, che lui non usa: per ognuno una prova automatica costruisce la situazione giusta e quella mancata per un soffio.
 
 ### L’editor di mappe
 
@@ -477,9 +496,11 @@ Lo stesso giocatore affronta gli stessi livelli in due modi. Medie delle partite
 
 **Armi.** Le prime quattro armi, il coltello e la granata stanno in `strumenti/arma043.cpp`. Le quattro nuove e i pezzi montati su tutte e otto stanno in `strumenti/arsenale054.hpp`, gli oggetti a terra in `terra054.hpp`, vampe, fiamme e finiture in `fuoco054.py`. `python3 strumenti/arsenale054.py` rende ciò che è cambiato e riscrive `data/serie/arsenale.pak`; `python3 strumenti/suoni042.py arsenale` rifà i sette suoni.
 
+**Sezioni delle armi.** Le 104 sezioni e lo strato che dice dove cadono graffi, chiazze e tacche stanno in `strumenti/fogge061.hpp`, i colori dei materiali in `fogge061.py`. `python3 strumenti/fogge061.py` rende ciò che manca (circa 20 minuti la prima volta) e riscrive `data/serie/fogge.pak`; `python3 strumenti/fogge061.py foglio prova.png mitra` disegna le sezioni di un’arma. Il montaggio lo fa il motore, un’immagine per volta. `engine/build/officina-banco data fogge <cartella> [seme]` ne fotografa otto esemplari per arma.
+
 **Rovine.** Le sezioni dei muri rotti, gli orli dei varchi, le pozze di nafta, i tavoli rovesciati e l’anta divelta nascono da `strumenti/rovine060.py` e `rovine060.hpp`, che riscrivono `data/serie/rovine.pak`; `python3 strumenti/suoni042.py rovine` rifà i tre suoni. Gli stadi di danno degli arredi li ricava il motore dalle figure integre.
 
-**Icone degli obiettivi.** Centotrentasei emblemi e un lucchetto, modellati in `strumenti/obiettivi052.hpp` e resi due volte: a 48 punti per l’avviso, a 96 per il foglio. `python3 strumenti/obiettivi052.py` riscrive `data/serie/obiettivi.pak`; `python3 strumenti/obiettivi052.py foglio prova.png 96 0 1 2` disegna solo le icone indicate. `python3 strumenti/suoni042.py obiettivi` rifà i due suoni dell’avviso; con `riposo` si rifà quello della sosta sulla mappa della notte.
+**Icone degli obiettivi.** Centoquarantaquattro emblemi e un lucchetto, modellati in `strumenti/obiettivi052.hpp` e resi due volte: a 48 punti per l’avviso, a 96 per il foglio. `python3 strumenti/obiettivi052.py` riscrive `data/serie/obiettivi.pak`; `python3 strumenti/obiettivi052.py foglio prova.png 96 0 1 2` disegna solo le icone indicate. `python3 strumenti/suoni042.py obiettivi` rifà i due suoni dell’avviso; con `riposo` si rifà quello della sosta sulla mappa della notte.
 
 `python3 strumenti/serie042.py soldati` rende di nuovo i soldati: circa 23 minuti di processore, divisi fra i core. `python3 strumenti/soldati049.py foglio prova.png guardia mira fuoco0` disegna solo le pose indicate.
 
@@ -659,7 +680,7 @@ Le prove usano percorsi prestabiliti e posizioni di controllo. La sensazione del
 
 Per segnalare un problema indica la versione, il seme, il piano e i passi per riprodurlo; per la 041 anche la lingua e le modalità grafiche e di combattimento. Per le modifiche artistiche mantieni i bordi netti, la leggibilità delle sagome e i gruppi di pixel coerenti con il materiale. Evita segni decorativi simili a caratteri. Non allegare file WL6, pacchetti contenenti risorse estratte o salvataggi personali.
 
-Il tag [v0.54.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/v0.54.0) è la prima release del nuovo motore. Il più recente è [v0.60.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/v0.60.0). I tag [generator-005](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/generator-005) e [v0.41.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/v0.41.0) identificano rispettivamente il generatore autonomo e la prima pubblicazione di Officina 041.
+Il tag [v0.54.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/v0.54.0) è la prima release del nuovo motore. Il più recente è [v0.61.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/v0.61.0). I tag [generator-005](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/generator-005) e [v0.41.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/v0.41.0) identificano rispettivamente il generatore autonomo e la prima pubblicazione di Officina 041.
 
 ## Licenza e riconoscimenti
 

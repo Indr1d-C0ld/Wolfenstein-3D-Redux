@@ -115,6 +115,21 @@ Armi: `pistola` `mitra` `fucile` `rotante` `doppietta` `balestra` `segnalatore` 
 | `pallini` | quanti per colpo | 1, 24 |
 | `automatica` `trapassa` | sì o no | |
 
+Sezioni delle armi: si scrive `foggia`, poi arma, sezione e variante, per esempio `foggia mitra.canna.3`. Le sezioni sono `canna` (varianti 1-3), `castello` (1-3), `presa` (1-2), `mira` (1-3) e `alimentazione` (1-2). I valori sono **percentuali in più o in meno** sulle misure dell’arma, da -60 a 100; ciò che non si nomina resta com’è. Accanto a ogni foggia il file di una mod nuova scrive il nome che ha nel gioco.
+
+| Voce | Che cosa cambia |
+|---|---|
+| `danno` `portata` `colpi` `passo` | danno, tenuta sulla distanza, colpi nel caricatore, andatura: di più è meglio |
+| `ricarica` `cono` `moto` `rinculo` `rumore` | tempo di ricarica, dispersione da fermo e in corsa, rinculo, rumore: di meno è meglio |
+
+~~~text
+foggia mitra.canna.3
+  rinculo -30
+  rumore 20
+~~~
+
+Anche i disegni si coprono: `sz.mitra.2.ferma.png` è la variante 3 della canna del mitra, da ferma (le tredici sezioni si contano da 0, nell’ordine di sopra). Vernici, usura e tacche ricolorano soltanto i colori dei materiali originali: un’arma ridisegnata con colori suoi resta com’è.
+
 Nemici: `guardia` `ss` `ufficiale` `mutante` `cane` `castellano` `primario` `fonditore` `palombaro` `capostazione`.
 
 | Voce | Che cos’è | Da, a |

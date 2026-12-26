@@ -22,7 +22,7 @@ namespace officina {
 
 struct Aspetto { std::string nome, serie, palette; };           // palette: il file; vuoto se la dà una mod
 // Le serie che il gioco distribuisce, dalla prima all'ultima: chi viene dopo copre chi c'era
-inline constexpr const char* FILE_SERIE[] = {"originale.pak", "oggetti.pak", "soldati.pak", "capi.pak", "effetti.pak", "reperti.pak", "obiettivi.pak", "incarichi.pak", "arsenale.pak", "cisterne.pak", "scalo.pak", "rovine.pak"};
+inline constexpr const char* FILE_SERIE[] = {"originale.pak", "oggetti.pak", "soldati.pak", "capi.pak", "effetti.pak", "reperti.pak", "obiettivi.pak", "incarichi.pak", "arsenale.pak", "cisterne.pak", "scalo.pak", "rovine.pak", "fogge.pak"};
 
 // Gli obiettivi appena raggiunti: si dicono uno alla volta, e aspettano se lo schermo non è quello giusto
 struct Annunci {
@@ -76,7 +76,8 @@ public:
     void pagella(Tela& t, const Mondo& m, const Pagella& p, double da) const;       // da: secondi da quando si è aperta, per i numeri che corrono
     void quaderno(Tela& t, const Istruttore& i, int x, int y) const;               // lavori.cpp: le lezioni della prima notte, fatte e saltate
     void insegna(Tela& t, int grado, int cx, int cy, int alto) const;
-    void armeria(Tela& t, const Carriera& c, int voce) const;                      // armeria.cpp: le otto armi, la confidenza, le finiture
+    void armeria(Tela& t, const Carriera& c, int voce) const;                      // armeria.cpp: le otto armi, la confidenza, le finiture; da MODELLI in su, il catalogo di quell'arma
+    void catalogo(Tela& t, const Carriera& c, Modello m) const;
     // traguardi.cpp: il foglio degli obiettivi, e l'avviso di quello appena raggiunto
     void obiettivi(Tela& t, const Carriera& c, int voce, const Fatti& f) const;
     void traguardo(Tela& t, const Annunci& a, int x, int y) const;                 // non disegna niente se non c'è nulla da dire
@@ -109,6 +110,10 @@ public:
     void icona(Tela& t, const std::string& nome, int cx, int cy, int largo, int alto, int tinta = -1) const;       // tinta: solo la sagoma, di quel colore; un oggetto al centro del punto, alla copia più grande che ci sta
     int a_capo(Tela& t, const std::string& testo, int x, int y, int w, std::uint8_t c) const;       // va a capo e restituisce la y dopo l'ultima riga
 
+    Abito abito(const Arma& a, const std::string& quadro) const;               // com'è vestita quest'arma, in questo istante
+    void ritratto(Tela& t, const Arma& a, int cx, int y, int largo, int alto, bool intera = false) const;
+    void ritratto(Tela& t, const Abito& a, int cx, int y, int largo, int alto, bool intera = false, const std::uint8_t* tavola = nullptr) const;       // proprio lei, com'è in mano
+
 private:
     void arma(Tela& t, const Mondo& m, float fra);
     void lente(Tela& t, const Mondo& m) const;              // ciò che si vede con l'occhio al cannocchiale
@@ -116,7 +121,7 @@ private:
     std::uint8_t tinta_mirino(const Impostazioni& i) const { constexpr Colore v[] = {bianco, verde, ciano, ambra, rosso, nero}; return ui_[v[i.mirino_colore % 6]]; }
     int finitura(const Arma& a) const { return a.rarita == Rarita::unico ? FINITURE - 1 : finiture[static_cast<std::size_t>(a.modello)]; }       // le uniche sono sempre in parata
     void targa(Tela& t, int x, int y, int w, int h, int veli = 1) const;
-    int carta(Tela& t, const Arma& a, const Arma* contro, int x, int y, int w) const;       // nome, rarità, misure, moduli e tratti; restituisce l'altezza
+    int carta(Tela& t, const Arma& a, const Arma* contro, int x, int y, int w, bool stretta = false) const;       // nome, rarità, misure, moduli e tratti; restituisce l'altezza
     int panno(Tela& t, const Indumento& a, const Indumento* contro, int x, int y, int w) const;       // lo stesso per un capo d'abbigliamento
     void grosso(Tela& t, const std::string& s, int x, int y, int k, std::uint8_t c, Allinea a = Allinea::sinistra) const;      // il carattere grande, ogni punto k volte
     void avvisi(Tela& t) const;                             // ciò che si è appena guadagnato

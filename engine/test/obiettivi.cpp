@@ -11,6 +11,7 @@
 
 #include "doctest/doctest.h"
 #include "editor.hpp"
+#include "nucleo/fogge.hpp"
 #include "nucleo/carriera.hpp"
 #include "nucleo/pilota.hpp"
 #include "nucleo/spedizione.hpp"
@@ -70,6 +71,15 @@ Strada conto(Conto c, std::int64_t quanto) {
 Strada pezzi(int quanti, int da = 0) {
     return [=](Banco& b, bool si) { for (int k = 0; k < quanti - !si; ++k) b.vita.pezzi[static_cast<std::size_t>(da + k)] = 1; b.chi.carriera(); };
 }
+Arma con(int fuori, int mimetica = -1) {                    // la prima arma che nasce proprio così
+    for (std::uint32_t k = 1;; ++k) {
+        const Arma a{Modello::mitra, Rarita::cimelio, {}, {}, 0, seme_di_fattura(static_cast<Rarita>(k % 4), k * 7919 * 16)};
+        const Fattura f = fattura(a);
+        if ((fuori < 0 || f.fuori_serie() == fuori) && (mimetica < 0 || f.veste.mimetica == mimetica)) return a;
+    }
+}
+Strada con_questa(int quanti, int mimetica = -1) { return [=](Banco& b, bool si) { b.m.g.armi[1] = con(-1, mimetica), b.m.g.armi[1].caduti = quanti - !si, b.passo(); }; }
+Strada sezioni_viste(int quante) { return [=](Banco& b, bool si) { for (int k = 0; k < quante - !si; ++k) b.vita.fogge[static_cast<std::size_t>(1 + k / FOGGE)] |= static_cast<std::uint16_t>(1 << k % FOGGE); b.chi.carriera(); }; }
 Strada rigore_vinto(int k) { return [=](Banco& b, bool si) { b.vita.rigore_vinto = k - !si, b.chi.carriera(); }; }
 template <class F> Strada esame(F f) { return [=](Banco& b, bool si) { f(b.r, si), b.disegna(); }; }
 void veste(Banco& b, int quanti, Rarita r) { for (int k = 0; k < quanti; ++k) b.m.g.vesti[static_cast<std::size_t>(k)].modello = static_cast<std::uint8_t>(1 + 4 * k), b.m.g.vesti[static_cast<std::size_t>(k)].rarita = r; }
@@ -178,6 +188,10 @@ const std::map<std::string, Strada>& strade() {
         // rovine
         {"breccia", conto(Conto::brecce, 1)}, {"riparo", conto(Conto::ribaltati, 20)}, {"al_volo", conto(Conto::centrati, 15)}, {"trasloco", conto(Conto::casse_rotte, 100)},
         {"sansone", conto(Conto::colonne, 10)}, {"soffitto", conto(Conto::sepolti, 10)}, {"conto_danni", conto(Conto::marchi, 100000)}, {"cantina", conto(Conto::incendi, 1)},
+        // armaioli
+        {"fuori_serie", [](Banco& b, bool si) { b.m.g.armi[1] = con(si), b.passo(); }}, {"su_ordinazione", [](Banco& b, bool si) { b.m.g.armi[1] = con(3 + si), b.passo(); }},
+        {"venti_tacche", con_questa(20)}, {"vecchia_amica", con_questa(120)}, {"tiene_ancora", con_questa(10, 5)}, {"mezzo_catalogo", sezioni_viste(52)}, {"catalogo", sezioni_viste(104)},
+        {"officine", [](Banco& b, bool si) { b.vita.case_viste = si ? 63 : 47, b.chi.carriera(); }},
         // editor
         {"geometra", esame([](Rapporto& r, bool si) { if (!si) r.difetti = {"manca l'uscita"}; })}, {"fabbro", esame([](Rapporto& r, bool si) { r.serrature = 2 + si; })}, {"doppi_fondi", esame([](Rapporto& r, bool si) { r.segreti = 2 + si; })},
         {"affollata", esame([](Rapporto& r, bool si) { r.nemici = 29 + si; })}, {"arredatore", esame([](Rapporto& r, bool si) { r.tipi = 24 + si; })}, {"assemblea", esame([](Rapporto& r, bool si) { r.capi = 2 + si; })},
@@ -232,10 +246,10 @@ TEST_SUITE("obiettivi") {
             const Carriera vuota;
             CHECK_MESSAGE(avanzamento(k, Fatti{vuota}) < o.quanto, o.sigla);       // chi comincia non ne ha nessuno
         }
-        CHECK(sigle.size() == 136);
-        CHECK(nomi.size() == 136);
-        CHECK(testi.size() == 136);
-        CHECK(capitoli.size() == 17);
+        CHECK(sigle.size() == 144);
+        CHECK(nomi.size() == 144);
+        CHECK(testi.size() == 144);
+        CHECK(capitoli.size() == 18);
         CHECK(obiettivo_di("inventato") == -1);
         for (const int n : metalli) CHECK(n >= 8);
         CHECK(nascosti >= 10);

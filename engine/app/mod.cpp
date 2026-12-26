@@ -288,6 +288,8 @@ std::shared_ptr<const Coperte> Officina_mod::prepara() {
     return c;
 }
 
+// Tabelle e strati di lavoro, che nessuna mod può coprire: non si offrono e non si copiano
+static bool interna(const std::string& n) { return n.starts_with("tinta.") || n.starts_with("veste.") || n.starts_with("sg."); }
 int estrai(const std::string& dati, const std::string& prefisso, const std::string& cartella, bool gruppo) {
     Risorse r;
     for (const char* s : FILE_SERIE) r.leggi(dati + "/serie/" + s);      // solo ciò che il gioco distribuisce
@@ -296,7 +298,7 @@ int estrai(const std::string& dati, const std::string& prefisso, const std::stri
     std::map<std::string, std::string> righe;               // chi copia due gruppi nella stessa cartella tiene le ancore di tutti e due
     if (std::ifstream f(cartella + "/ancore.txt", std::ios::binary); f) for (std::string s; std::getline(f, s);) if (!s.empty()) righe[s.substr(0, s.find(' '))] = s;
     for (const std::string& nome : r.nomi()) {
-        if (!nome.starts_with(prefisso) || (gruppo && nome.size() > prefisso.size() && nome[prefisso.size()] != '.')) continue;
+        if (!nome.starts_with(prefisso) || (gruppo && nome.size() > prefisso.size() && nome[prefisso.size()] != '.') || interna(nome)) continue;
         const Risorse::Grezza& g = *r.grezza(nome);
         Png p{g.w, g.h, std::vector<std::uint8_t>(static_cast<std::size_t>(g.w) * static_cast<std::size_t>(g.h) * 4)};
         for (std::size_t x = 0, i = 0; x < static_cast<std::size_t>(g.w); ++x)
@@ -328,7 +330,7 @@ std::vector<Raccolta_m> materiali(const std::string& dati) {
     for (std::string& n : r.nomi()) {                       // «arma.fucile.colpo0» sta in «arma.fucile», «mattone.v1» in «mattone»
         const auto a = n.find('.'), b = a == n.npos ? a : n.find('.', a + 1);
         const bool numero = a != n.npos && (std::isdigit(static_cast<unsigned char>(n[a + 1])) || (n[a + 1] == 'v' && n.size() == a + 3));
-        if (!n.starts_with("tinta.")) m[numero ? n.substr(0, a) : n.substr(0, b)].push_back(std::move(n));
+        if (!interna(n)) m[numero ? n.substr(0, a) : n.substr(0, b)].push_back(std::move(n));
     }
     for (auto& [n, voci] : m) v.push_back({n, std::move(voci)});
     return v;
