@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "nucleo/angoli.hpp"
 #include "nucleo/mondo.hpp"
 
 namespace officina {
@@ -11,11 +12,6 @@ namespace {
 constexpr float PI = 3.14159265358979f;
 constexpr int CARICATORE = 8, RICARICA = 76, POSTI_DI_TIRO = 2;
 constexpr float PASSO = 1.5f / TIC, CORSA = 3.1f / TIC;
-float giro(float a) {
-    while (a > PI) a -= 2 * PI;
-    while (a < -PI) a += 2 * PI;
-    return a;
-}
 float lontano(const Punto& a, const Punto& b) { return std::sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y)); }
 void volta(Guardia& a, float verso, float svelto) { a.ang = giro(a.ang + std::clamp(giro(verso - a.ang), -svelto, svelto)); }
 }  // namespace

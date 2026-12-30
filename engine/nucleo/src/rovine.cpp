@@ -5,6 +5,7 @@
 #include <array>
 #include <cmath>
 
+#include "nucleo/angoli.hpp"
 #include "nucleo/mondo.hpp"
 #include "nucleo/regole.hpp"
 
@@ -16,11 +17,6 @@ constexpr int DX[] = {-1, 1, 0, 0}, DY[] = {0, 0, -1, 1};
 constexpr std::size_t TROPPI = 1500, MUCCHI = 70, MACCHIE = 40;
 constexpr int LEGGERO = 15;                                 // chili: fin qui si porta in mano
 float lontano(const Punto& a, const Punto& b) { return std::sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y)); }
-float giro(float a) {
-    while (a > PI) a -= 2 * PI;
-    while (a < -PI) a += 2 * PI;
-    return a;
-}
 bool di_casse(const Cella& c) { return c.pav == Sup::cassa && !c.muro && c.uso == Uso::niente; }
 Sup pelle_di(const Cella& c, int faccia) { const Sup s = c.pelle[static_cast<std::size_t>(faccia)]; return s != Sup::niente ? s : c.lato; }
 // Quanto regge una parete di una cella secondo ciò che la copre; 0 se non cede

@@ -24,6 +24,7 @@ namespace fs = std::filesystem;
 namespace {
 constexpr int W = LARGHEZZA_TELA, H = ALTEZZA_TELA;
 constexpr std::size_t PESO = 16u << 20, QUANTI_FILE = 6000;
+constexpr const char* CADUTA = "con questa accesa l'ultimo avvio si è fermato: l'ho spenta";
 std::mutex serratura;
 std::shared_ptr<const Coperte>& in_uso() { static std::shared_ptr<const Coperte> c = std::make_shared<const Coperte>(); return c; }
 
@@ -212,7 +213,20 @@ void Officina_mod::legami() {
 bool Officina_mod::cambia(std::size_t k) {
     if (k >= v_.size() || (v_[k].rotta && !v_[k].accesa)) return false;
     v_[k].accesa = !v_[k].accesa, legami();
+    std::erase_if(v_[k].guai, [](const std::string& s) { return s == CADUTA; });      // chi la riaccende lo sa
     return true;
+}
+std::vector<std::string> Officina_mod::spegni(const std::vector<std::string>& chi) {
+    std::vector<std::string> nomi;
+    for (std::size_t k = 0; k < v_.size(); ++k)
+        if (v_[k].accesa && std::find(chi.begin(), chi.end(), v_[k].id) != chi.end()) v_[k].accesa = false, nomi.push_back(v_[k].nome), guaio(k, CADUTA);
+    legami();
+    return nomi;
+}
+std::vector<std::string> Officina_mod::chi_accese() const {
+    std::vector<std::string> v;
+    for (const Mod& m : v_) if (m.accesa) v.push_back(m.id);
+    return v;
 }
 bool Officina_mod::sposta(std::size_t k, int verso) {
     const std::size_t a = k + static_cast<std::size_t>(verso);
@@ -239,11 +253,12 @@ std::string Officina_mod::accese(bool solo_regole) const {
     return s;
 }
 
-std::shared_ptr<const Coperte> Officina_mod::prepara() {
+std::shared_ptr<const Coperte> Officina_mod::prepara(const std::function<void(const std::string&)>& prima) {
     auto c = std::make_shared<Coperte>();
     for (std::size_t k = 0; k < v_.size(); ++k) {
         Mod& m = v_[k];
         if (!m.accesa) continue;
+        if (prima) prima(m.id);
         const fs::path d(m.cartella);
         // il punto che sta a terra o nella mano: nome x y, in punti dall'angolo in alto a sinistra; «luce» se brilla al buio
         struct Ancora { int x, y; bool viva; };

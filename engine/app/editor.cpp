@@ -26,7 +26,10 @@ std::vector<Disegnata> disegnate(const std::string& cartella) {
         if (k->path().extension() != ".map") continue;
         Disegnata d{k->path().stem().string(), ""};
         std::ifstream f(k->path());
-        for (std::string riga; d.titolo.empty() && std::getline(f, riga) && !riga.starts_with("cella");) if (riga.starts_with("titolo ")) d.titolo = riga.substr(7);
+        for (std::string riga; d.titolo.empty() && std::getline(f, riga) && !riga.starts_with("cella");) {
+            if (!riga.empty() && riga.back() == '\r') riga.pop_back();      // scritta con Windows
+            if (riga.starts_with("titolo ")) d.titolo = riga.substr(7);
+        }
         if (d.titolo.empty()) d.titolo = d.file;
         v.push_back(d);
     }

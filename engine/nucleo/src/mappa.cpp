@@ -4,10 +4,12 @@
 #include <charconv>
 #include <cmath>
 #include <cstring>
+#include <filesystem>
 #include <fstream>
 #include <map>
 #include <sstream>
 #include <stdexcept>
+#include <type_traits>
 
 #include "nucleo/conti.hpp"
 
@@ -37,9 +39,60 @@ template <class T, std::size_t N> T voce_di(const std::array<const char*, N>& no
     if (it == nomi.end()) throw std::runtime_error(std::string(che) + ": " + s);
     return static_cast<T>(it - nomi.begin());
 }
-Cella modello(std::istringstream& r) {
+constexpr float GRADI = 3.14159265358979f / 180.0f;
+// Fin dove può arrivare una mappa: ben oltre ciò che fanno l'editor e il generatore, abbastanza poco perché un file sbagliato
+// non blocchi il gioco. Tutto il resto del programma si fida di questi limiti e non li ricontrolla
+constexpr std::size_t LATO_MINIMO = 3, LATO_MASSIMO = 128, OGGETTI = 10000, POSTI = 2000, LUCI = 2000, SALE = 2000, VISTE = 500, TAPPE = 100, TASCHE = 100, BYTE = 8u << 20;
+constexpr float QUOTA = 100.0f, LONTANO = 1000.0f;
+constexpr const char* LATI_PIANTA = "la pianta va da 3 a 128 celle per lato";
+
+[[noreturn]] void guasto(const std::string& s) { throw std::runtime_error(s); }
+
+template <class T> T numero(const std::string& s, const std::string& che, T minimo, T massimo) {
+    T v{};
+    const char *da = s.data(), *fine = da + s.size();
+    if (s.size() > 1 && s[0] == '+' && s[1] != '-') ++da;
+    const auto [qui, e] = std::from_chars(da, fine, v);
+    bool misura = e == std::errc{};
+    if constexpr (std::is_floating_point_v<T>) misura = misura && std::isfinite(v);      // «inf» e «nan» si leggono, ma non sono misure
+    if (qui != fine || (!misura && e != std::errc::result_out_of_range)) guasto(che + ": «" + s + "» non è un numero" + (std::is_floating_point_v<T> ? " (i decimali si scrivono col punto)" : " intero"));
+    if (!misura || v < minimo || v > massimo) guasto(che + ": " + s + " è fuori misura, va da " + std::to_string(static_cast<int>(minimo)) + " a " + std::to_string(static_cast<int>(massimo)));
+    return v;
+}
+float quota(const std::string& s, const std::string& che) { return numero(s, che, -QUOTA, QUOTA); }
+
+// Le voci di una riga, una dopo l'altra: ciò che manca o non si capisce si dice, non diventa zero
+class Voci {
+public:
+    explicit Voci(const std::string& riga) : r_(riga) {}
+    bool altre() { return static_cast<bool>(r_ >> std::ws) && r_.peek() != std::istringstream::traits_type::eof(); }
+    std::string parola(const char* che) {
+        std::string s;
+        if (!(r_ >> s)) guasto(std::string("manca ") + che);
+        return s;
+    }
+    std::string forse() { std::string s; r_ >> s; return s; }
+    std::string resto() { std::string s; std::getline(r_ >> std::ws, s); return s; }
+    float reale(const char* che, float minimo, float massimo) { return numero(parola(che), che, minimo, massimo); }
+    int intero(const char* che, int minimo, int massimo) { return numero(parola(che), che, minimo, massimo); }
+    Punto punto() { const float x = reale("x", -LONTANO, LONTANO), y = reale("y", -LONTANO, LONTANO); return {x, y, reale("la quota", -QUOTA, QUOTA)}; }
+    float angolo(const char* che = "l'angolo") {             // in gradi nel file
+        const float a = reale(che, -1e6f, 1e6f);
+        return (std::abs(a) > 360.0f ? std::fmod(a, 360.0f) : a) * GRADI;
+    }
+private:
+    std::istringstream r_;
+};
+
+Cella::Asse asse(const std::string& n, const std::string& v) {
+    if (v != "x" && v != "y") guasto(n + " vuole x o y, non «" + v + "»");
+    return v == "x" ? Cella::lungo_x : Cella::lungo_y;
+}
+
+Cella modello(Voci& r) {
     Cella c;
-    for (std::string t; r >> t;) {
+    while (r.altre()) {
+        const std::string t = r.forse();
         const auto k = t.find('=');
         const std::string n = t.substr(0, k), v = k == std::string::npos ? "" : t.substr(k + 1);
         if (n == "muro") c.muro = true;
@@ -47,35 +100,40 @@ Cella modello(std::istringstream& r) {
         else if (n == "colata") c.colata = true;
         else if (n == "bagnato") c.bagnato = true;
         else if (n == "tondo") c.tondo = true;
-        else if (n == "volta") c.volta = v == "x" ? Cella::lungo_x : Cella::lungo_y;
-        else if (n == "rialzo") c.rialzo = std::stof(v);
-        else if (n == "ringhiera") for (char l : v) c.ringhiera |= static_cast<std::uint8_t>(l == 'o' ? 1 : l == 'e' ? 2 : l == 'n' ? 4 : 8);
-        else if (n == "f") c.f = std::stof(v);
-        else if (n == "c") c.c = std::stof(v);
-        else if (n == "s0") c.s0 = std::stof(v);
-        else if (n == "s1") c.s1 = std::stof(v);
+        else if (n == "volta") c.volta = asse(n, v);
+        else if (n == "rialzo") c.rialzo = quota(v, n);
+        else if (n == "ringhiera")
+            for (const char l : v) {
+                const char* q = std::strchr(LATI, l);
+                if (!q || !*q) guasto("ringhiera: i lati sono o, e, n e s, non «" + v + "»");
+                c.ringhiera |= static_cast<std::uint8_t>(1u << (q - LATI));
+            }
+        else if (n == "f") c.f = quota(v, n);
+        else if (n == "c") c.c = quota(v, n);
+        else if (n == "s0") c.s0 = quota(v, n);
+        else if (n == "s1") c.s1 = quota(v, n);
         else if (n == "pav") c.pav = superficie(v);
         else if (n == "sof") c.sof = superficie(v);
         else if (n == "lato") c.lato = superficie(v);
         else if (n == "alto") c.alto = superficie(v);
         else if (n == "cima") c.cima = superficie(v);
-        else if (n == "scarto") c.scarto = std::stof(v);
+        else if (n == "scarto") c.scarto = quota(v, n);
         else if (n == "sol") c.sol = superficie(v);
         else if (n == "uso") c.uso = voce_di<Uso>(USI, v, "uso sconosciuto");
-        else if (n == "porta") c.porta = v == "x" ? Cella::lungo_x : Cella::lungo_y, c.uso = Uso::porta;
+        else if (n == "porta") c.porta = asse(n, v), c.uso = Uso::porta;
         else if (n == "serra") c.serra = voce_di<Serra>(SERRE, v, "serratura sconosciuta");
         else if (n.size() == 7 && n.starts_with("pelle_")) {      // pelle_o=legno,acciaio   sotto e, se diversa, sopra
             const char* l = std::strchr(LATI, n[6]);
-            if (!l) throw std::runtime_error("faccia sconosciuta: " + n);
+            if (!l || !*l) throw std::runtime_error("faccia sconosciuta: " + n);
             const auto q = static_cast<std::size_t>(l - LATI), virgola = v.find(',');
             c.pelle[q] = superficie(v.substr(0, virgola));
             c.pelle_alta[q] = virgola == std::string::npos ? c.pelle[q] : superficie(v.substr(virgola + 1));
         }
         else throw std::runtime_error("proprietà di cella sconosciuta: " + n);
     }
+    if (c.volta != Cella::piana && c.rialzo < 0.01f) c.volta = Cella::piana, c.rialzo = 0;      // un arco che non sale è un soffitto piano, e non si divide per zero
     return c;
 }
-constexpr float GRADI = 3.14159265358979f / 180.0f;
 }  // namespace
 
 float Cella::sopra(float x, float y) const {
@@ -92,119 +150,148 @@ const char* nome(Tipo t) {
 }
 
 Mappa Mappa::carica(const std::string& percorso) {
-    std::ifstream f(percorso);
+    std::ifstream f(percorso, std::ios::binary);
     if (!f) throw std::runtime_error("impossibile aprire " + percorso);
+    std::error_code e;
+    if (const auto n = std::filesystem::file_size(percorso, e); !e && n > BYTE) guasto("il file è troppo grande per una mappa");
     std::stringstream s;
     s << f.rdbuf();
     return leggi(s.str());
 }
 
+// Qui passano anche i file scritti a mano e quelli delle mod. Chi riceve una Mappa si fida: ciò che ne esce ha misure
+// ragionevoli e numeri veri, e ogni cosa sta dentro la pianta. Il resto si rifiuta, dicendo la riga
 Mappa Mappa::leggi(const std::string& testo) {
     Mappa m;
     std::map<std::string, Cella> legenda;                 // di norma una lettera per cella; una mappa generata puo' usarne due
     std::size_t largo = 1;
     std::vector<std::string> righe;
+    struct Posata { int riga; const char* che; Punto p; };
+    std::vector<Posata> posate;                             // la pianta viene in fondo: se stanno dentro si sa solo allora
+    int n = 0, prima = 0;
+    bool pianta = false, parte = false;
+    auto posa = [&](const char* che, const Punto& p) { posate.push_back({n, che, p}); return p; };
+    auto fin_qui = [](std::size_t quante, std::size_t massimo, const char* che) { if (quante >= massimo) guasto(std::string("troppe voci «") + che + "»: al massimo " + std::to_string(massimo)); };
     std::istringstream in(testo);
-    bool pianta = false;
-    for (std::string riga; std::getline(in, riga);) {
-        if (pianta) {
-            if (riga == "fine") { pianta = false; continue; }
-            righe.push_back(riga);
-            continue;
-        }
-        std::istringstream r(riga);
-        std::string voce;
-        if (!(r >> voce) || voce[0] == ';') continue;
-        if (voce == "cella") {
-            std::string ch;
-            r >> ch;
-            if (!legenda.empty() && ch.size() != largo) throw std::runtime_error("sigle di cella di lunghezza diversa");
-            largo = ch.size();
-            legenda[ch] = modello(r);
-        } else if (voce == "titolo") {
-            std::getline(r >> std::ws, m.titolo);
-        } else if (voce == "presidio") {
-            r >> m.presidio;
-        } else if (voce == "sala") {
-            Sala s;
-            r >> s.nome >> s.x >> s.y >> s.w >> s.h;
-            m.sale.push_back(s);
-        } else if (voce == "palette") {
-            r >> m.palette;
-        } else if (voce == "vista") {
-            Mappa::Vista v;
-            std::string stato;
-            r >> v.nome >> v.p.x >> v.p.y >> v.p.z >> v.ang >> v.alzo >> stato;
-            v.ang *= GRADI, v.corrente = stato != "spenta";
-            m.viste.push_back(v);
-        } else if (voce == "pianta") {
-            pianta = true;
-        } else if (voce == "partenza") {
-            r >> m.partenza.x >> m.partenza.y >> m.partenza_ang;
-            m.partenza_ang *= GRADI;
-        } else if (voce == "luna") {
-            r >> m.luna[0] >> m.luna[1] >> m.luna[2] >> m.luna_colore[0] >> m.luna_colore[1] >> m.luna_colore[2];
-        } else if (voce == "acqua") {
-            std::string stato;
-            if (!(r >> m.acqua_bassa >> m.acqua_alta) || !m.allagabile()) throw std::runtime_error("acqua: servono la quota bassa e quella alta");
-            r >> stato, m.acqua_ferma = stato == "ferma";
-        } else if (voce == "treni") {
-            std::string stato;
-            if (!(r >> m.treni) || m.treni < 0 || m.treni > 600) throw std::runtime_error("treni: serve ogni quanti secondi, fino a 600");
-            r >> stato, m.linea_ferma = stato == "fermi";
-        } else if (voce == "ambiente") {
-            r >> m.ambiente[0] >> m.ambiente[1] >> m.ambiente[2];
-        } else if (voce == "luce") {
-            Luce l;
-            std::string g;
-            r >> l.p.x >> l.p.y >> l.p.z >> l.r >> l.g >> l.b >> l.raggio >> g;
-            l.gruppo = voce_di<Gruppo>(GRUPPI, g, "gruppo di luce sconosciuto");
-            m.luci.push_back(l);
-        } else if (voce == "addosso") {                      // che cosa porta il nemico appena scritto
-            if (m.posti.empty()) throw std::runtime_error("addosso senza un nemico");
-            for (std::string q; r >> q;) m.posti.back().addosso.push_back(q);
-        } else if (voce == "chi") {                          // il grado e il nome proprio del nemico appena scritto
-            if (m.posti.empty()) throw std::runtime_error("chi senza un nemico");
-            r >> m.posti.back().grado >> std::ws;
-            std::getline(r, m.posti.back().chi);
-        } else if (voce == "dorme") {
-            if (m.posti.empty()) throw std::runtime_error("dorme senza un nemico");
-            m.posti.back().dorme = true;
-        } else if (voce == "oggetto") {
-            Oggetto o;
-            r >> o.tipo >> o.p.x >> o.p.y >> o.p.z;
-            if (r >> o.ang) o.ang *= GRADI;                       // facoltativo: dove guarda un arredo
-            else o.ang = 0;
-            m.oggetti.push_back(o);
-        } else if (voce == "guardia" || voce == "rinforzo" || voce == "nemico" || voce == "rinforzo_di") {
-            Posto p;
-            if (voce == "nemico" || voce == "rinforzo_di") {
-                std::string t;
-                r >> t;
-                bool noto = false;
-                for (int k = 0; k < static_cast<int>(Tipo::QUANTI); ++k) if (t == nome(static_cast<Tipo>(k))) p.tipo = static_cast<Tipo>(k), noto = true;
-                if (!noto) throw std::runtime_error("nemico sconosciuto: " + t);
+    try {
+        for (std::string riga; std::getline(in, riga);) {
+            ++n;
+            if (!riga.empty() && riga.back() == '\r') riga.pop_back();      // scritta con Windows
+            if (n == 1 && riga.starts_with("\xef\xbb\xbf")) riga.erase(0, 3);
+            if (pianta) {
+                if (riga == "fine") { pianta = false; continue; }
+                if (righe.empty()) prima = n;
+                if (righe.size() >= LATO_MASSIMO) guasto(LATI_PIANTA);
+                righe.push_back(riga);
+                continue;
             }
-            r >> p.p.x >> p.p.y >> p.p.z >> p.ang;
-            p.ang *= GRADI;
-            p.rinforzo = voce.starts_with("rinforzo");
-            for (Punto q; r >> q.x >> q.y >> q.z;) p.ronda.push_back(q);
-            m.posti.push_back(p);
-        } else {
-            throw std::runtime_error("voce di mappa sconosciuta: " + voce);
+            Voci r(riga);
+            const std::string voce = r.forse();
+            if (voce.empty() || voce[0] == ';') continue;
+            if (voce == "cella") {
+                const std::string ch = r.parola("la sigla della cella");
+                if (!legenda.empty() && ch.size() != largo) throw std::runtime_error("sigle di cella di lunghezza diversa");
+                largo = ch.size();
+                legenda[ch] = modello(r);
+            } else if (voce == "titolo") {
+                m.titolo = r.resto();
+            } else if (voce == "presidio") {
+                m.presidio = r.intero("il presidio", 0, static_cast<int>(POSTI));
+            } else if (voce == "sala") {
+                fin_qui(m.sale.size(), SALE, "sala");
+                Sala s;
+                s.nome = r.parola("il nome della sala");
+                for (int* k : {&s.x, &s.y, &s.w, &s.h}) *k = r.intero("la misura della sala", -static_cast<int>(LONTANO), static_cast<int>(LONTANO));
+                m.sale.push_back(s);
+            } else if (voce == "palette") {
+                m.palette = r.parola("il nome della palette");
+            } else if (voce == "vista") {
+                fin_qui(m.viste.size(), VISTE, "vista");
+                Mappa::Vista v;
+                v.nome = r.parola("il nome della vista"), v.p = posa("la vista", r.punto()), v.ang = r.altre() ? r.angolo() : 0, v.alzo = r.altre() ? r.reale("l'alzo", -10, 10) : 0, v.corrente = r.forse() != "spenta";
+                m.viste.push_back(v);
+            } else if (voce == "pianta") {
+                if (!righe.empty()) guasto("la pianta c'è già");
+                pianta = true;
+            } else if (voce == "partenza") {
+                m.partenza.x = r.reale("x", -LONTANO, LONTANO), m.partenza.y = r.reale("y", -LONTANO, LONTANO), m.partenza_ang = r.altre() ? r.angolo() : 0;
+                posa("la partenza", m.partenza), parte = true;
+            } else if (voce == "luna") {
+                for (float& v : m.luna) v = r.reale("la direzione della luna", -QUOTA, QUOTA);
+                for (float& v : m.luna_colore) v = r.reale("il colore della luna", 0, QUOTA);
+            } else if (voce == "acqua") {
+                m.acqua_bassa = r.reale("la quota bassa", -QUOTA, QUOTA), m.acqua_alta = r.reale("la quota alta", -QUOTA, QUOTA);
+                if (!m.allagabile()) throw std::runtime_error("acqua: servono la quota bassa e quella alta");
+                m.acqua_ferma = r.forse() == "ferma";
+            } else if (voce == "treni") {
+                m.treni = r.intero("ogni quanti secondi", 0, 600), m.linea_ferma = r.forse() == "fermi";
+            } else if (voce == "ambiente") {
+                for (float& v : m.ambiente) v = r.reale("il colore dell'ambiente", 0, QUOTA);
+            } else if (voce == "luce") {
+                fin_qui(m.luci.size(), LUCI, "luce");
+                Luce l;
+                l.p = r.punto();                          // anche fuori dalla pianta: non illumina niente, ma non fa danni
+                for (float* k : {&l.r, &l.g, &l.b}) *k = r.reale("il colore della luce", 0, QUOTA);
+                l.raggio = r.reale("il raggio", 0, 64), l.gruppo = voce_di<Gruppo>(GRUPPI, r.parola("il gruppo della luce"), "gruppo di luce sconosciuto");
+                m.luci.push_back(l);
+            } else if (voce == "addosso") {                 // che cosa porta il nemico appena scritto
+                if (m.posti.empty()) throw std::runtime_error("addosso senza un nemico");
+                for (auto& v = m.posti.back().addosso; r.altre(); v.push_back(r.forse())) fin_qui(v.size(), TASCHE, "addosso");
+            } else if (voce == "chi") {                     // il grado e il nome proprio del nemico appena scritto
+                if (m.posti.empty()) throw std::runtime_error("chi senza un nemico");
+                m.posti.back().grado = r.intero("il grado", 0, 20), m.posti.back().chi = r.resto();
+            } else if (voce == "dorme") {
+                if (m.posti.empty()) throw std::runtime_error("dorme senza un nemico");
+                m.posti.back().dorme = true;
+            } else if (voce == "oggetto") {
+                fin_qui(m.oggetti.size(), OGGETTI, "oggetto");
+                Oggetto o;
+                o.tipo = r.parola("che oggetto è"), o.p = posa("l'oggetto", r.punto()), o.ang = r.altre() ? r.angolo() : 0;      // l'angolo è facoltativo: dove guarda un arredo
+                m.oggetti.push_back(o);
+            } else if (voce == "guardia" || voce == "rinforzo" || voce == "nemico" || voce == "rinforzo_di") {
+                fin_qui(m.posti.size(), POSTI, "nemico");
+                Posto p;
+                if (voce == "nemico" || voce == "rinforzo_di") {
+                    const std::string t = r.parola("che nemico è");
+                    bool noto = false;
+                    for (int k = 0; k < static_cast<int>(Tipo::QUANTI); ++k) if (t == nome(static_cast<Tipo>(k))) p.tipo = static_cast<Tipo>(k), noto = true;
+                    if (!noto) throw std::runtime_error("nemico sconosciuto: " + t);
+                }
+                p.p = posa("il nemico", r.punto()), p.ang = r.altre() ? r.angolo() : 0;
+                p.rinforzo = voce.starts_with("rinforzo");
+                for (; r.altre(); p.ronda.push_back(posa("una tappa della ronda", r.punto()))) fin_qui(p.ronda.size(), TAPPE, "tappa");
+                m.posti.push_back(p);
+            } else {
+                throw std::runtime_error("voce di mappa sconosciuta: " + voce);
+            }
         }
-    }
-    if (righe.empty()) throw std::runtime_error("mappa senza pianta");
-    m.h_ = static_cast<int>(righe.size());
-    m.w_ = static_cast<int>(righe[0].size() / largo);
-    for (const std::string& r : righe) {
-        if (r.size() != static_cast<std::size_t>(m.w_) * largo) throw std::runtime_error("righe di pianta di lunghezza diversa");
-        for (std::size_t i = 0; i < r.size(); i += largo) {
-            const auto it = legenda.find(r.substr(i, largo));
-            if (it == legenda.end()) throw std::runtime_error("cella senza legenda: " + r.substr(i, largo));
-            m.celle_.push_back(it->second);
+        if (righe.empty()) { n = 0; throw std::runtime_error("mappa senza pianta"); }
+        if (!parte) { n = 0; guasto("manca la partenza"); }
+        n = prima;
+        const std::size_t lato = righe[0].size() / largo;
+        if (righe.size() < LATO_MINIMO || lato < LATO_MINIMO || lato > LATO_MASSIMO) guasto(LATI_PIANTA);
+        m.h_ = static_cast<int>(righe.size()), m.w_ = static_cast<int>(lato);
+        for (const std::string& r : righe) {
+            if (r.size() != lato * largo) guasto("la pianta qui è larga " + std::to_string(r.size() / largo) + " celle, la prima riga " + std::to_string(lato));
+            for (std::size_t i = 0; i < r.size(); i += largo) {
+                const auto it = legenda.find(r.substr(i, largo));
+                if (it == legenda.end()) throw std::runtime_error("cella senza legenda: " + r.substr(i, largo));
+                m.celle_.push_back(it->second);
+            }
+            ++n;
         }
+        for (const Posata& q : posate)
+            if (n = q.riga; !(q.p.x >= 0 && q.p.y >= 0 && q.p.x < static_cast<float>(m.w_) && q.p.y < static_cast<float>(m.h_)))
+                guasto(std::string(q.che) + " è fuori dalla mappa, che è " + std::to_string(m.w_) + " per " + std::to_string(m.h_));
+    } catch (const std::runtime_error& e) {
+        if (n == 0) throw;
+        throw std::runtime_error("riga " + std::to_string(n) + ": " + e.what());
     }
+    std::erase_if(m.sale, [&m](Sala& s) {                 // rimpicciolendo una mappa nell'editor una sala può restare a cavallo del bordo: si tiene la parte dentro
+        const int x = std::max(0, s.x), y = std::max(0, s.y);
+        s.w = std::min(m.w_, s.x + s.w) - x, s.h = std::min(m.h_, s.y + s.h) - y, s.x = x, s.y = y;
+        return s.w <= 0 || s.h <= 0;
+    });
     m.completa();
     return m;
 }

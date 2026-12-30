@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "nucleo/angoli.hpp"
 #include "nucleo/fogge.hpp"
 #include "nucleo/mondo.hpp"
 
@@ -11,11 +12,6 @@ namespace {
 constexpr float PI = 3.14159265358979f;
 constexpr int CASSETTE = 3;                                 // oltre queste le cure restano a terra: le tasche servono anche ad altro
 float norma(float x, float y) { return std::sqrt(x * x + y * y); }
-float giro(float a) {
-    while (a > PI) a -= 2 * PI;
-    while (a < -PI) a += 2 * PI;
-    return a;
-}
 int primi(const Arma& a) { return PRIMI[static_cast<std::size_t>(scheda(a).calibro)]; }      // un'arma speciale si trova con un po' di ciò che vuole
 Suono tono(Rarita r) { return static_cast<Suono>(static_cast<int>(Suono::raro0) + static_cast<int>(r)); }
 }  // namespace

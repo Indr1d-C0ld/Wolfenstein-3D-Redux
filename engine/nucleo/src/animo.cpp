@@ -1,4 +1,5 @@
 // Che cosa fa ognuno del proprio carattere: scappare, approfittare, aggirare, aspettare al varco, frugare, vendicare.
+#include "nucleo/angoli.hpp"
 #include "nucleo/animo.hpp"
 
 #include <algorithm>
@@ -10,11 +11,6 @@ namespace officina {
 
 namespace {
 constexpr float PI = 3.14159265358979f;
-float giro(float a) {
-    while (a > PI) a -= 2 * PI;
-    while (a < -PI) a += 2 * PI;
-    return a;
-}
 float lontano(const Punto& a, const Punto& b) { return std::sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y)); }
 constexpr auto TEMPRE = static_cast<std::size_t>(Tempra::QUANTE);
 }  // namespace

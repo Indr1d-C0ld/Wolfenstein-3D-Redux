@@ -12,17 +12,21 @@ It is an independent, unofficial tribute to VGA games for DOS, and to Wolfenstei
 
 ## Download
 
-Ready-made packages are on the [releases page](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases). The latest is [Officina 0.64.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases/tag/v0.64.0).
+Ready-made packages are on the [releases page](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases). The latest is [Officina 0.64.1](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases/tag/v0.64.1).
 
 | System | File | How to start |
 |---|---|---|
-| 64-bit Debian 13 | `officina_0.64.0_amd64.deb` | `sudo apt install ./officina_0.64.0_amd64.deb`, then "Officina" in the games menu |
-| 64-bit Linux, other distributions (glibc 2.38 or newer: Ubuntu 24.04, Fedora 39, Arch) | `Officina-0.64.0-linux-x86_64.tar.gz` | extract it and run `./officina`; SDL3 is included |
-| 64-bit Windows 10 (1903 or later) and 11 | `Officina-0.64.0-windows-x64.zip` | extract everything and open `officina.exe` |
+| 64-bit Debian 13 | `officina_0.64.1_amd64.deb` | `sudo apt install ./officina_0.64.1_amd64.deb`, then "Officina" in the games menu |
+| 64-bit Linux, other distributions (glibc 2.38 or newer: Ubuntu 24.04, Fedora 39, Arch) | `Officina-0.64.1-linux-x86_64.tar.gz` | extract it and run `./officina`; SDL3 is included |
+| 64-bit Windows 10 (1903 or later) and 11 | `Officina-0.64.1-windows-x64.zip` | extract everything and open `officina.exe` |
 
 Each file comes with its SHA-256 checksum. You need a processor from 2009 or later. The Windows program is not signed: if SmartScreen warns you, choose "More info", then "Run anyway". So far it has only been tested under Wine.
 
 Night, career, maps and settings are kept in `~/.local/share/Officina/stanza042` on Linux and in `%APPDATA%\Officina\stanza042` on Windows. `F12` screenshots go to an Officina folder inside Pictures.
+
+A save that can no longer be read is never overwritten: the game renames it to `notte.txt.illeggibile` (or `profilo.txt.illeggibile`), says so on the title screen and starts a new one. Later copies get a number.
+
+![The title screen after a failed start: the mod was turned off and the unreadable night set aside](images/064-avvisi.png)
 
 ## Building
 
@@ -38,16 +42,16 @@ engine/build/officina data
 Tests and timings run from the same folder.
 
 ~~~sh
-engine/build/prove                 # 237 tests, plus `ascolto` for sound: physics, rules, the Mill, mods, ruins, weapon sections, settings, weapons, generator, cisterns, trains, simulated games, tasks, training, editor, achievements, 256 colours
+engine/build/prove                 # 246 tests, plus `ascolto` for sound: broken files, physics, rules, the Mill, mods, ruins, weapon sections, settings, weapons, generator, cisterns, trains, simulated games, tasks, training, editor, achievements, 256 colours
 engine/build/officina-banco data tempi 8
 ~~~
 
 The packages are rebuilt from a clean git export. For Windows you need [llvm-mingw](https://github.com/mstorsjo/llvm-mingw/releases) and the MinGW archive of [SDL3](https://github.com/libsdl-org/SDL/releases).
 
 ~~~sh
-strumenti/pacchetti/prepara.sh deb v0.64.0
-strumenti/pacchetti/prepara.sh linux v0.64.0
-LLVM_MINGW=… SDL3_MINGW=…/x86_64-w64-mingw32 strumenti/pacchetti/prepara.sh windows v0.64.0
+strumenti/pacchetti/prepara.sh deb v0.64.1
+strumenti/pacchetti/prepara.sh linux v0.64.1
+LLVM_MINGW=… SDL3_MINGW=…/x86_64-w64-mingw32 strumenti/pacchetti/prepara.sh windows v0.64.1
 ~~~
 
 ## The game
@@ -80,7 +84,8 @@ They open from the title and from the pause menu, and every change applies at on
 A mod is a folder with PNG images, WAV sounds, palettes, editor maps and a text file with weapon, enemy and environment values. Nothing to compile, and it contains no code.
 
 - **The Mod page**, from the title, turns them on, orders them, creates a starter one, and shows and copies the game's materials.
-- **A faulty file stops nothing.** It is skipped, and the page says which one and why.
+- **A faulty file stops nothing.** It is skipped, and the page says which one and why, with the line number.
+- **If the game crashes while loading a mod**, the next start turns it off and says which one it was. The same goes for a map of yours.
 - **Your career stays honest.** With changed rules you play on a copy.
 - **Three examples included:** Edera, the black and white Cinegiornale, and Colpo secco with deadlier weapons.
 

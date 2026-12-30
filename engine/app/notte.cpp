@@ -262,7 +262,7 @@ void Notte::mappa(Tela& t, const Spedizione& s, int colonna, double ora, const s
     righe.push_back({"CI TROVI", guadagno(p.carattere), osso_});
     if (p.incarico != Incarico::nessuno) righe.push_back({"INCARICO", mansione(p.incarico).titolo, ambra_}), righe.push_back({"E POI", std::string(mansione(p.incarico).dono) + ": " + mansione(p.incarico).dopo, osso_});
     if (const Incarico d = s.dono(); d != Incarico::nessuno) righe.push_back({"DA SOTTO", std::string(mansione(d).dono) + ": " + mansione(d).dopo, verde_});
-    if (!avviso.empty()) righe.push_back({"", avviso, verde_});
+    if (!avviso.empty()) righe.push_back({"", avviso.substr(avviso.rfind('\n') + 1), verde_});      // qui c'è posto per l'ultima cosa detta
     else if (p.capo() && s.ferite > 0) righe.push_back({"", "L'hai già ferito: gli manca " + std::to_string(s.ferite) + "% della vita.", verde_});
     else if (!s.nemesi.nome.empty()) righe.push_back({"", s.nemesi.intero() + " ti ha visto in faccia e ti cerca.", rosso_});
     if (s.contratto >= 0) {
@@ -306,8 +306,15 @@ void Notte::mappa(Tela& t, const Spedizione& s, int colonna, double ora, const s
 void Notte::copertina(Tela& t, const Spedizione& s, double ora, const std::vector<std::pair<std::string, std::string>>& voci, int voce, const std::vector<std::string>& aiuto, const std::string& avviso) {
     panorama(t, s, ora);
     t.rettangolo_pieno(0, 0, W, BARRA, inchiostro_), t.linea_orizzontale(0, W - 1, BARRA - 1, fumo_);
-    medio_.disegna(t, 14, 5, "UNA NOTTE NEL COMPLESSO", ambra_, Allinea::sinistra, nero_);
-    piccolo_.disegna(t, W - 14, 9, avviso.empty() ? "960 x 540, 256 COLORI" : avviso, avviso.empty() ? grigio_ : ambra_, Allinea::destra);
+    const int libero = W - 14 - 24 - medio_.disegna(t, 14, 5, "UNA NOTTE NEL COMPLESSO", ambra_, Allinea::sinistra, nero_);
+    const bool accanto = avviso.find('\n') == std::string::npos && piccolo_.misura(avviso) <= libero;
+    piccolo_.disegna(t, W - 14, 9, avviso.empty() || !accanto ? "960 x 540, 256 COLORI" : avviso, avviso.empty() || !accanto ? grigio_ : ambra_, Allinea::destra);
+    if (!accanto) {                                         // tante cose da dire, o una lunga: sotto la barra, una per riga
+        std::istringstream s_(avviso);
+        int y = BARRA;
+        for (std::string riga; std::getline(s_, riga) && y < BARRA + 120;) t.rettangolo_pieno(0, y, W, 15 + piccolo_.misura(riga) / (W - 40) * 11, inchiostro_), y = a_capo(t, piccolo_, riga, 14, y + 4, W - 28, ambra_, 11);
+        t.rettangolo_pieno(0, y, W, 3, inchiostro_), t.linea_orizzontale(0, W - 1, y + 3, fumo_);
+    }
     t.rettangolo_pieno(0, FONDO, W, H - FONDO, inchiostro_), t.linea_orizzontale(0, W - 1, FONDO, grigio_), t.linea_orizzontale(0, W - 1, FONDO + 1, nero_);
     // il nome, a lettere grandi ritagliate dallo stampino: pixel interi, ombra e filo di luce
     const std::string nome = "OFFICINA";

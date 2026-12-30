@@ -14,17 +14,21 @@ Una notte, nove piani, tre comandanti. Si entra alle 22 in un complesso che camb
 
 ## Scaricare
 
-I pacchetti pronti stanno fra le [release](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases). Il più recente è [Officina 0.64.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases/tag/v0.64.0).
+I pacchetti pronti stanno fra le [release](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases). Il più recente è [Officina 0.64.1](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases/tag/v0.64.1).
 
 | Sistema | File | Come si avvia |
 |---|---|---|
-| Debian 13 a 64 bit | `officina_0.64.0_amd64.deb` | `sudo apt install ./officina_0.64.0_amd64.deb`, poi «Officina» nel menu dei giochi |
-| Linux a 64 bit, altre distribuzioni (glibc 2.38 o successiva: Ubuntu 24.04, Fedora 39, Arch) | `Officina-0.64.0-linux-x86_64.tar.gz` | si estrae e si avvia `./officina`; SDL3 è dentro |
-| Windows 10 (1903 o successiva) e 11 a 64 bit | `Officina-0.64.0-windows-x64.zip` | si estrae tutto e si apre `officina.exe` |
+| Debian 13 a 64 bit | `officina_0.64.1_amd64.deb` | `sudo apt install ./officina_0.64.1_amd64.deb`, poi «Officina» nel menu dei giochi |
+| Linux a 64 bit, altre distribuzioni (glibc 2.38 o successiva: Ubuntu 24.04, Fedora 39, Arch) | `Officina-0.64.1-linux-x86_64.tar.gz` | si estrae e si avvia `./officina`; SDL3 è dentro |
+| Windows 10 (1903 o successiva) e 11 a 64 bit | `Officina-0.64.1-windows-x64.zip` | si estrae tutto e si apre `officina.exe` |
 
 Accanto a ogni file c’è la sua impronta SHA-256. Serve un processore dal 2009 in poi. Il programma per Windows non è firmato: se SmartScreen avvisa, «Ulteriori informazioni» e poi «Esegui comunque». Finora è stato provato solo sotto Wine.
 
 Notte, carriera, mappe e opzioni restano in `~/.local/share/Officina/stanza042` su Linux e in `%APPDATA%\Officina\stanza042` su Windows. Le istantanee di `F12` vanno nella cartella Officina dentro Immagini.
+
+Un salvataggio che non si legge più non viene mai coperto: il gioco lo rinomina in `notte.txt.illeggibile` (o `profilo.txt.illeggibile`), lo dice nel titolo e ne comincia uno nuovo. Le copie successive prendono un numero.
+
+![Il titolo dopo un avvio andato male: la mod è stata spenta e la notte illeggibile messa da parte](docs/images/064-avvisi.png)
 
 ## Compilare
 
@@ -40,16 +44,16 @@ engine/build/officina data
 Le prove e le misure si lanciano dalla stessa cartella.
 
 ~~~sh
-engine/build/prove                 # 237 prove, più `ascolto` per il suono: fisica, regole, il Mulino, mod, rovine, armi per pezzi, impostazioni, armi, generatore, cisterne, treni, partite simulate, incarichi, addestramento, editor, obiettivi, 256 colori
+engine/build/prove                 # 246 prove, più `ascolto` per il suono: file guasti, fisica, regole, il Mulino, mod, rovine, armi per pezzi, impostazioni, armi, generatore, cisterne, treni, partite simulate, incarichi, addestramento, editor, obiettivi, 256 colori
 engine/build/officina-banco data tempi 8
 ~~~
 
 I pacchetti si rifanno da un’esportazione pulita di git. Per Windows servono [llvm-mingw](https://github.com/mstorsjo/llvm-mingw/releases) e l’archivio MinGW di [SDL3](https://github.com/libsdl-org/SDL/releases).
 
 ~~~sh
-strumenti/pacchetti/prepara.sh deb v0.64.0
-strumenti/pacchetti/prepara.sh linux v0.64.0
-LLVM_MINGW=… SDL3_MINGW=…/x86_64-w64-mingw32 strumenti/pacchetti/prepara.sh windows v0.64.0
+strumenti/pacchetti/prepara.sh deb v0.64.1
+strumenti/pacchetti/prepara.sh linux v0.64.1
+LLVM_MINGW=… SDL3_MINGW=…/x86_64-w64-mingw32 strumenti/pacchetti/prepara.sh windows v0.64.1
 ~~~
 
 ## Il gioco
@@ -100,7 +104,8 @@ Si aprono dal titolo e dalla pausa, e ogni cambiamento vale subito. Sette pagine
 Una mod è una cartella con immagini PNG, suoni WAV, palette, mappe dell’editor e un file di testo con le misure di armi, nemici, ambiente e fisica. Non si compila niente e non contiene codice.
 
 - **Dalla pagina Mod**, nel titolo, si accendono, si ordinano, se ne crea una da cui partire e si guardano e copiano i materiali del gioco.
-- **Un file sbagliato non ferma niente.** Si salta, e la pagina dice quale e perché.
+- **Un file sbagliato non ferma niente.** Si salta, e la pagina dice quale e perché, con la riga.
+- **Se il gioco cade mentre carica una mod**, al riavvio la spegne e dice quale era. Lo stesso vale per una mappa tua.
 - **La carriera non si falsa.** Chi cambia le regole gioca su una copia.
 - **Tre esempi già dentro:** Edera, Cinegiornale in bianco e nero, Colpo secco con armi più letali.
 
@@ -737,7 +742,7 @@ Le prove usano percorsi prestabiliti e posizioni di controllo. La sensazione del
 
 Per segnalare un problema indica la versione, il seme, il piano e i passi per riprodurlo; per la 041 anche la lingua e le modalità grafiche e di combattimento. Per le modifiche artistiche mantieni i bordi netti, la leggibilità delle sagome e i gruppi di pixel coerenti con il materiale. Evita segni decorativi simili a caratteri. Non allegare file WL6, pacchetti contenenti risorse estratte o salvataggi personali.
 
-Il tag [v0.54.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/v0.54.0) è la prima release del nuovo motore. Il più recente è [v0.64.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/v0.64.0). I tag [generator-005](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/generator-005) e [v0.41.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/v0.41.0) identificano rispettivamente il generatore autonomo e la prima pubblicazione di Officina 041.
+Il tag [v0.54.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/v0.54.0) è la prima release del nuovo motore. Il più recente è [v0.64.1](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/v0.64.1). I tag [generator-005](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/generator-005) e [v0.41.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/v0.41.0) identificano rispettivamente il generatore autonomo e la prima pubblicazione di Officina 041.
 
 ## Licenza e riconoscimenti
 

@@ -29,6 +29,7 @@
 #include "nucleo/incarichi.hpp"
 #include "nucleo/pilota.hpp"
 #include "nucleo/spedizione.hpp"
+#include "archivio.hpp"
 #include "editor.hpp"
 #include "mod.hpp"
 #include "notte.hpp"
@@ -107,14 +108,6 @@ struct Opzioni {
         if (scelta.mia() && std::filesystem::path(scelta.mappa).parent_path() == std::filesystem::path(cartella())) f << "mia " << std::filesystem::path(scelta.mappa).stem().string() << "\n";
     }
 };
-
-// Prima accanto, poi al suo posto: chi stacca la spina a metà non perde niente. Restituisce il guaio, o niente
-std::string scrivi_sicuro(const std::string& file, const std::string& testo) {
-    { std::ofstream f(file + ".nuovo", std::ios::binary); f << testo; if (!f.flush()) return "controlla lo spazio su disco"; }
-    std::error_code e;
-    std::filesystem::rename(file + ".nuovo", file, e);
-    return e ? e.message() : "";
-}
 
 // Le istantanee: in Immagini, cartella Officina; se il sistema non dice dov'è, nella cartella corrente
 std::string cartella_foto() {
@@ -393,36 +386,6 @@ int main(int n, char** a) try {
         }
     SDL_SetAppMetadata("Officina", VERSIONE, "officina");   // con questo nome il desktop trova l'icona
     Finestra finestra("Officina");
-    Opzioni opz;
-    if (char* p = SDL_GetPrefPath("Officina", "stanza042")) opz.file = std::string(p) + "opzioni.txt", SDL_free(p);
-    opz.leggi();
-    finestra.regola(schermo(opz.imp));
-    const int fili = std::clamp(SDL_GetNumLogicalCPUCores() / 2, 2, 12);
-    const std::string dati = trova_dati(n, a);
-    if (!std::filesystem::exists(dati + "/mappe/fonderia.map")) throw std::runtime_error("Non trovo la cartella «data», che deve stare accanto al programma. Se il gioco viene da uno zip, va estratto tutto.");
-    for (int i = 1; i + 1 < n; ++i) {                       // --mappa quartieri, oppure --genera 1234 [--grandezza 1..3] [--quartiere castello|bunker|officine|cisterne|scalo]
-        const std::string v = a[i], q = a[i + 1];
-        if (v == "--mappa") opz.scelta.mappa = q;
-        if (v == "--scuola") opz.scelta.scuola = q != "0";
-        if (v == "--genera") opz.scelta.mappa.clear(), opz.scelta.seme = std::clamp(std::atoi(q.c_str()), 1, SEME_MASSIMO);
-        if (v == "--grandezza") opz.scelta.grandezza = std::clamp(std::atoi(q.c_str()), 1, 3);
-        if (v == "--quartiere") for (int k = 0; k < static_cast<int>(NOMI_QUARTIERI.size()); ++k) if (q == NOMI_QUARTIERI[static_cast<std::size_t>(k)]) opz.scelta.quartiere = k - 1;
-        if (v == "--incarico") for (int k = 0; k < static_cast<int>(Incarico::QUANTI); ++k) if (q == nome(static_cast<Incarico>(k))) opz.scelta.incarico = k;
-    }
-    Audio audio(dati + "/suoni");
-    // Le mod di chi gioca, accanto alle opzioni. Si leggono prima di tutto il resto: possono cambiare anche le regole
-    const std::string accanto = opz.file.empty() ? "" : opz.file.substr(0, opz.file.size() - 11);
-    Officina_mod mods(accanto + "mod", dati + "/mod", accanto.empty() ? "" : accanto + "mod.txt", VERSIONE);
-    bool con_mod = true;
-    for (int i = 1; i < n; ++i) if (std::string(a[i]) == "--senza-mod") con_mod = false;
-    if (!con_mod) for (Mod& m : mods.tutte()) m.accesa = false;
-    auto metti_mod = [&] {
-        coperte(mods.prepara());
-        for (const auto& [file, perche] : audio.copri(coperte()->suoni))
-            for (std::size_t k = 0; k < mods.tutte().size(); ++k) if (std::filesystem::path(file).parent_path().parent_path() == std::filesystem::path(mods.tutte()[k].cartella)) mods.guaio(k, "suoni/" + std::filesystem::path(file).filename().string() + ": " + perche);
-    };
-    metti_mod();
-    const Attesa attesa(dati);
     int prova = 0;                                          // --prova N: gioca da solo per N immagini, per verificare la finestra
     bool scrive_notte = false;
     int seme_notte = 0;                                     // --notte N: la notte di quel seme al posto di quella salvata
@@ -441,6 +404,52 @@ int main(int n, char** a) try {
         if (v == "--istantanea") istantanea = a[i + 1];
         if (v == "--tasti") premi = a[i + 1];
     }
+    Opzioni opz;
+    if (char* p = SDL_GetPrefPath("Officina", "stanza042")) opz.file = std::string(p) + "opzioni.txt", SDL_free(p);
+    opz.leggi();
+    const std::string accanto = opz.file.empty() ? "" : opz.file.substr(0, opz.file.size() - 11);
+    std::string avviso;                                     // al titolo e sulla mappa della notte; una riga per ogni cosa da dire
+    auto avvisa = [&avviso](const std::string& s) { if (avviso.find(s) == std::string::npos) avviso += (avviso.empty() ? "" : "\n") + s; };
+    const bool tocca = !prova || scrive_notte;              // nelle prove i file di chi gioca restano com'erano, a meno di chiederlo
+    Archivio archivio(tocca);
+    // Se l'ultimo avvio è caduto leggendo le mod o la mappa propria, il segno è ancora lì: ciò che nomina non si riapre da solo
+    Segno_avvio segno(accanto.empty() || !tocca ? "" : accanto + "avvio.txt");
+    int col_segno = 0;                                      // immagini mostrate da quando c'è: dopo qualcuna si toglie
+    if (!segno.rimasto().mappa.empty() && segno.rimasto().mappa == opz.scelta.mappa) opz.scelta.mappa.clear(), opz.scrivi(), avvisa("Con la tua mappa l'ultimo avvio si è fermato: riparto da un livello nuovo.");
+    finestra.regola(schermo(opz.imp));
+    const int fili = std::clamp(SDL_GetNumLogicalCPUCores() / 2, 2, 12);
+    const std::string dati = trova_dati(n, a);
+    if (!std::filesystem::exists(dati + "/mappe/fonderia.map")) throw std::runtime_error("Non trovo la cartella «data», che deve stare accanto al programma. Se il gioco viene da uno zip, va estratto tutto.");
+    for (int i = 1; i + 1 < n; ++i) {                       // --mappa quartieri, oppure --genera 1234 [--grandezza 1..3] [--quartiere castello|bunker|officine|cisterne|scalo]
+        const std::string v = a[i], q = a[i + 1];
+        if (v == "--mappa") opz.scelta.mappa = q;
+        if (v == "--scuola") opz.scelta.scuola = q != "0";
+        if (v == "--genera") opz.scelta.mappa.clear(), opz.scelta.seme = std::clamp(std::atoi(q.c_str()), 1, SEME_MASSIMO);
+        if (v == "--grandezza") opz.scelta.grandezza = std::clamp(std::atoi(q.c_str()), 1, 3);
+        if (v == "--quartiere") for (int k = 0; k < static_cast<int>(NOMI_QUARTIERI.size()); ++k) if (q == NOMI_QUARTIERI[static_cast<std::size_t>(k)]) opz.scelta.quartiere = k - 1;
+        if (v == "--incarico") for (int k = 0; k < static_cast<int>(Incarico::QUANTI); ++k) if (q == nome(static_cast<Incarico>(k))) opz.scelta.incarico = k;
+    }
+    Audio audio(dati + "/suoni");
+    // Le mod di chi gioca, accanto alle opzioni. Si leggono prima di tutto il resto: possono cambiare anche le regole
+    Officina_mod mods(accanto + "mod", dati + "/mod", accanto.empty() ? "" : accanto + "mod.txt", VERSIONE);
+    if (const std::vector<std::string> spente = mods.spegni(segno.rimasto().mod); !spente.empty()) {
+        mods.scrivi();                                      // subito: se no al prossimo avvio si ricadrebbe
+        std::string nomi;
+        for (const std::string& s : spente) nomi += (nomi.empty() ? "«" : ", «") + s + "»";
+        avvisa(spente.size() == 1 ? "Con la mod " + nomi + " l'ultimo avvio si è fermato: l'ho spenta." : "Con queste mod l'ultimo avvio si è fermato, e le ho spente: " + nomi + ".");
+    }
+    bool con_mod = true;
+    for (int i = 1; i < n; ++i) if (std::string(a[i]) == "--senza-mod") con_mod = false;
+    if (!con_mod) for (Mod& m : mods.tutte()) m.accesa = false;
+    auto metti_mod = [&] {
+        col_segno = 0;
+        coperte(mods.prepara([&](const std::string& id) { segno.metti({{id}, ""}); }));      // finché se ne legge una, la colpa può essere solo sua
+        segno.metti({mods.chi_accese(), opz.scelta.mia() ? opz.scelta.mappa : ""});
+        for (const auto& [file, perche] : audio.copri(coperte()->suoni))
+            for (std::size_t k = 0; k < mods.tutte().size(); ++k) if (std::filesystem::path(file).parent_path().parent_path() == std::filesystem::path(mods.tutte()[k].cartella)) mods.guaio(k, "suoni/" + std::filesystem::path(file).filename().string() + ": " + perche);
+    };
+    metti_mod();
+    const Attesa attesa(dati);
 
     Tela tela;
     std::unique_ptr<Gioco> partita;
@@ -452,18 +461,18 @@ int main(int n, char** a) try {
     std::optional<Spedizione> notte;
     bool in_notte = false, sovrascrive = false;             // sovrascrive: si è già chiesto una volta se perdere la notte salvata
     int colonna = 0;
-    std::string avviso;
     // con le regole di una mod notte e carriera sono altre: quelle vere non si toccano
     auto file_notte = [&]() -> std::string { return accanto.empty() ? "" : accanto + (coperte()->cambia_regole ? "notte-mod.txt" : "notte.txt"); };
     auto salva = [&] {
         if (!notte || file_notte().empty() || (prova && !scrive_notte)) return;
-        if (const std::string e = scrivi_sicuro(file_notte(), notte->scrivi()); !e.empty()) avviso = "Non riesco a salvare la notte: " + e + ".";
+        if (const std::string e = archivio.scrivi(file_notte(), notte->scrivi()); !e.empty()) avvisa("Non riesco a salvare la notte: " + e + ".");
     };
     auto leggi_notte = [&] {
         notte.reset();
-        std::ifstream f(file_notte(), std::ios::binary);
-        std::stringstream q;
-        if (f) q << f.rdbuf(), notte = Spedizione::leggi(q.str());
+        if (accanto.empty()) return;
+        const Archivio::Esito come = archivio.leggi(file_notte(), [&](const std::string& s) { return (notte = Spedizione::leggi(s)).has_value(); });
+        if (come == Archivio::Esito::da_parte) avvisa("La notte salvata non si legge: non la cancello, la metto da parte.");
+        if (come == Archivio::Esito::chiuso) avvisa("La notte salvata non si apre: per ora resta dov'è.");
     };
     leggi_notte();
     if (seme_notte) notte = Spedizione(static_cast<std::uint32_t>(seme_notte));
@@ -474,23 +483,16 @@ int main(int n, char** a) try {
     auto file_profilo = [&]() -> std::string { return accanto.empty() ? "" : accanto + (coperte()->cambia_regole ? "profilo-mod.txt" : "profilo.txt"); };
     auto salva_profilo = [&] {
         if (file_profilo().empty() || (prova && !scrive_notte)) return;
-        if (const std::string e = scrivi_sicuro(file_profilo(), carriera.scrivi()); !e.empty()) avviso = "Non riesco a salvare il fascicolo: " + e + ".";
+        if (const std::string e = archivio.scrivi(file_profilo(), carriera.scrivi()); !e.empty()) avvisa("Non riesco a salvare il fascicolo: " + e + ".");
     };
     auto leggi_profilo = [&] {
         carriera = Carriera{};
-        std::error_code e;
-        std::string file = file_profilo();
-        if (file.empty()) return;
-        if (coperte()->cambia_regole && !std::filesystem::exists(file, e)) file = accanto + "profilo.txt";       // la prima volta si parte da una copia della carriera vera
-        std::ifstream f(file, std::ios::binary);
-        if (!f) return;
-        std::stringstream q;
-        q << f.rdbuf(), f.close();
-        if (auto c = Carriera::leggi(q.str())) carriera = *c;
-        else {                                              // illeggibile: si mette da parte, non si sovrascrive
-            std::filesystem::rename(file, file + ".illeggibile", e);
-            avviso = "Il fascicolo non si legge: ne comincio uno nuovo e tengo da parte il vecchio.";
-        }
+        if (accanto.empty()) return;
+        auto capisce = [&](const std::string& s) { const auto c = Carriera::leggi(s); if (c) carriera = *c; return c.has_value(); };
+        Archivio::Esito come = archivio.leggi(file_profilo(), capisce);
+        if (come == Archivio::Esito::manca && coperte()->cambia_regole) come = archivio.leggi(accanto + "profilo.txt", capisce);      // la prima volta si parte da una copia della carriera vera
+        if (come == Archivio::Esito::da_parte) avvisa("Il fascicolo non si legge: ne comincio uno nuovo e tengo da parte il vecchio.");
+        if (come == Archivio::Esito::chiuso) avvisa("Il fascicolo non si apre: ne comincio uno nuovo, il vecchio non si perde.");
     };
     leggi_profilo();
     if (seme_notte) ++carriera.conti[static_cast<std::size_t>(Conto::notti)];       // anche questa è una notte cominciata
@@ -505,7 +507,7 @@ int main(int n, char** a) try {
     oggi();
     if (cronista.carriera()) {                              // un profilo di prima che ci fossero: ciò che è già fatto vale, e si dice una volta sola
         const std::size_t k = cronista.nuovi.size();
-        avviso = k == 1 ? "Un obiettivo l'avevi già raggiunto: sta nel fascicolo." : std::to_string(k) + " obiettivi li avevi già raggiunti: stanno nel fascicolo.";
+        avvisa(k == 1 ? "Un obiettivo l'avevi già raggiunto: sta nel fascicolo." : std::to_string(k) + " obiettivi li avevi già raggiunti: stanno nel fascicolo.");
         cronista.nuovi.clear(), salva_profilo();
     }
     auto annuncia = [&](bool uno) { if (uno) annunci.aggiungi(cronista.nuovi), salva_profilo(); };
@@ -530,7 +532,7 @@ int main(int n, char** a) try {
         }
         lavoro.join();
         if (guaio && !opz.scelta.disegno && !opz.scelta.piano && (opz.scelta.mia() || opz.scelta.dosi != Dosi{})) {      // una mappa tolta o guastata, o dosi impossibili, non devono impedire di giocare
-            try { std::rethrow_exception(guaio); } catch (const std::exception& e) { avviso = std::string(opz.scelta.mia() ? "La tua mappa non si apre: " : "Con quelle dosi non riesce: ") + e.what(); }
+            try { std::rethrow_exception(guaio); } catch (const std::exception& e) { avvisa(std::string(opz.scelta.mia() ? "La tua mappa non si apre: " : "Con quelle dosi non riesce: ") + e.what() + "."); }
             opz.scelta.mappa.clear(), opz.scelta.dosi = {};
             return prepara(prepara);
         }
@@ -539,7 +541,7 @@ int main(int n, char** a) try {
             const bool regole = coperte()->cambia_regole;
             metti_mod();
             if (regole) leggi_notte(), leggi_profilo(), aggiorna(), in_notte = false, opz.scelta.piano.reset();
-            try { std::rethrow_exception(guaio); } catch (const std::exception& e) { avviso = std::string("Ho spento le mod: ") + e.what(); }
+            try { std::rethrow_exception(guaio); } catch (const std::exception& e) { avvisa(std::string("Ho spento le mod: ") + e.what() + "."); }
             return prepara(prepara);
         }
         if (guaio) std::rethrow_exception(guaio);
@@ -613,8 +615,7 @@ int main(int n, char** a) try {
     const std::string file_bozza = opz.file.empty() ? "" : opz.file.substr(0, opz.file.size() - 11) + "bozza.map";
     auto serba = [&] {
         if (!editor || file_bozza.empty() || (prova && !scrive_notte)) return;
-        std::error_code e;
-        if (editor->bozza().cambiata()) scrivi_sicuro(file_bozza, editor->bozza().mappa().scrivi()); else std::filesystem::remove(file_bozza, e);
+        if (editor->bozza().cambiata()) archivio.scrivi(file_bozza, editor->bozza().mappa().scrivi()); else archivio.togli(file_bozza);
     };
     // le mappe fra cui scegliere: quelle del gioco, poi quelle di chi gioca
     std::vector<std::pair<std::string, std::string>> luoghi;
@@ -899,13 +900,14 @@ int main(int n, char** a) try {
     auto all_editor = [&] {
         if (!editor) {
             editor = std::make_unique<Editor>(opz.cartella());
-            bool ripresa = false;
-            if (std::ifstream f(file_bozza, std::ios::binary); !file_bozza.empty() && f) {
-                std::stringstream q;
-                q << f.rdbuf();
-                try { Mappa m = Mappa::leggi(q.str()); editor->comincia(std::move(m)), editor->avvisa("Ripresa la mappa che non avevi salvato."), ripresa = true; } catch (const std::exception&) {}
-            }
-            if (!ripresa) editor->comincia(Editor::prima());
+            editor->comincia(Editor::prima());
+            std::string perche;
+            const Archivio::Esito come = file_bozza.empty() ? Archivio::Esito::manca : archivio.leggi(file_bozza, [&](const std::string& s) {
+                try { editor->comincia(Mappa::leggi(s)); return true; } catch (const std::exception& e) { perche = e.what(); return false; }
+            });
+            if (come == Archivio::Esito::letto) editor->avvisa("Ripresa la mappa che non avevi salvato.");
+            if (come == Archivio::Esito::da_parte) editor->avvisa("La mappa non salvata non si legge, la metto da parte: " + perche + ".");
+            if (come == Archivio::Esito::chiuso) editor->avvisa("La mappa non salvata non si apre: per ora resta dov'è.");
         }
         in_editor = true, in_notte = false, a_zonzo = false, scena_editor(), passa(Quadro::editor);
     };
@@ -1593,6 +1595,7 @@ int main(int n, char** a) try {
         }
         const Palette& colori = fuori ? cartina.palette() : s.palette();
         finestra.presenta(tela, colori);
+        if (segno.messo() && ++col_segno >= 20) segno.togli();      // si vede e si muove: l'avvio è riuscito
         if (prova && ++immagini >= prova) {
             std::printf("%s | ", partita->mappa.titolo.c_str());
             if (mostra == "fucile") std::printf("fucile: ottica %.2f, ingrandimento %.1f, lama %d, arma %d, tic %d in %.1f s\n", partita->mondo.g.ottica, partita->mondo.g.zoom(), partita->mondo.g.lama, partita->mondo.g.mano, partita->passi, ora - avvio);

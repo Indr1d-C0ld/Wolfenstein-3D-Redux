@@ -1,3 +1,4 @@
+#include "nucleo/angoli.hpp"
 #include "nucleo/pilota.hpp"
 
 #include <algorithm>
@@ -7,11 +8,6 @@ namespace officina {
 
 namespace {
 constexpr float PI = 3.14159265358979f;
-float giro(float a) {
-    while (a > PI) a -= 2 * PI;
-    while (a < -PI) a += 2 * PI;
-    return a;
-}
 // Quanti colpi bastano per fidarsi di un'arma, e quanto piace a chi gioca così: la balestra a chi si nasconde, il fuoco a chi va addosso
 int abbastanza(const Arma& a) { const Calibro c = scheda(a).calibro; return speciale(c) ? MINIMI[static_cast<std::size_t>(c)] / 2 : 20; }
 bool carica(const Giocatore& g, const Arma& a) { return a.c_e() && a.colpi + g.riserva(scheda(a).calibro) >= abbastanza(a); }

@@ -83,6 +83,21 @@ Le immagini cercano nella palette il colore più vicino al loro. Tingere tutto d
 
 I file `.map` dell’editor, che il gioco salva in `mappe/`. Quelli di una mod accesa compaiono in **Un livello solo**, alla voce Luogo.
 
+Sono file di testo e si possono scrivere anche a mano. Il gioco li controlla prima di usarli, e rifiuta quelli che non rispettano questi limiti:
+
+| Che cosa | Limite |
+|---|---|
+| pianta | da 3 a 128 celle per lato, righe tutte uguali, nessuna riga vuota |
+| `partenza` | obbligatoria |
+| partenza, oggetti, nemici, ronde e viste | dentro la pianta |
+| quote (`f` `c` `s0` `s1` `rialzo` `scarto`, e la terza coordinata) | da -100 a 100 |
+| `presidio` | da 0 a 2000 |
+| `chi`, il grado | da 0 a 20 |
+| raggio di una luce | da 0 a 64 |
+| oggetti, nemici | al massimo 10000 e 2000 |
+
+I decimali si scrivono col punto. I fine riga di Windows vanno bene.
+
 ### regole.txt
 
 ~~~text
@@ -180,9 +195,14 @@ Un file sbagliato si salta, il resto della mod funziona. La pagina dice quale fi
 ~~~text
 immagini/cemento.png: deve essere 128 x 128
 regole.txt, riga 2: «mille» non è un numero (i decimali si scrivono col punto)
+mappe/torre.map: riga 41: il nemico è fuori dalla mappa, che è 40 per 32
 ~~~
 
-Se un livello non parte per colpa di una mod, il gioco le spegne tutte e lo dice. Da terminale `officina --senza-mod` parte con le mod spente.
+Se un livello non parte per colpa di una mod, il gioco le spegne tutte e lo dice.
+
+Se invece il gioco si chiude di colpo mentre carica le mod, all’avvio seguente se ne accorge da un file, `avvio.txt`, che di solito sparisce appena compare il titolo. Spegne quella che stava leggendo, oppure tutte quelle accese se le aveva già lette, e nel titolo dice quali. Corretta la mod, si riaccende dalla sua pagina.
+
+Da terminale `officina --senza-mod` parte con le mod spente.
 
 ## Mod e carriera
 

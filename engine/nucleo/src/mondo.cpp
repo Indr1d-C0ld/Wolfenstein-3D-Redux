@@ -1,3 +1,4 @@
+#include "nucleo/angoli.hpp"
 #include "nucleo/mondo.hpp"
 #include "nucleo/regole.hpp"
 
@@ -13,11 +14,6 @@ constexpr float PI = 3.14159265358979f;
 constexpr float RAGGIO = 0.22f, ALTEZZA = 0.82f, ALTEZZA_BASSA = 0.46f, OCCHI = 0.70f, OCCHI_BASSI = 0.38f, SCALINO = 0.3f;
 constexpr float GRAVITA = 9.0f / (TIC * TIC), SALTO = 3.35f / TIC;
 float norma(float x, float y) { return std::sqrt(x * x + y * y); }
-float giro(float a) {
-    while (a > PI) a -= 2 * PI;
-    while (a < -PI) a += 2 * PI;
-    return a;
-}
 }  // namespace
 
 const char* nome(Suono s) {

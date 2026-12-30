@@ -83,6 +83,21 @@ Images look up the palette colour nearest to their own. Tinting everything blue 
 
 `.map` files from the editor, which the game saves in `mappe/`. Those of an active mod appear under **Un livello solo** (a single level), in the Luogo (place) entry.
 
+They are text files and can also be written by hand. The game checks them before use and rejects any that break these limits:
+
+| What | Limit |
+|---|---|
+| `pianta` (floor plan) | 3 to 128 cells per side, rows of equal length, no empty rows |
+| `partenza` (start) | required |
+| start, objects, enemies, patrols and views | inside the plan |
+| heights (`f` `c` `s0` `s1` `rialzo` `scarto`, and the third coordinate) | -100 to 100 |
+| `presidio` (garrison) | 0 to 2000 |
+| `chi`, the rank | 0 to 20 |
+| radius of a light | 0 to 64 |
+| objects, enemies | at most 10000 and 2000 |
+
+Decimals use a point. Windows line endings are fine.
+
 ### regole.txt
 
 ~~~text
@@ -180,9 +195,14 @@ A faulty file is skipped and the rest of the mod works. The page says which file
 ~~~text
 immagini/cemento.png: deve essere 128 x 128
 regole.txt, riga 2: «mille» non è un numero (i decimali si scrivono col punto)
+mappe/torre.map: riga 41: il nemico è fuori dalla mappa, che è 40 per 32
 ~~~
 
-If a mod stops a level from starting, the game turns them all off and says so. From a terminal, `officina --senza-mod` starts with every mod off.
+If a mod stops a level from starting, the game turns them all off and says so.
+
+If the game closes abruptly while loading mods, the next start can tell from a file, `avvio.txt`, which normally disappears as soon as the title screen is up. It turns off the mod it was reading, or every active one if it had already read them all, and the title screen says which. Once the mod is fixed, turn it back on from its page.
+
+From a terminal, `officina --senza-mod` starts with every mod off.
 
 ## Mods and your career
 

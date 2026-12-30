@@ -6,17 +6,13 @@
 #include <algorithm>
 #include <cmath>
 
+#include "nucleo/angoli.hpp"
 #include "nucleo/mondo.hpp"
 
 namespace officina {
 
 namespace {
 constexpr float PI = 3.14159265358979f;
-float giro(float a) {
-    while (a > PI) a -= 2 * PI;
-    while (a < -PI) a += 2 * PI;
-    return a;
-}
 float lontano(const Punto& a, const Punto& b) { return std::hypot(a.x - b.x, a.y - b.y); }
 void volta(Guardia& a, float verso, float svelto) { a.ang = giro(a.ang + std::clamp(giro(verso - a.ang), -svelto, svelto)); }
 constexpr float ANDATURA = 1.9f / TIC;

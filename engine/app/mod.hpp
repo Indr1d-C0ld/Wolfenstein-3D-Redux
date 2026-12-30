@@ -4,6 +4,7 @@
 //   mod/<nome>/immagini/*.png  col nome dell'immagine che coprono; ancore.txt per il punto d'appoggio
 //   mod/<nome>/suoni/*.wav     mod/<nome>/palette/*.pal o *.gpl     mod/<nome>/mappe/*.map     mod/<nome>/regole.txt
 // Un file sbagliato si salta e si dice qual è: una mod guasta non ferma mai il gioco.
+#include <functional>
 #include <map>
 #include <memory>
 #include <optional>
@@ -51,7 +52,9 @@ public:
     const std::vector<Mod>& tutte() const { return v_; }
     bool cambia(std::size_t k);                             // accende o spegne; falso se non si può
     bool sposta(std::size_t k, int verso);                  // chi sta più in basso copre chi sta sopra
-    std::shared_ptr<const Coperte> prepara();               // legge i file delle mod accese e segna i guai
+    std::shared_ptr<const Coperte> prepara(const std::function<void(const std::string&)>& prima = {});      // legge i file delle mod accese e segna i guai; `prima` riceve l'id di ognuna, prima di aprirla
+    std::vector<std::string> spegni(const std::vector<std::string>& chi);      // quelle con cui l'ultimo avvio è caduto; restituisce i nomi di quelle che erano accese
+    std::vector<std::string> chi_accese() const;            // gli id
     bool scrivi() const;
     std::string nuova();                                    // una mod da cui partire: restituisce la cartella, o niente
     std::string accese(bool solo_regole = false) const;     // i nomi, per il riepilogo
