@@ -353,7 +353,7 @@ Luci::Toppa Luci::senza(const std::vector<int>& rotte, const std::vector<Nuova>&
     Toppa t;
     auto tocca = [&](float x, float y, float piu) {
         // da un varco la luce arriva a qualche passo; più in là la differenza non si vede
-        return std::any_of(rotte.begin(), rotte.end(), [&](int q) { const Luce& l = c.luci_di_prima[static_cast<std::size_t>(q)]; return std::hypot(l.p.x - x, l.p.y - y) < l.raggio + piu; }) ||
+        return std::any_of(rotte.begin(), rotte.end(), [&](int q) { const Luce& l = c.luci_di_prima[static_cast<std::size_t>(q < 0 ? ~q : q)]; return std::hypot(l.p.x - x, l.p.y - y) < l.raggio + piu; }) ||
                std::any_of(nuove.begin(), nuove.end(), [&](const Nuova& n) { return std::hypot(static_cast<float>(n.first % w_) + 0.5f - x, static_cast<float>(n.first / w_) + 0.5f - y) < 3.0f + piu; });
     };
     const std::size_t prima = c.facce.size();
@@ -372,7 +372,8 @@ Luci::Toppa Luci::senza(const std::vector<int>& rotte, const std::vector<Nuova>&
         const Cottura::Faccia& f = c.facce[k];
         t.voci.emplace_back((c.m.indice(f.x, f.y) * 6 + f.f) * STRATI + f.strato, static_cast<int>(k));
     }
-    for (const int q : rotte) c.m.luci[static_cast<std::size_t>(q)].raggio = 0;
+    for (const int q : rotte)                               // ~indice: quella che si riaccende
+        if (q < 0) c.m.luci[static_cast<std::size_t>(~q)] = c.luci_di_prima[static_cast<std::size_t>(~q)]; else c.m.luci[static_cast<std::size_t>(q)].raggio = 0;
     for (std::size_t k = 0; k < c.facce.size(); ++k)
         if (const auto& f = c.facce[k]; tocca(static_cast<float>(f.x) + 0.5f, static_cast<float>(f.y) + 0.5f, 1.8f)) t.facce.push_back(static_cast<int>(k)), c.di_prima.push_back({static_cast<int>(k), c.medio[k]});
     for (int k = 0; k < w_ * h_; ++k)

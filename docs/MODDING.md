@@ -2,7 +2,7 @@
 
 [Versione italiana](MOD.md)
 
-A mod is a folder. It holds images, sounds, palettes, maps and rules that cover the game's own, without touching its files. There is nothing to compile and no code to write: a drawing program and a text editor are enough. The game is in Italian, so file names and keywords are too; this guide translates them.
+A mod is a folder. It holds images, sounds, palettes, maps, rules and dialogue that cover the game's own, without touching its files. There is nothing to compile and no code to write: a drawing program and a text editor are enough. The game is in Italian, so file names and keywords are too; this guide translates them.
 
 ![The mod page](images/059-mod.png)
 
@@ -31,7 +31,8 @@ Mods live in `~/.local/share/Officina/stanza042/mod` on Linux and in `%APPDATA%\
 ~~~text
 mia-mod-1/
   mod.txt              name, author, version, description
-  regole.txt           rules: weapon, enemy, environment and physics values
+  regole.txt           rules: weapon, enemy, environment, physics and garrison life values
+  voci.txt             voices: what the soldiers say to each other
   immagini/            images: PNG, plus ancore.txt (anchors)
   suoni/               sounds: WAV
   palette/             .pal or .gpl
@@ -95,6 +96,8 @@ They are text files and can also be written by hand. The game checks them before
 | `chi`, the rank | 0 to 20 |
 | radius of a light | 0 to 64 |
 | objects, enemies | at most 10000 and 2000 |
+
+With the line `quieta` (quiet) on its own, nobody on that map leaves his post to eat, sleep or talk.
 
 Decimals use a point. Windows line endings are fine.
 
@@ -188,6 +191,41 @@ fisica
   spinte 200
 ~~~
 
+Garrison life: write `vita` (life) on its own. With a number next to it, under an enemy, `vita` is his health instead.
+
+| Entry | What it is | From, to |
+|---|---|---|
+| `pause` | how many in a hundred may be busy at the same time; 0, nobody leaves his post. The default is 45 | 0, 90 |
+| `parole` | how much they feel like talking, in percent | 0, 400 |
+| `sonno` | how sleepy they are, in percent | 0, 400 |
+
+~~~text
+vita
+  pause 70
+  sonno 200
+~~~
+
+### voci.txt
+
+Dialogue. Copy the game's own from the materials page, group `voci`: the top of the file explains the format.
+
+~~~text
+[ozio caffe]
+A: Questo caffè è di ghiande.
+B: Le ghiande sono finite a marzo.
+
+[chiave tasca]
+A: Chi ha la chiave {colore}?
+B* {chi}, {dove}. E ci dorme sopra.
+~~~
+
+- In square brackets, the **subject** and a tag of your own. With one of the game's tags, your dialogue replaces it.
+- `A` starts, `B` answers. A single line is someone talking to himself.
+- The asterisk marks the line that gives the news away. It is required for `chiave` (key), `cassa` (crate), `segreto` (secret passage), `leva` (lever), `lavoro` (task) and `comando` (commander). The other subjects are `fama` (your reputation), `caduti` (the fallen), `buio` (darkness), `sveglia` (waking up), `ispezione` (inspection), `cambio` (relief) and `ozio` (small talk).
+- `{chi}` `{colore}` `{dove}` `{capo}` `{quale}` `{ora}` (who, colour, where, commander, which task, time) become whatever is true at that moment.
+
+Dialogue does not affect your career. Conversations you heard stay on the «Voci» page while the mod is on.
+
 ## When something is wrong
 
 A faulty file is skipped and the rest of the mod works. The page says which file and why, and the full list is in `mod/avvisi.txt`:
@@ -206,7 +244,7 @@ From a terminal, `officina --senza-mod` starts with every mod off.
 
 ## Mods and your career
 
-Images, sounds, palettes and maps do not affect your career. With changed **rules** you play on a copy instead: experience, achievements and the night in progress go to `profilo-mod.txt` and `notte-mod.txt`, and yours stay as they were. Turn the rules off and they are back. The night's summary names the active mods.
+Images, sounds, palettes, maps and dialogue do not affect your career. With changed **rules** you play on a copy instead: experience, achievements and the night in progress go to `profilo-mod.txt` and `notte-mod.txt`, and yours stay as they were. Turn the rules off and they are back. The night's summary names the active mods.
 
 ## The three example mods
 

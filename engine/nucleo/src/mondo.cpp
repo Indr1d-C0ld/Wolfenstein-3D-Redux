@@ -22,7 +22,8 @@ const char* nome(Suono s) {
                                  "coltello", "lama", "lancio", "rimbalzo", "abbaio", "ringhio", "morso", "guaito", "ordine", "grido", "perfetta", "inceppata", "sfiora", "trascina", "giri", "fiala", "schianto", "sveglia", "colpo_legno", "vetro", "coccio", "spruzzo", "crollo", "sfrigola", "sfiato",
                                  "incarico", "mancato", "innesco", "scasso", "morse", "motore", "gorgoglio", "bussa",
                                  "sparo_doppietta", "corda", "sparo_razzo", "getto", "pianta", "incendio", "abbaglio", "guazzo", "scossa", "idrovora", "campana", "treno", "fischio",
-                                 "frana", "lamiera", "tonfo"};
+                                 "frana", "lamiera", "tonfo",
+                                 "voce", "brusio", "russa", "tosse", "posate", "cerino", "pagina"};
     return n[static_cast<std::size_t>(s)];
 }
 
@@ -149,6 +150,7 @@ std::uint64_t Mondo::firma() const {
     h = fisica.firma(h);
     for (const Macchia& q : macchie) num(q.raggio);
     if (g.tiene >= 0) mescola(static_cast<std::uint64_t>(g.tiene) + 77u);
+    if (faccende) for (const Guardia& a : guardie) mescola(static_cast<std::uint64_t>(a.turno.fa) * 64 + static_cast<std::uint64_t>(a.turno.va)), mescola(static_cast<std::uint64_t>(a.turno.tempo));
     return h;
 }
 
@@ -843,7 +845,7 @@ void Mondo::tic(const Comandi& c) {
         g.occhi += (0.12f - g.occhi) * 0.06f;
     }
     ++da_granata_;
-    osserva(), studia();
+    osserva(), studia(), vivono();
     for (std::size_t i = 0; i < guardie.size(); ++i) guardia(i);
     muovi_bombe(), muovi_nubi(), muovi_voli(), muovi_fuochi(), sfiata(), muovi_fisica(), muovi_macchie();
     for (std::size_t i = 0; i < cose.size(); ++i)

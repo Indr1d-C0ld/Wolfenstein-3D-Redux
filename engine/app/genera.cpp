@@ -114,6 +114,7 @@ int main(int n, char** a) {
             if (stile == Stile::ombra) cor.armi = {Arma{Modello::pistola, Rarita::scelto, {Modulo::silenziatore, Modulo::mirino}, {}, 8}, Arma{}, Arma{}}, cor.mano = 0;
             if (stile == Stile::assalto) cor.armi[1] = {Modello::rotante, Rarita::comune, {}, {}, 60}, cor.scorta[1] = 90, cor.granate = 3;
             Mondo m(genera(q), q.seme, 7, cor);
+            if (std::getenv("SENZAVITA")) m.faccende = false;       // per confronto: tutti ai loro posti
             if (std::getenv("NEUTRI")) for (Guardia& chi : m.guardie) chi.animo = {}, chi.tempra = Tempra::ligio;       // per confronto: tutti uguali
             Pilota p(q.seme, 0.045f, 20, stile);
             p.svolge(!std::getenv("PIGRO"));                 // per confronto: tira dritto verso l'uscita
@@ -149,6 +150,47 @@ int main(int n, char** a) {
         std::printf("%d partite: %d vinte, %d perse, %d ferme\n", quanti, vinte, perse, ferme);
         for (auto& [k, v] : misure) v.stampa(k.c_str());
         return ferme ? 1 : 0;
+    }
+    if (che == "vita") {                                    // vita primo quanti [grandezza] [quartiere]: che cosa fanno i soldati in sei minuti, se nessuno li disturba
+        std::map<std::string, Misura> misure;
+        insieme(quanti, [&](int i) {
+            const Richiesta q = richiesta(primo + static_cast<std::uint32_t>(i));
+            Mondo m(genera(q), q.seme);
+            if (std::getenv("SENZAVITA")) m.faccende = false;
+            Penombra luce(m.mappa());
+            std::map<std::string, float> v;
+            std::vector<Faccenda> prima(m.guardie.size()), andava(m.guardie.size());
+            int attivi = 0, passi = 0, muri = 0, sovrapposti = 0;
+            float occupati = 0;
+            const int limite = 6 * 60 * TIC;
+            while (m.tempo < limite && m.esito == Esito::in_corso) {
+                m.esposizione(0), m.tic({});
+                if (m.tempo == 1) for (const Guardia& b : m.guardie) attivi += b.turno.attivo, v["all'arrivo, occupati %"] += b.turno.fa != Faccenda::nessuna;
+                for (const Colloquio& c : m.colloqui) v["dialoghi"] += c.riga == 0 && c.tempo == 1 && !c.righe.empty(), v["brusii"] += c.righe.empty() && c.tempo == 1;
+                for (std::size_t k = 0; k < m.guardie.size(); ++k) {
+                    const Turno& t = m.guardie[k].turno;
+                    if (t.fa != prima[k] && t.fa != Faccenda::nessuna) v[std::string("fa: ") + nome(t.fa)] += 1;
+                    if (andava[k] != Faccenda::nessuna && t.va == Faccenda::nessuna && t.fa == Faccenda::nessuna) v["rinunce"] += 1;
+                    prima[k] = t.fa, andava[k] = t.va;
+                }
+                if (m.tempo % TIC) continue;
+                ++passi;
+                for (std::size_t k = 0; k < m.guardie.size(); ++k) {
+                    const Guardia& b = m.guardie[k];
+                    occupati += b.turno.fa != Faccenda::nessuna, muri += b.viva() && m.mappa().at(static_cast<int>(b.p.x), static_cast<int>(b.p.y)).muro;
+                    v["allertati"] = std::max(v["allertati"], static_cast<float>(m.allarmi));
+                    for (std::size_t j = 0; j < k; ++j)
+                        if (const Guardia& c = m.guardie[j]; b.viva() && c.viva() && std::hypot(b.p.x - c.p.x, b.p.y - c.p.y) < 0.2f && std::abs(b.p.z - c.p.z) < 0.5f && ++sovrapposti % 20 == 1 && std::getenv("PARLA"))
+                            std::printf("seme %u, secondo %d: %s «%s» va «%s» sopra %s «%s» va «%s» in %.1f %.1f\n", q.seme, m.tempo / TIC, nome(b.tipo), nome(b.turno.fa), nome(b.turno.va), nome(c.tipo), nome(c.turno.fa), nome(c.turno.va), static_cast<double>(b.p.x), static_cast<double>(b.p.y));
+                }
+            }
+            v["all'arrivo, occupati %"] *= 100.0f / static_cast<float>(std::max(1, attivi)), v["in media, occupati %"] = 100.0f * occupati / static_cast<float>(std::max(1, attivi * passi));
+            v["dentro un muro"] = static_cast<float>(muri), v["uno sull'altro"] = static_cast<float>(sovrapposti);
+            const std::lock_guard g(chiave);
+            for (const auto& [k, x] : v) misure[k].v.push_back(x);
+        });
+        for (auto& [k, v] : misure) v.stampa(k.c_str());
+        return 0;
     }
     if (che == "notte") {                                   // notte primo quanti [stile] [di fila]: spedizioni intere, dalle dieci all'uscita; di fila: più notti con la stessa carriera
         const int fila = n > 5 ? std::clamp(std::atoi(a[5]), 1, 40) : 0;

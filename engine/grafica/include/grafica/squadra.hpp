@@ -3,6 +3,7 @@
 #include <atomic>
 #include <condition_variable>
 #include <cstdint>
+#include <exception>
 #include <functional>
 #include <mutex>
 #include <thread>
@@ -17,7 +18,8 @@ public:
     Squadra(const Squadra&) = delete;
     Squadra& operator=(const Squadra&) = delete;
     int quanti() const { return static_cast<int>(fili_.size()) + 1; }
-    // Chiama f(k) per ogni k da 0 a n-1, dividendo il lavoro; torna quando è tutto finito
+    // Chiama f(k) per ogni k da 0 a n-1, dividendo il lavoro; torna quando è tutto finito. Se un pezzo lancia un'eccezione
+    // gli altri finiscono lo stesso, e la prima arriva a chi ha chiamato
     void dividi(int n, const std::function<void(int)>& f);
 
 private:
@@ -32,6 +34,7 @@ private:
     const std::function<void(int)>* f_ = nullptr;
     int n_ = 0;
     unsigned giro_ = 0;
+    std::exception_ptr guaio_;                              // protetto da m_
     bool fine_ = false;
 };
 

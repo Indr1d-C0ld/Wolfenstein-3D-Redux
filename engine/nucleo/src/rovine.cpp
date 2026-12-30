@@ -304,7 +304,10 @@ Mondo::Maneggio Mondo::maneggio(const Cosa& c) const {
     if (!c.presente || c.tipo != Cosa::arredo || !c.fatta) return Maneggio::niente;
     if (c.nome == "tavolo" || c.nome == "tavola" || c.nome == "panca") return Maneggio::ribalta;
     if (const Corpo* b = corpo_di(c); b && b->inv > 0 && b->a.z.z < 0.6f && b->massa > static_cast<float>(LEGGERO) && c.miccia < 0) return Maneggio::raddrizza;
-    if (c.fatta->lume && !c.rotta && (c.nome == "piantana" || c.nome == "lampione" || c.nome == "lume")) return Maneggio::spegni;
+    if (c.fatta->lume && (c.nome == "piantana" || c.nome == "lampione" || c.nome == "lume")) {
+        if (!c.rotta) return Maneggio::spegni;
+        if (spenta_a_mano(static_cast<std::size_t>(&c - cose.data()))) return Maneggio::accendi;
+    }
     if (c.nome == "lavabo" && !c.aperta) return Maneggio::bevi;
     if (c.nome == "campana") return c.trema > 0 ? Maneggio::niente : Maneggio::rintocca;
     if (c.nome == "armatura") return Maneggio::abbatti;
@@ -342,6 +345,7 @@ void Mondo::ribalta(std::size_t i, float ang) {
 
 void Mondo::spegne(std::size_t i, const Fibra& f, bool rotta) {
     const Punto p = cose[i].p;
+    if (std::erase_if(spente_, [i](const Spenta& s) { return s.cosa == static_cast<int>(i); }) > 0) return;       // era già spenta: adesso non si riaccende più
     int chi = -1;
     float meglio = 0.9f;
     for (std::size_t k = 0; k < m_.luci.size(); ++k) {      // la luce più vicina era la sua
@@ -351,6 +355,7 @@ void Mondo::spegne(std::size_t i, const Fibra& f, bool rotta) {
     if (chi < 0) return;
     Luce& l = m_.luci[static_cast<std::size_t>(chi)];
     if (rotta && l.gruppo == Gruppo::elettrica && corrente && getti.size() < 24) getti.push_back({{p.x, p.y, p.z + f.basso + (f.alto - f.basso) * 0.5f}, {0, 0, -0.6f}, Materia::ferro, 55}), suona(Suono::sfrigola, p, 0.6f);
+    if (!rotta) spente_.push_back({static_cast<int>(i), chi, l, tempo, -1});
     l.r = l.g = l.b = l.raggio = 0;
     buie.push_back(chi);
 }
@@ -364,6 +369,7 @@ bool Mondo::maneggia() {
         case Maneggio::ribalta: ribalta(i, g.ang), ++g.ribaltati; break;
         case Maneggio::raddrizza: guida(i, g.ang, true), suona(Suono::trascina, c.p, 0.8f), rumore(c.p, 5.0f); break;
         case Maneggio::spegni: spegne(i, *c.fatta, false), c.rotta = true, ++g.spente, suona(Suono::scatto, c.p, 0.5f); break;
+        case Maneggio::accendi: riaccende(i), ++g.riaccese; break;
         case Maneggio::bevi:
             c.aperta = true, c.trema = 6, suona(Suono::gorgoglio, c.p, 0.5f), grana({c.p.x, c.p.y, c.p.z + 0.5f}, Grana::goccia, 8, 0.010f, {0, 0, 0.6f}), rumore(c.p, 2.0f);
             if (g.salute < 100) g.salute = std::min(100, g.salute + 6), notizia = "Acqua fresca: un sorso e si riparte.";

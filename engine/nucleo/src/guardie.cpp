@@ -72,7 +72,7 @@ void Mondo::rumore(const Punto& dove, float portata) {
     for (Guardia& a : guardie) {
         if (!a.viva() || a.dorme) continue;
         const int quanto = d[static_cast<std::size_t>(nodo(a.p))];
-        if (quanto < 0 || static_cast<float>(quanto) > arriva * (0.7f + 0.6f * a.animo.occhio)) continue;      // chi è svogliato lascia correre
+        if (quanto < 0 || static_cast<float>(quanto) > arriva * (0.7f + 0.6f * a.animo.occhio) * sensi(a.turno.fa).udito) continue;      // chi è svogliato lascia correre, chi dorme non sente
         if (a.allertata) { if (a.da_vista > 40) a.ultimo = p; continue; }
         a.ultimo = p;
         if (portata >= 25.0f && quanto < 9) {
@@ -100,7 +100,7 @@ void Mondo::allerta(Guardia& a, bool chiama) {
     suona(a.tipo == Tipo::cane ? Suono::abbaio : Suono::fischietto, a.p);
     const auto d = distanze(nodo(a.p), Passo::suono, 15);
     for (Guardia& b : guardie)
-        if (&b != &a && b.viva() && !b.allertata && !b.dorme && !capo(b.tipo) && d[static_cast<std::size_t>(nodo(b.p))] >= 0 && d[static_cast<std::size_t>(nodo(b.p))] < 15) {
+        if (const int q = d[static_cast<std::size_t>(nodo(b.p))]; &b != &a && b.viva() && !b.allertata && !b.dorme && !capo(b.tipo) && q >= 0 && static_cast<float>(q) < 15.0f * (0.5f + 0.5f * sensi(b.turno.fa).udito)) {
             b.ultimo = a.ultimo, b.allertata = true, b.sospetto = 100;
             fase(b, Fase::sposta);
             vai(b, nodo(fuori(a.ultimo)));
@@ -120,6 +120,10 @@ void Mondo::colpisci(Guardia& a, int danno, const Punto& da, Parte parte, int so
         a.spinta.x += (a.p.x - da.x) / l * forte, a.spinta.y += (a.p.y - da.y) / l * forte;
     }
     if (a.vita <= 0) {
+        if (mio && !a.allertata && a.turno.fa != Faccenda::nessuna) ++g.occupati, g.nel_sonno += a.turno.fa == Faccenda::dorme && !cane;
+        g.falene += mio && !a.allertata && (a.turno.fa == Faccenda::riaccende || a.turno.va == Faccenda::riaccende);
+        if (!a_letto(a)) a.turno.fa = Faccenda::nessuna; else a.spinta = {};       // chi dormiva resta dov'è, e sembra che dorma ancora
+        a.turno.va = Faccenda::nessuna, a.turno.alza = a.turno.saluta = 0;
         fase(a, Fase::morto);
         a.bocconi = std::cos(std::atan2(da.y - a.p.y, da.x - a.p.x) - a.ang) < -0.1f || (!testa && tempo % 4 == 0);
         a.cammino.clear();
@@ -226,6 +230,10 @@ void Mondo::guardia(std::size_t i) {
     ++a.tempo, ++a.da_sparo, ++a.da_vista;
     if (!a.viva() || a.dorme) return;
     a.cammina = false;
+    if (Turno& t = a.turno; t.fa != Faccenda::nessuna || t.va != Faccenda::nessuna)
+        if (a.fase != Fase::ronda || a.allertata || a.scansa > 0 || a.brucia > 0) smette(a);
+    if (a.brucia > 0) a.turno.alza = 0;
+    if (a.turno.alza > 0) { --a.turno.alza, --a.tempo; return; }        // si tira su, e intanto non può fare altro
     a.pressione = std::max(0.0f, a.pressione - 0.45f);
     ++a.da_ordine;
     if (a.smarrito > 0) --a.smarrito;
@@ -258,7 +266,9 @@ void Mondo::guardia(std::size_t i) {
         if (g.da_sparo < 20) portata += 3.0f;                // col silenziatore resta solo il gesto
     }
     if (a.allertata) portata = std::max(portata, 24.0f);
-    const bool vede = esito == Esito::in_corso && a.abbagliato == 0 && d < portata && (scarto < (a.allertata ? 1.9f : 1.15f) || d < (a.allertata ? 0.9f : 0.5f)) && m_.vede(occhi, suo) && !in_mezzo(occhi, suo);
+    const Sensi& come = sensi(a.allertata ? Faccenda::nessuna : a.turno.fa);       // chi ha la testa altrove vede meno
+    portata *= come.vista;
+    const bool vede = esito == Esito::in_corso && a.abbagliato == 0 && d < portata && (scarto < (a.allertata ? 1.9f : 1.15f * come.angolo) || d < (a.allertata ? 0.9f : 0.5f)) && m_.vede(occhi, suo) && !in_mezzo(occhi, suo);
     if (vede) {
         a.da_vista = 0, a.ultimo = g.p, a.corsa = {g.vx, g.vy, 0}, a.previsto = false, a.conosce = a.conosce || a.allertata;
         if (!a.allertata) {
@@ -332,13 +342,14 @@ void Mondo::guardia(std::size_t i) {
     switch (a.fase) {
         case Fase::ronda:
             if (a.allertata) { decidi(); break; }
-            if (si_volta(a, i)) break;
+            if (vive_la_notte(a, i) || si_volta(a, i)) break;
             if (a.ronda.empty()) {
                 if (a.tempo % 210 == 0) a.sospetto = std::max(0.0f, a.sospetto - 10.0f);
                 a.ang = giro(a.ang + (0.002f + 0.008f * a.animo.occhio) * std::sin(static_cast<float>(a.tempo) * 0.012f));
             } else if (a.cammino.empty()) {
                 if (a.tempo > (a.tempra == Tempra::svogliato ? 260 : 90) + static_cast<int>(i) * 13 % 80) {
                     a.tappa = (a.tappa + 1) % a.ronda.size();
+                    a.turno.giri += a.tappa == 0;
                     vai(a, nodo(fuori(a.ronda[a.tappa])));
                     a.tempo = 0;
                 }

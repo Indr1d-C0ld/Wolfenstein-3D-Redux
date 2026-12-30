@@ -10,6 +10,8 @@
 //     muri 50
 //   fisica
 //     gravita 40
+//   vita
+//     pause 70
 // Ciò che non si nomina resta com'era. Ogni misura ha un limite: una regola sbagliata si dice, non ferma il gioco.
 #include <array>
 #include <string>
@@ -33,6 +35,9 @@ struct Regole {
     // Come si muovono, in percento: la caduta, la spinta di colpi e scoppi, il danno di un urto
     enum Fisica { gravita, spinte, urti, FISICA };
     std::array<int, FISICA> fisica{100, 100, 100};
+    // La vita dei soldati: quanti su cento possono essere occupati insieme; quanto cercano compagnia e quanto dormono, in percento
+    enum Vita { pause, parole, sonno, VITA };
+    std::array<int, VITA> vita{45, 100, 100};
 };
 const Regole& di_serie();
 const Regole& in_vigore();

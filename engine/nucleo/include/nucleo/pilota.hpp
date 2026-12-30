@@ -41,6 +41,7 @@ private:
     Punto prima_;
     int agguato_ = -1, tenta_ = 0;                          // chi sta seguendo da dietro, e da quanto
     int buono_ = -1;                                        // l'ultima cella da cui si sapeva dove andare
+    int chiuso_ = 0, sbarra_ = -1;                          // da quanto non sa dove andare, e quale arredo gli sbarra la via
     Punto ancora_;                                          // dove stava l'ultima volta che si è spostato davvero
     int da_ancora_ = 0, vaga_ = 0;
     float rotta_ = 0;

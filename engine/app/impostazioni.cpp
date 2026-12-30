@@ -49,11 +49,13 @@ constexpr Regola TAVOLA[] = {
     {C::interfaccia, "indole", "Carattere dei nemici", "Una riga su chi stai guardando: coraggioso, nervoso, cacciatore.", &I::indole, R::sino, 0, 1, 1},
     {C::interfaccia, "punti", "Esperienza guadagnata", "Le righe che compaiono a ogni impresa.", &I::punti, R::sino, 0, 1, 1},
     {C::interfaccia, "avvisi", "Messaggi", "Ciò che hai raccolto e ciò che è successo, in alto al centro.", &I::avvisi, R::sino, 0, 1, 1},
+    {C::interfaccia, "sottotitoli", "Sottotitoli", "Quello che i soldati si dicono, quando sei abbastanza vicino da sentirlo. Spenti, le notizie arrivano lo stesso sulla pianta.", &I::sottotitoli, R::scelta, 0, 2, 1, "spenti|piccoli|grandi"},
 
     {C::audio, "a_tutto", "Volume generale", "Vale per ogni altro volume di questa pagina.", &I::tutto, R::percento, 0, 100, 5},
     {C::audio, "a_musica", "Musica", "I brani, che cambiano con la tensione.", &I::musica, R::percento, 0, 130, 5},
     {C::audio, "a_effetti", "Effetti", "Spari, passi, voci, porte.", &I::effetti, R::percento, 0, 100, 5},
     {C::audio, "a_ambiente", "Ambiente", "Forni, pioggia, ventole: ciò che non smette mai.", &I::ambiente, R::percento, 0, 100, 5},
+    {C::audio, "a_voci", "Voci", "Chi parla, tossisce, russa. Abbassarle non toglie i sottotitoli.", &I::voci, R::percento, 0, 100, 5},
     {C::audio, "a_menu", "Menu e avvisi", "Gli scatti dei menu, gli obiettivi raggiunti.", &I::menu, R::percento, 0, 100, 5},
     {C::audio, "a_larghezza", "Larghezza stereo", "A zero tutto suona al centro: meglio se ascolti con un orecchio solo o con un altoparlante.", &I::larghezza, R::percento, 0, 125, 25},
     {C::audio, "a_eco", "Eco delle stanze", "Una sala rimbomba, un corridoio risuona, all'aperto quasi niente. A zero gli spari restano asciutti.", &I::eco, R::percento, 0, 150, 10},

@@ -383,7 +383,7 @@ bool Bozza::ridimensiona(int w, int h, int dx, int dy) {
     Mappa n(w, h, roccia());
     for (int y = 0; y < h; ++y) for (int x = 0; x < w; ++x) if (m_.dentro(x - dx, y - dy)) n.at(x, y) = m_.at(x - dx, y - dy);
     n.titolo = m_.titolo, n.palette = m_.palette, n.presidio = m_.presidio, n.luna = m_.luna, n.luna_colore = m_.luna_colore, n.ambiente = m_.ambiente;
-    n.acqua_bassa = m_.acqua_bassa, n.acqua_alta = m_.acqua_alta, n.acqua_ferma = m_.acqua_ferma, n.treni = m_.treni, n.linea_ferma = m_.linea_ferma;
+    n.acqua_bassa = m_.acqua_bassa, n.acqua_alta = m_.acqua_alta, n.acqua_ferma = m_.acqua_ferma, n.treni = m_.treni, n.linea_ferma = m_.linea_ferma, n.quieta = m_.quieta;
     n.partenza = m_.partenza, n.partenza_ang = m_.partenza_ang, n.luci = m_.luci, n.oggetti = m_.oggetti, n.posti = m_.posti, n.sale = m_.sale, n.viste = m_.viste;
     const float fx = static_cast<float>(dx), fy = static_cast<float>(dy);
     auto muovi = [&](Punto& p) { p.x += fx, p.y += fy; };

@@ -1,6 +1,8 @@
 #include "archivio.hpp"
 
 #include <array>
+#include <charconv>
+#include <ctime>
 #include <exception>
 #include <filesystem>
 #include <fstream>
@@ -43,6 +45,46 @@ std::string scrivi_sicuro(const std::string& file, const std::string& testo) {
     std::error_code e;
     fs::rename(file + ".nuovo", file, e);
     return e ? e.message() : "";
+}
+
+void leggi_righe(const std::string& testo, const std::function<void(const std::string&, const std::string&)>& f) {
+    std::istringstream s(testo);
+    for (std::string riga; std::getline(s, riga);) {
+        while (!riga.empty() && (riga.back() == '\r' || riga.back() == ' ' || riga.back() == '\t')) riga.pop_back();
+        const std::size_t a = riga.find_first_not_of(" \t");
+        if (a == std::string::npos) continue;
+        const std::size_t b = riga.find_first_of(" \t", a), c = b == std::string::npos ? b : riga.find_first_not_of(" \t", b);
+        f(riga.substr(a, b - a), c == std::string::npos ? "" : riga.substr(c));
+    }
+}
+bool numero(const std::string& s, int& v) {
+    long long n = 0;
+    const char *da = s.data(), *a = da + s.size();
+    const auto [dove, e] = std::from_chars(da, a, n);
+    if (dove == da || dove != a) return false;
+    if (e == std::errc::result_out_of_range) n = s[0] == '-' ? -2147483647LL : 2147483647LL;
+    v = static_cast<int>(n < -2147483647LL ? -2147483647LL : n > 2147483647LL ? 2147483647LL : n);
+    return true;
+}
+
+std::string Registro::prima(const std::string& file) {
+    const std::size_t p = file.rfind(".log");
+    return p == std::string::npos ? file + "-prima" : file.substr(0, p) + "-prima.log";
+}
+Registro::Registro(std::string file) : file_(std::move(file)) {
+    if (file_.empty()) return;
+    std::error_code e;
+    fs::rename(file_, prima(file_), e);
+    fs::remove(file_, e);
+}
+void Registro::nota(const std::string& s) {
+    if (file_.empty() || s == ultima_) return;              // lo stesso guaio a ogni immagine riempirebbe il disco
+    ultima_ = s;
+    std::ofstream f(file_, std::ios::binary | std::ios::app);
+    const std::time_t t = std::time(nullptr);
+    char ora[16] = "";
+    if (const std::tm* q = std::localtime(&t)) std::strftime(ora, sizeof ora, "%H:%M:%S ", q);
+    f << ora << s << "\n";
 }
 
 Archivio::Esito Archivio::leggi(const std::string& file, const std::function<bool(const std::string&)>& capisce) {

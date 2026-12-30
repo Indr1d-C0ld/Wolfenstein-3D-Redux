@@ -7,6 +7,7 @@
 #include <fstream>
 #include <sstream>
 
+#include "archivio.hpp"
 #include "nucleo/mondo.hpp"
 #include "nucleo/spedizione.hpp"
 
@@ -83,9 +84,7 @@ bool Editor::salva() {
     std::string file = n;
     for (int k = 2; file != file_ && std::filesystem::exists(cartella_ + "/" + file + ".map"); ++k) file = n + "-" + std::to_string(k);
     const std::string dove = cartella_ + "/" + file + ".map";
-    { std::ofstream f(dove + ".nuovo", std::ios::binary); f << b_.mappa().scrivi(); if (!f.flush()) return avvisa("Non riesco a salvare: controlla lo spazio su disco."), false; }
-    std::filesystem::rename(dove + ".nuovo", dove, e);
-    if (e) return avvisa("Non riesco a salvare: " + e.message() + "."), false;
+    if (const std::string guaio = scrivi_sicuro(dove, b_.mappa().scrivi()); !guaio.empty()) return avvisa("Non riesco a salvare: " + guaio + "."), false;
     if (!file_.empty() && file_ != file) std::filesystem::remove(cartella_ + "/" + file_ + ".map", e);      // ha cambiato titolo: resta un file solo
     file_ = file, b_.salvata(), elenco_letto_ = false, salvata_ = true, avvisa("Salvata: " + file + ".map");
     return true;

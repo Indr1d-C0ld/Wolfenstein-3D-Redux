@@ -61,6 +61,9 @@ struct Posa {
 #ifdef CAPI
     F ferro2; int attrezzo = 0; bool a_terra = false; float canne = 0;              // la seconda arma; che cosa si ha in mano, vedi capi050.hpp; armi posate a terra; giro delle canne
 #endif
+#ifdef VITA
+    int attrezzo = 0, chi = 0; bool sedia = false, letto = false; float respira = 0; // che cosa ha in mano, vedi vita065.hpp; seduto sulla sua sedia; sotto la coperta
+#endif
     bool bocca = false, occhi = true;                                               // urla; occhi aperti
 };
 struct Ossa {
@@ -548,6 +551,8 @@ static void dipingi(const Ossa& k, int tipo, Pezzo z, V p, V n, Mat& m, float& v
 #include "capostazione057.hpp"
 #elif defined CAPI
 #include "capi050.hpp"
+#elif defined VITA
+#include "vita065.hpp"
 #else
 #define CORPO uomo
 #define POSA posa
@@ -614,6 +619,13 @@ static void striscia(const Ossa& k, int tipo, int vista, int by, std::vector<std
                     case NERO: v = 0.12f + 0.24f * ld * ombra + 0.12f * cielo + 0.75f * std::pow(lucido, 20.0f) * ombra; break;
                     case SANGUE: v = 0.14f + 0.34f * ld * ombra + 0.14f * cielo + 0.55f * std::pow(lucido, 40.0f); break;
                     case FELDGRAU: v = 0.12f + 0.42f * ld * (0.2f + 0.8f * ombra) + 0.13f * cielo + 0.10f * lc + 0.30f * std::pow(lucido, 20.0f) * ombra + 0.16f * spigolo; break;
+#ifdef VITA                                                                         // gli arredi con le stesse luci di oggetti044.cpp: chi si siede non cambia il colore della sedia
+                    case FERRO: { const float specchio = 0.30f * banda(-0.62f, 0.17f) * (0.35f + 0.65f * ombra) + 0.16f * banda(0.95f, 0.12f) - 0.12f * banda(0.25f, 0.4f); v = 0.09f + 0.30f * ld * ombra + 0.11f * cielo + 0.13f * lc + 0.7f * specchio + 0.30f * std::pow(lucido, 30.0f) * ombra + 0.24f * spigolo + 0.10f * (rumore(o * 1.1f) - 0.5f); if (rumore(o * 0.45f + V{9, 2, 4}) > 0.80f) m = RUGGINE, v = opaco * 1.15f; break; }
+                    case CERAMICA: v = 0.18f + 0.44f * ld * (0.2f + 0.8f * ombra) + 0.13f * cielo + 0.12f * lc + 0.35f * (0.30f * banda(-0.62f, 0.17f) * (0.35f + 0.65f * ombra) + 0.16f * banda(0.95f, 0.12f) - 0.12f * banda(0.25f, 0.4f)) + 0.50f * std::pow(lucido, 60.0f) * ombra; break;
+                    case STOFFA: v = opaco + 0.08f * (rumore(o * 0.7f) - 0.5f); break;
+                    case BRACE: v = 0.35f + 0.65f * std::max(0.0f, -dot(n, avanti)); break;
+                    case LEGNOX: case LEGNOY: case LEGNOZ: { const V r = m == LEGNOX ? V{o.x * 1.1f, o.y * 1.1f, o.z * 0.09f} : m == LEGNOZ ? V{o.x * 0.09f, o.y * 1.1f, o.z * 1.1f} : V{o.x * 1.1f, o.y * 0.09f, o.z * 1.1f}; const float f = rumore(r) + 0.5f * rumore(r * 2.3f); v = opaco + 0.10f * spigolo + 0.10f * (std::abs(std::sin(f * 9.0f)) - 0.6f); break; }
+#endif
                     default: v = opaco; break;
                 }
                 v *= 1.0f - cl(buio, 0, 0.72f); luce_ = v, normale = n, da = g;

@@ -26,7 +26,7 @@ void Mondo::cerca_preda() {
         const float d = lontano(a.p, g.p);
         if (d >= meglio || std::abs(a.p.z - g.p.z) > 0.4f) continue;
         if (std::abs(giro(std::atan2(a.p.y - g.p.y, a.p.x - g.p.x) - g.ang)) > 0.75f) continue;            // davanti a chi gioca
-        if (std::abs(giro(std::atan2(g.p.y - a.p.y, g.p.x - a.p.x) - a.ang)) < 1.75f) continue;            // e alle spalle di chi è di guardia
+        if (a.turno.fa != Faccenda::dorme && a.turno.alza == 0 && std::abs(giro(std::atan2(g.p.y - a.p.y, g.p.x - a.p.x) - a.ang)) < 1.75f) continue;            // e alle spalle di chi è di guardia; chi dorme non ha spalle
         if (m_.vede(g.occhio(), {a.p.x, a.p.y, a.p.z + 0.6f})) meglio = d, preda_ = static_cast<int>(i);
     }
 }
@@ -124,7 +124,7 @@ void Mondo::corpi(const Comandi& c) {
     if (g.tiene >= 0 || (g.trascina < 0 && corpo() < 0 && cosa_davanti(true) >= 0)) return;       // le mani sono, o stanno per essere, su un arredo
     if (c.trascina && !trascina_prima_ && g.lama == 0 && g.lancio == 0) {
         g.trascina = g.trascina >= 0 ? -1 : corpo();
-        if (g.trascina >= 0) g.ricarica = 0, g.giri = 0;
+        if (g.trascina >= 0) g.ricarica = 0, g.giri = 0, guardie[static_cast<std::size_t>(g.trascina)].turno.fa = Faccenda::nessuna;       // tirato giù dalla branda
         suona(g.trascina >= 0 ? Suono::trascina : Suono::scatto, g.p, 0.5f);
     }
     if (g.trascina < 0) return;
@@ -151,6 +151,7 @@ void Mondo::scorge(Guardia& a, std::size_t i) {
         Guardia& b = guardie[k];
         if (b.viva() || b.trovato || k == i || b.tempo < 30 || immerso(b.p) > 0.15f) continue;       // l'acqua nasconde i caduti
         const float d = lontano(a.p, b.p);
+        if (a_letto(b) && d > 1.2f) continue;               // chi passa crede che dorma
         if (d > 2.2f + 8.0f * b.luce || std::abs(giro(std::atan2(b.p.y - a.p.y, b.p.x - a.p.x) - a.ang)) > 1.15f || !m_.vede(occhi, {b.p.x, b.p.y, b.p.z + 0.15f})) continue;
         b.trovato = true, ora.silenzioso = std::min(1.0f, ora.silenzioso + 0.35f);
         suona(Suono::grido, a.p);
@@ -371,7 +372,7 @@ bool Mondo::prendi_di_lato(Guardia& a) {
 void Mondo::cane(Guardia& a, bool vede, float d) {
     const float verso = std::atan2(g.p.y - a.p.y, g.p.x - a.p.x);
     auto volta = [&](float v, float svelto) { a.ang = giro(a.ang + std::clamp(giro(v - a.ang), -svelto, svelto)); };
-    if (!a.allertata && a.tempo % 7 == 0 && d < 7.0f && esito == Esito::in_corso) {
+    if (!a.allertata && a.tempo % 7 == 0 && d < (a.turno.fa == Faccenda::dorme ? 2.6f : 7.0f) && esito == Esito::in_corso) {
         const auto k = distanze(nodo(a.p), Passo::cane, 6);
         if (k[static_cast<std::size_t>(nodo(g.p))] >= 0) {
             const float prima = a.sospetto;
@@ -383,6 +384,7 @@ void Mondo::cane(Guardia& a, bool vede, float d) {
     switch (a.fase) {
         case Fase::ronda:
             if (a.allertata) { fase(a, Fase::sposta); break; }
+            if (vive_la_notte(a, static_cast<std::size_t>(&a - guardie.data()))) break;
             if (a.ronda.empty()) { a.ang = giro(a.ang + 0.004f * std::sin(static_cast<float>(a.tempo) * 0.009f)); break; }
             if (!a.cammino.empty()) { avanza(a, PASSO); if (a.cammino.empty()) a.tempo = 0; }
             else if (a.tempo > 70) a.tappa = (a.tappa + 1) % a.ronda.size(), vai(a, nodo(fuori(a.ronda[a.tappa]))), a.tempo = 0;

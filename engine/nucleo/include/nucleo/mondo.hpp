@@ -11,6 +11,7 @@
 #include "nucleo/animo.hpp"
 #include "nucleo/armi.hpp"
 #include "nucleo/caso.hpp"
+#include "nucleo/faccende.hpp"
 #include "nucleo/fisica.hpp"
 #include "nucleo/incarichi.hpp"
 #include "nucleo/mappa.hpp"
@@ -38,7 +39,8 @@ enum class Suono : std::uint8_t {
     colpo_legno, vetro, coccio, spruzzo, crollo, sfrigola, sfiato,
     incarico, mancato, innesco, scasso, morse, motore, gorgoglio, bussa,
     sparo_doppietta, corda, sparo_razzo, getto, pianta, incendio, abbaglio, guazzo, scossa, idrovora, campana, treno, fischio,
-    frana, lamiera, tonfo, QUANTI
+    frana, lamiera, tonfo,
+    voce, brusio, russa, tosse, posate, cerino, pagina, QUANTI
 };
 const char* nome(Suono s);
 struct Evento { Suono suono; Punto p; float forza = 1; };
@@ -59,7 +61,7 @@ enum class Parte : std::uint8_t { corpo, testa, braccio, gamba };
 
 // Ciò che si fa di buono, nel momento in cui lo si fa: da qui nasce l'esperienza
 struct Merito {
-    enum Tipo : std::uint8_t { caduto, testa, silenzio, sorpresa, lontano, scoppio, altrui, disarmato, fila, studio, segreto, cassa, tesoro, reperto, nemesi, comandante, incarico, ambiente, breccia, QUANTI };
+    enum Tipo : std::uint8_t { caduto, testa, silenzio, sorpresa, lontano, scoppio, altrui, disarmato, fila, studio, segreto, cassa, tesoro, reperto, nemesi, comandante, incarico, ambiente, breccia, ascolto, QUANTI };
     Tipo tipo; int punti;
 };
 const char* nome(Merito::Tipo t);
@@ -127,6 +129,7 @@ struct Giocatore : Corredo {
     int brecce = 0, colonne = 0, casse_rotte = 0, divelte = 0;           // muri, colonne, casse e porte buttati giù
     int ribaltati = 0, lanci = 0, centrati = 0, spente = 0, rintocchi = 0, incendi = 0;      // tavoli rovesciati, cose scagliate, nemici presi, lampade spente a mano, campane, nafta accesa
     int schiacciati = 0, catena = 0, lampadari = 0, rialzati = 0, smossi = 0, birilli = 0, autogol = 0;      // uccisi da qualcosa di pesante; colonne buttate giù da un'altra; lampadari staccati; tavoli rimessi in piedi; metri di roba spinta; quanti con una cosa sola; quante volte se l'è tirata addosso
+    int ascoltate = 0, notizie = 0, nel_sonno = 0, occupati = 0, falene = 0, riaccese = 0;      // dialoghi sentiti fino in fondo; notizie che hanno servito; presi nel sonno, o mentre facevano altro, o mentre venivano a riaccendere; lampade riaccese da sé
     Punto occhio() const { return {p.x, p.y, p.z + occhi - scalino}; }
 };
 
@@ -204,6 +207,7 @@ struct Guardia {
     Causa acceso_da = Causa::lanciafiamme;
     bool arso = false;             // è caduto bruciando
     int scansa = 0, investito = 0; // tic: si sta togliendo dai binari; il treno l'ha appena preso
+    Turno turno;                   // che cosa fa quando nessuno lo disturba: faccende.cpp
 };
 
 struct Bomba {
@@ -312,7 +316,8 @@ public:
     std::vector<Segno> segni;               // solo di questo tic
     std::vector<Urto> urti;                 // solo di questo tic
     std::vector<Getto> getti;
-    std::vector<int> buie;                  // le luci rotte a colpi, nell'ordine: indici in mappa().luci
+    std::vector<int> buie;                  // le luci spente, nell'ordine: indici in mappa().luci; ~indice quando una si riaccende
+    int al_buio() const;                    // quante sono spente adesso
     int rotti = 0;                          // arredi e lampade fatti a pezzi
     std::string notizia;                    // che cosa si è appena preso o montato: chi disegna la mostra e la svuota
     int tempo = 0;
@@ -331,10 +336,21 @@ public:
     static const char* nome_pezzo(int k);                   // una scheggia: mattone, asse, lamiera...
     struct Macchia { Punto p; float raggio = 0.2f; int fusto = 0; };
     std::vector<Macchia> macchie;           // nafta a terra: aspetta una fiamma
-    enum class Maneggio : std::uint8_t { niente, ribalta, spegni, bevi, rintocca, abbatti, raddrizza };
+    enum class Maneggio : std::uint8_t { niente, ribalta, spegni, bevi, rintocca, abbatti, raddrizza, accendi };
     Maneggio maneggio(const Cosa& c) const; // che cosa ci si fa con E
     int cosa_davanti(bool da_prendere) const;       // l'arredo a portata: da afferrare con X, o da usare con E
     int carico() const;                     // quanto pesa ciò che si ha in mano
+    // la vita del complesso: faccende.cpp. Comincia al primo passo, se la mappa ha delle sale
+    bool faccende = true;
+    int orario = -1;                        // minuti dalle 22, all'arrivo; -1: li sceglie il seme
+    std::vector<Colloquio> colloqui;
+    std::vector<Nota> note;                 // ciò che si è saputo ascoltando
+    std::vector<std::string> udite, gia_udite;      // i dialoghi sentiti qui fino in fondo; quelli che chi gioca conosceva già
+    const Colloquio* ascoltato() const;     // quello che si sente adesso; niente se non parla nessuno
+    std::string stanza(const Punto& p) const;       // il nome della sala; vuoto fuori da tutte
+    std::string dove(const Punto& p) const;         // «in armeria»
+    bool a_letto(const Guardia& a) const;   // sta in una branda, vivo o no
+    bool spenta_a_mano(std::size_t cosa) const;     // si può riaccendere
     // l'acqua delle Cisterne: acqua.cpp
     bool pompe = true;                      // il comando; per aspirare serve anche la corrente
     float livello = -9;                     // il pelo, adesso
@@ -479,6 +495,34 @@ private:
     void travolge(Linea& l);
     void si_scansa(Guardia& a, const Linea& l);
     int fischia(const Punto& da);           // chiama un treno sulle linee vicine: quante
+    // faccende.cpp
+    void comincia_vita();
+    void vivono();
+    bool vive_la_notte(Guardia& a, std::size_t i);
+    bool sceglie(Guardia& a, std::size_t i);
+    void arrivato(Guardia& a, std::size_t i);
+    void finisce(Guardia& a);
+    void smette(Guardia& a);
+    void giu_dal_letto(Guardia& a);
+    bool chiede_il_cambio(Guardia& a, std::size_t i);
+    void effetti_di(Guardia& a);
+    int occupati(int squadra = -1) const;
+    bool buona(const Turno& t) const;
+    bool posto_libero(const Punto& p, int cosa, std::size_t io) const;
+    std::vector<std::pair<Punto, float>> posti_di(const Cosa& c, Faccenda f) const;
+    bool accesso_di(const Punto& p, const std::vector<std::int16_t>& d, Punto& da, int& passi) const;
+    void riaccende(std::size_t cosa);
+    void guarda_lampade();
+    void guarda_note();
+    void conversa();
+    bool si_sente(const Punto& p, int passi) const;
+    bool annotata(Argomento di, int dato) const;
+    bool trova_notizia(Colloquio& c, Argomento di);
+    bool prende_dialogo(Colloquio& c, Argomento di);
+    void apre_bocca(int a, int b, Argomento di);
+    void impara_da(const Colloquio& c);
+    void notizia_(const std::string& s);
+    bool notato_adesso() const { return std::any_of(guardie.begin(), guardie.end(), [](const Guardia& a) { return a.viva() && a.allertata; }); }
     // animo.cpp
     void da_un_carattere(Guardia& a, std::uint32_t quale);
     void osserva();
@@ -563,6 +607,11 @@ private:
     float smossi_ = 0;
     std::vector<std::pair<int, float>> rovina_;        // ciò che ha preso qualcuno, e a che velocità
     std::size_t cambiate_viste_ = 0;
+    Caso giorno_{1};               // le faccende dei soldati, così non spostano il resto
+    struct Spenta { int cosa, luce; Luce era; int quando, chi = -1; };
+    std::vector<Spenta> spente_;   // le lampade spente a mano: qualcuno verrà a riaccenderle
+    std::vector<std::int16_t> udito_;          // quanti passi fa il suono da chi gioca
+    std::vector<int> dette_;       // i dialoghi già sentiti su questo piano
     Caso caso_, vista_, fortuna_;  // vista_: solo per gli effetti, così non cambiano la partita; fortuna_: solo per il bottino
     int vicina_ = -1, preda_ = -1, squadre_ = 0, da_granata_ = 10000;
     std::uint32_t seme_ = 1;

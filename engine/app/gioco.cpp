@@ -79,33 +79,44 @@ struct Dose { const char* nome; int Dosi::*quale; const char* testo; };
 constexpr std::array<Dose, 9> DOSI{{{"Nemici", &Dosi::nemici, "Quanti sono."}, {"Scelti e ufficiali", &Dosi::scelti, "Quanti di loro valgono di più."}, {"Cani", &Dosi::cani, "Quanti cani."}, {"Colpi", &Dosi::colpi, "Munizioni a terra."}, {"Cure", &Dosi::cure, "Cassette e pasti."},
                                    {"Tesori", &Dosi::tesori, "Valori, abiti e reperti."}, {"Casse", &Dosi::casse, "Casse di armi."}, {"Luci", &Dosi::luci, "Quante lampade sono accese."}, {"Serrature", &Dosi::serrature, "Quante porte chiuse prima dell'uscita."}}};
 constexpr int SEME_MASSIMO = 999999999;
+std::string scelta_in_breve(const Scelta& s) {              // quanto basta a rifare lo stesso livello
+    if (s.casa) return "preparo il Mulino";
+    if (s.scuola) return "preparo la prima notte";
+    if (s.disegno) return "preparo una mappa dell'editor: " + s.disegno->titolo;
+    if (s.piano) return "preparo un piano della notte: seme " + std::to_string(s.piano->seme) + ", grandezza " + std::to_string(s.piano->grandezza) + ", quartiere " + std::to_string(s.piano->quartiere) + ", grado " + std::to_string(s.piano->grado);
+    if (!s.mappa.empty()) return "preparo la mappa " + std::filesystem::path(s.mappa).filename().string();
+    return "preparo un livello: seme " + std::to_string(s.seme) + ", grandezza " + std::to_string(s.grandezza) + ", quartiere " + std::to_string(s.quartiere) + ", incarico " + std::to_string(s.incarico);
+}
 
 struct Opzioni {
     Scelta scelta;
     Impostazioni imp;
     std::string file;
     void leggi() {
-        std::ifstream f(file);
-        for (std::string n; f >> n;) {
-            if (n == "mia") { std::getline(f >> std::ws, scelta.mappa), scelta.mappa = cartella() + "/" + scelta.mappa + ".map"; continue; }
+        std::ifstream f(file, std::ios::binary);
+        std::stringstream testo;
+        testo << f.rdbuf();
+        leggi_righe(testo.str(), [&](const std::string& n, const std::string& s) {
+            if (n == "mia") { if (!s.empty()) scelta.mappa = cartella() + "/" + s + ".map"; return; }
             int v = 0;
-            f >> v;
-            if (imp.leggi(n, v)) continue;
+            if (!numero(s, v) || imp.leggi(n, v)) return;   // una riga storta: resta il valore di serie, e si va avanti
             if (n == "luogo") scelta.mappa = LUOGHI[static_cast<std::size_t>(std::clamp(v, 0, 2))];
             if (n == "seme") scelta.seme = std::clamp(v, 1, SEME_MASSIMO);
             if (n == "grandezza") scelta.grandezza = std::clamp(v, 1, 3);
             if (n == "quartiere") scelta.quartiere = std::clamp(v, -1, Spedizione::QUARTIERI - 1);
             if (n == "incarico") scelta.incarico = std::clamp(v, -1, static_cast<int>(Incarico::QUANTI) - 1);
             if (n.size() == 2 && n[0] == 'd' && n[1] >= '0' && n[1] <= '8') scelta.dosi.*DOSI[static_cast<std::size_t>(n[1] - '0')].quale = std::clamp(v, 0, n[1] == '8' ? 4 : Dosi::MASSIMO);
-        }
+        });
     }
     std::string cartella() const { return file.empty() ? "mappe" : file.substr(0, file.size() - 11) + "mappe"; }      // le mappe di chi gioca
     int luogo() const { return static_cast<int>(std::find(LUOGHI.begin(), LUOGHI.end(), scelta.mappa) - LUOGHI.begin()) % 3; }
-    void scrivi() const {
-        std::ofstream f(file);
+    std::string scrivi() const {                            // il guaio, o niente
+        if (file.empty()) return "";
+        std::ostringstream f;
         imp.scrivi(f), f << "luogo " << luogo() << "\nseme " << scelta.seme << "\ngrandezza " << scelta.grandezza << "\nquartiere " << scelta.quartiere << "\nincarico " << scelta.incarico << "\n";
         for (std::size_t k = 0; k < DOSI.size(); ++k) f << "d" << k << " " << scelta.dosi.*DOSI[k].quale << "\n";
         if (scelta.mia() && std::filesystem::path(scelta.mappa).parent_path() == std::filesystem::path(cartella())) f << "mia " << std::filesystem::path(scelta.mappa).stem().string() << "\n";
+        return scrivi_sicuro(file, f.str());
     }
 };
 
@@ -151,7 +162,7 @@ public:
         if (scena.aspetto() != i.aspetto) scena.aspetto(i.aspetto);
         scena.imp = i, scena.legenda.aggiorna(i, lettera);
         auto cento = [](int v) { return static_cast<float>(v) / 100.0f; };
-        audio.livelli({cento(i.tutto), 0.75f * cento(i.musica), cento(i.effetti), cento(i.ambiente), cento(i.menu), cento(i.larghezza), cento(i.eco)});
+        audio.livelli({cento(i.tutto), 0.75f * cento(i.musica), cento(i.effetti), cento(i.ambiente), cento(i.voci), cento(i.menu), cento(i.larghezza), cento(i.eco)});
         mondo.ricarica_sola = i.sola != 0;
     }
     // Lo sfondo del menu: la sala più caratteristica, inquadrata con calma
@@ -219,6 +230,14 @@ public:
                 tono = voce_arma(mia) * (0.99f + 0.02f * static_cast<float>(std::rand() % 100) / 100.0f);
             if (proprio && ((e.suono == Suono::ricarica && !audio.coperto("ricarica")) || (e.suono == Suono::otturatore && !audio.coperto("otturatore")))) continue;      // ci pensano le mani, gesto per gesto
             const float ovatta = coperto ? 0.85f : std::min(0.6f, d / 40.0f);
+            if (e.suono == Suono::voce || e.suono == Suono::brusio || e.suono == Suono::russa || e.suono == Suono::tosse) {        // ognuno ha la sua voce, e non la cambia
+                int chi = 0;
+                float meglio = 9;
+                for (std::size_t k = 0; k < mondo.guardie.size(); ++k) if (const float q = std::hypot(mondo.guardie[k].p.x - e.p.x, mondo.guardie[k].p.y - e.p.y); q < meglio) meglio = q, chi = static_cast<int>(k);
+                const int suo = chi * 7 % 11;
+                audio.voce(n + std::to_string((e.suono == Suono::voce ? std::rand() : chi) % (e.suono == Suono::voce ? 6 : e.suono == Suono::brusio ? 3 : 2)), v * 1.3f, lato, ovatta, 0.86f + 0.028f * static_cast<float>(suo));
+                continue;
+            }
             if (const std::string l = n + ".lontano"; !proprio && audio.c_e(l)) {
                 const float w = std::max(std::clamp((d - 5.0f) / 11.0f, 0.0f, 1.0f), coperto ? 0.5f : 0.0f);
                 audio.nel_mondo(l, v * std::sqrt(w), lato, ovatta * 0.7f, tono), v *= std::sqrt(1.0f - w);
@@ -348,6 +367,11 @@ private:
 };
 }  // namespace
 
+namespace {
+std::optional<Registro> quaderno;                           // globale: deve sapere anche che cosa ha fatto uscire da main
+void annota(const std::string& s) { if (quaderno) quaderno->nota(s); }
+}  // namespace
+
 int main(int n, char** a) try {
     constexpr std::array NOTE{"--mappa", "--genera", "--grandezza", "--quartiere", "--incarico", "--notte", "--scuola", "--mostra", "--prova", "--prova-salva", "--dove", "--avanti", "--pilota", "--istantanea", "--tasti", "--estrai", "--senza-mod"};
 #ifdef _WIN32                                                // senza console sua: se lo si chiama da un terminale, scrive lì
@@ -409,8 +433,10 @@ int main(int n, char** a) try {
     opz.leggi();
     const std::string accanto = opz.file.empty() ? "" : opz.file.substr(0, opz.file.size() - 11);
     std::string avviso;                                     // al titolo e sulla mappa della notte; una riga per ogni cosa da dire
-    auto avvisa = [&avviso](const std::string& s) { if (avviso.find(s) == std::string::npos) avviso += (avviso.empty() ? "" : "\n") + s; };
     const bool tocca = !prova || scrive_notte;              // nelle prove i file di chi gioca restano com'erano, a meno di chiederlo
+    if (!accanto.empty() && tocca) quaderno.emplace(accanto + "officina.log");
+    annota(std::string("Officina " VERSIONE ", ") + SDL_GetPlatform() + ", SDL " + std::to_string(SDL_VERSIONNUM_MAJOR(SDL_GetVersion())) + "." + std::to_string(SDL_VERSIONNUM_MINOR(SDL_GetVersion())) + "." + std::to_string(SDL_VERSIONNUM_MICRO(SDL_GetVersion())) + ", video " + (SDL_GetCurrentVideoDriver() ? SDL_GetCurrentVideoDriver() : "-") + ", " + std::to_string(SDL_GetNumLogicalCPUCores()) + " processori");
+    auto avvisa = [&avviso](const std::string& s) { annota("avviso: " + s); if (avviso.find(s) == std::string::npos) avviso += (avviso.empty() ? "" : "\n") + s; };
     Archivio archivio(tocca);
     // Se l'ultimo avvio è caduto leggendo le mod o la mappa propria, il segno è ancora lì: ciò che nomina non si riapre da solo
     Segno_avvio segno(accanto.empty() || !tocca ? "" : accanto + "avvio.txt");
@@ -444,6 +470,7 @@ int main(int n, char** a) try {
     auto metti_mod = [&] {
         col_segno = 0;
         coperte(mods.prepara([&](const std::string& id) { segno.metti({{id}, ""}); }));      // finché se ne legge una, la colpa può essere solo sua
+        for (const std::string& s : usa_voci(dati, *coperte())) annota(s);
         segno.metti({mods.chi_accese(), opz.scelta.mia() ? opz.scelta.mappa : ""});
         for (const auto& [file, perche] : audio.copri(coperte()->suoni))
             for (std::size_t k = 0; k < mods.tutte().size(); ++k) if (std::filesystem::path(file).parent_path().parent_path() == std::filesystem::path(mods.tutte()[k].cartella)) mods.guaio(k, "suoni/" + std::filesystem::path(file).filename().string() + ": " + perche);
@@ -521,6 +548,7 @@ int main(int n, char** a) try {
         std::atomic<bool> pronto{false};
         bool chiudi = false;
         partita.reset();
+        annota(scelta_in_breve(opz.scelta) + (mods.accese().empty() ? "" : ", mod: " + mods.accese()));
         std::thread lavoro([&] {
             try { nuovo = std::make_unique<Gioco>(dati, opz, audio, fili); } catch (...) { guaio = std::current_exception(); }
             pronto = true;
@@ -546,6 +574,7 @@ int main(int n, char** a) try {
         }
         if (guaio) std::rethrow_exception(guaio);
         partita = std::move(nuovo);
+        annota("pronto: " + partita->mappa.titolo);
         for (const auto& [k, s] : partita->scena.guai_mod) mods.guaio(k, s);
         if (mods.accese() != "") mods.rapporto();
         partita->applica(), partita->riparti(viaggio, in_notte && notte ? &*notte : nullptr);
@@ -613,9 +642,12 @@ int main(int n, char** a) try {
     int chi_parla = -1, da_battuta = 0, quante_battute = 0;
     std::optional<Rientro> rientro;                         // da raccontare appena si rimette piede in casa
     const std::string file_bozza = opz.file.empty() ? "" : opz.file.substr(0, opz.file.size() - 11) + "bozza.map";
+    std::uint32_t serbata = 1;                              // la versione della mappa che sta già nel file, e da quando
+    double da_serbata = 0;
     auto serba = [&] {
         if (!editor || file_bozza.empty() || (prova && !scrive_notte)) return;
         if (editor->bozza().cambiata()) archivio.scrivi(file_bozza, editor->bozza().mappa().scrivi()); else archivio.togli(file_bozza);
+        serbata = editor->bozza().versione(), da_serbata = Finestra::secondi();
     };
     // le mappe fra cui scegliere: quelle del gioco, poi quelle di chi gioca
     std::vector<std::pair<std::string, std::string>> luoghi;
@@ -705,7 +737,15 @@ int main(int n, char** a) try {
         oggi(), cronista.comincia(in_editor || in_casa || q.scuola ? Origine::prova : in_notte ? Origine::notte : q.mia() ? Origine::propria : !q.mappa.empty() || q.dosi != Dosi{} ? Origine::ritoccata : Origine::livello);
     };
     cronaca();
-    auto passo = [&](const Comandi& c) { partita->tic(c), annuncia(cronista.tic(partita->mondo, in_notte ? &*notte : nullptr)); };
+    std::size_t sentite = 0;                                // quante conversazioni di questo piano sono già nella raccolta
+    auto passo = [&](const Comandi& c) {
+        Mondo& m = partita->mondo;
+        if (m.tempo == 0) m.gia_udite = carriera.voci;      // le conversazioni che si conoscono già vengono dopo le altre
+        partita->tic(c);
+        for (; sentite < m.udite.size(); ++sentite) if (carriera.sente(m.udite[sentite])) salva_profilo();      // subito nella raccolta: capita di rado
+        sentite = std::min(sentite, m.udite.size());
+        annuncia(cronista.tic(partita->mondo, in_notte ? &*notte : nullptr));
+    };
     auto gioca = [&] {
         aggiorna(), pagella.reset();
         if (opz.scelta != partita->scelta && !prepara()) { vivo = false; return; }
@@ -1274,6 +1314,7 @@ int main(int n, char** a) try {
                     scelto = pagina == Scena::fg_perizie ? col * 5 + riga : riga * 5 + col;
                 }
                 else if (pagina == Scena::fg_obiettivi && (su || giu)) scelto = (scelto + (giu ? 1 : capitoli - 1)) % capitoli;
+                else if (const int quante = pagina == Scena::fg_voci ? static_cast<int>(Scena::raccolte(carriera).size()) : 0; quante && (su || giu)) scelto = (scelto + (giu ? 1 : quante - 1)) % quante;
                 if (era != pagina * 100 + scelto) audio.suona("scatto", 0.5f), conferma = false;
                 if (pagina == Scena::fg_perizie && (t == SDL_SCANCODE_RETURN || t == SDL_SCANCODE_KP_ENTER || t == SDL_SCANCODE_SPACE)) {
                     if (carriera.impara(scelto)) audio.suona("raro2", 0.6f), aggiorna(), salva_profilo(), salva(), annuncia(cronista.carriera());
@@ -1464,6 +1505,7 @@ int main(int n, char** a) try {
         // --- immagine
         const double d0 = Finestra::secondi();
         if (quadro == Quadro::editor && vivo) {
+            if (editor->bozza().versione() != serbata && Finestra::secondi() - da_serbata > 20) serba();      // se il gioco cade, si perdono venti secondi di disegno
             const bool* q = SDL_GetKeyboardState(nullptr);
             const SDL_Keymod mod = SDL_GetModState();
             float x = 0, y = 0;
@@ -1605,9 +1647,11 @@ int main(int n, char** a) try {
         }
     }
     serba();
-    if (!prova) opz.scrivi();
+    if (!prova) if (const std::string e = opz.scrivi(); !e.empty()) annota("Le impostazioni non si salvano: " + e);
+    annota("chiuso da chi giocava");
     return 0;
 } catch (const std::exception& e) {
+    annota(std::string("CHIUSO: ") + e.what());
     std::fprintf(stderr, "Officina: %s\n", e.what());
     SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Officina", e.what(), nullptr);
     return 1;

@@ -89,7 +89,7 @@ for y in range(H):
         riga += sigle[d]
     pianta.append(riga)
 r += [f'cella {s} {d}' for d, s in sigle.items()]
-r += ['partenza 2.2 4.2 0', 'ambiente 0.075 0.075 0.095']
+r += ['partenza 2.2 4.2 0', 'quieta', 'ambiente 0.075 0.075 0.095']
 r += [f'sala {n} {s[0]} {s[1]} {s[2]} {s[3]}' for n, s in SALE.items()]
 r += ['luce ' + ' '.join(map(str, l[:8])) for l in LUCI]
 for x, y, z, *_, che in LUCI:

@@ -244,8 +244,38 @@ def rovine():
     d=.95;q=t(d);p=np.cumsum(1+.05*np.sin(2*np.pi*9*q)*np.exp(-q*5))/F;x=sum(np.sin(2*np.pi*h*p+i)*np.exp(-q*z)*a for i,(h,z,a) in enumerate(((143,5,.9),(231,6,1.),(387,8,.8),(612,10,.6),(975,14,.45),(1540,20,.3))))
     x+=filtro(bianco(d,1360),500,3800)*cade(d,30)*1.1+filtro(bianco(d,1361),160)*cade(d,20)*1.8;metti(x,metallo([260,520,1130],.4,16,1362)*.5,.17);salva('lamiera',x,.66)
     d=.55;x=filtro(bianco(d,1370),170)*cade(d,17)*3.+filtro(bianco(d,1371),350,1300)*cade(d,38)*.9+tono(96,d,16)*.8;metti(x,filtro(bianco(.2,1372),260,1000)*cade(.2,40),.11,.8);metti(x,filtro(bianco(.15,1373),300,1200)*cade(.15,50),.20,.45);salva('tonfo',x,.66)
+def vita():
+    """Tappa 18. Voci senza parole: sillabe con le vocali del tedesco parlato piano, il brusio di chi sta lontano; russare, tossire, posate, cerino, pagina."""
+    VOCALI=((700,1150,2500),(420,1900,2550),(300,2150,2900),(480,850,2450),(340,760,2300),(510,1500,2450),(430,1350,2200))
+    def parla(s,sillabe,f0=112.,scuro=1.):
+        g=r(s);pezzi=[(g.uniform(.10,.19),VOCALI[g.integers(7)],g.uniform(.65,1.),g.random()<.22) for _ in range(sillabe)];pausa=[g.uniform(.01,.04)+(.12 if g.random()<.14 else 0) for _ in pezzi]
+        d=sum(p[0] for p in pezzi)+sum(pausa)+.12;x=np.zeros(int(F*d));k=.02
+        for j,((l,(a,b,c),v,sibila),p) in enumerate(zip(pezzi,pausa)):
+            q=t(l);scende=1.07-.20*(k/d)+.05*np.sin(j*1.9+s);f=f0*scende*(1+.05*np.sin(np.pi*q/l))*(1+.008*np.sin(2*np.pi*31*q));ph=np.cumsum(f)/F
+            src=(2*(ph%1)-1)*.9+.10*bianco(l,s+j)[:len(ph)];w=1+.10*np.clip(1-q/.045,0,1)
+            y=filtro(src,a*.80,a*1.22)*1.+filtro(src,b*.87,b*1.14)*.55*scuro+filtro(src,c*.90,c*1.10)*.20*scuro+filtro(src,f0*.7,f0*1.6)*.35
+            metti(x,y*np.minimum(1,q/.018)*np.clip((l-q)/.045,0,1)*w,k,v)
+            if sibila:h=.07;metti(x,filtro(bianco(h,s+90+j),2600,6200)*np.sin(np.pi*t(h)/h)**1.5,max(0,k-.05),.16*scuro)
+            else:metti(x,filtro(bianco(.025,s+60+j),500,2600)*cade(.025,130),max(0,k-.008),.22)
+            k+=l+p
+        return x
+    for i in range(6):salva(f'voce{i}',parla(1800+i*40,6+i%4,scuro=1.),.5)
+    for i in range(3):salva(f'brusio{i}',filtro(parla(2100+i*50,9+i*2,scuro=.5),950),.42)
+    for i in range(2):                                      # l'aria che entra raschiando sul palato, la pausa, quella che esce
+        d=2.6;x=np.zeros(int(F*d));e=1.15;q=t(e);p=np.cumsum((31+5*i)*(1+.35*q/e))/F;gratta=(.5+.5*np.sign(np.sin(2*np.pi*p)))*np.exp(-6*(p%1))
+        metti(x,(filtro(bianco(e,2300+i),240,900)*gratta*2.6+filtro(bianco(e,2302+i),900,2400)*gratta*.5)*np.sin(np.pi*q/e)**.8,.05,1.);q=t(1.05);metti(x,filtro(bianco(1.05,2304+i),380,1500)*np.sin(np.pi*(q/1.05)**.6)**1.4*.22,1.42,1.);salva(f'russa{i}',x,.42)
+    for i in range(2):                                      # due colpi, il secondo piu' debole
+        x=np.zeros(int(F*.95))
+        for k,v in ((.02,1.),(.40+.05*i,.7)):
+            h=.30;q=t(h);ph=np.cumsum(190-190*q)/F;src=bianco(h,2320+i)*.8+(2*(ph%1)-1)*.7;metti(x,(filtro(src,480,820)+filtro(src,1050,1500)*.7+filtro(src,2200,3000)*.25)*np.minimum(1,q/.006)*np.exp(-q*13),k,v);metti(x,filtro(bianco(.02,2330+i),300,3000)*cade(.02,150),k,.9*v)
+        salva(f'tosse{i}',x,.5)
+    d=.85;x=np.zeros(int(F*d));g=r(2340)                    # il cucchiaio che raschia la gavetta e la tocca due volte
+    metti(x,metallo([1240,2310,3570,5120],.32,17,2341),.02,.7);q=t(.26);metti(x,filtro(bianco(.26,2342),1900,5200)*np.sin(np.pi*q/.26)**1.3*(.7+.3*np.sin(2*np.pi*38*q)),.22,.16);metti(x,metallo([1310,2390,3720],.26,22,2343),.52,.45);salva('posate',x,.36)
+    d=1.05;x=np.zeros(int(F*d));q=t(.17);metti(x,filtro(bianco(.17,2350),1700,6800)*(q/.17)**.7*np.minimum(1,(.17-q)/.01),0,.45);q=t(.8);metti(x,filtro(bianco(.8,2351),700,5200)*np.minimum(1,q/.012)*np.exp(-q*5.5)*(.6+.4*np.abs(filtro(bianco(.8,2352),30))*6),.165,.9);salva('cerino',x,.42)
+    d=.62;x=np.zeros(int(F*d));q=t(.42);metti(x,filtro(bianco(.42,2360),1300,6400)*np.sin(np.pi*(q/.42)**.7)**1.6*(.55+.45*np.sin(2*np.pi*17*q+2*np.sin(2*np.pi*5*q))),0,.6);metti(x,filtro(bianco(.09,2361),500,2600)*cade(.09,48),.40,.8);salva('pagina',x,.32)
 if __name__=='__main__':
     import sys
+    if sys.argv[1:2]==['vita']:vita();sys.exit()
     if sys.argv[1:2]==['rovine']:rovine();sys.exit()
     if sys.argv[1:2]==['arsenale']:arsenale();sys.exit()
     if sys.argv[1:2]==['cisterne']:cisterne();sys.exit()
@@ -255,4 +285,4 @@ if __name__=='__main__':
     elif sys.argv[1:2]==['incarichi']:incarichi()
     else:
         if sys.argv[1:2]!=['nuovi']:main()
-        nuovi();incarichi();obiettivi();riposo();arsenale();cisterne();scalo();rovine()
+        nuovi();incarichi();obiettivi();riposo();arsenale();cisterne();scalo();rovine();vita()

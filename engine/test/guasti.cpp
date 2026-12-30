@@ -1,5 +1,6 @@
 // I file sbagliati: mappe scritte male, salvataggi che non si leggono, mod che fanno cadere il gioco
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <limits>
 #include <optional>
@@ -9,6 +10,8 @@
 #include "doctest/doctest.h"
 #include "archivio.hpp"
 #include "cartella.hpp"
+#include "grafica/squadra.hpp"
+#include "impostazioni.hpp"
 #include "mod.hpp"
 #include "nucleo/angoli.hpp"
 #include "nucleo/bozza.hpp"
@@ -267,6 +270,43 @@ TEST_CASE("la mod che ha fatto cadere l'avvio si spegne, resta spenta e dice per
     CHECK(q.cambia(1));
     CHECK(q.tutte()[1].guai.empty());
     CHECK(q.chi_accese().size() == 2);
+}
+
+TEST_CASE("una riga storta nelle impostazioni non si porta via quelle dopo") {
+    Impostazioni i;
+    int sue = 0;
+    leggi_righe("fov cento\r\n  luce   120  \r\n\nmira\ngamma 99999999999999999999\nvelocita 1x\nmia una mappa mia\na_musica 35", [&](const std::string& n, const std::string& s) {
+        int v = 0;
+        if (n == "mia") CHECK(s == "una mappa mia");
+        if (numero(s, v) && i.leggi(n, v)) ++sue;
+    });
+    CHECK(sue == 3); CHECK(i.fov == Impostazioni{}.fov); CHECK(i.velocita == 100); CHECK(i.luce == 120); CHECK(i.musica == 35);
+    CHECK(i.gamma == 200);                                  // fuori misura: si ferma al massimo della sua regola
+    int v = 7;
+    CHECK(!numero("", v)); CHECK(!numero("-", v)); CHECK(!numero("3.5", v)); CHECK(v == 7);
+    CHECK(numero("-12", v)); CHECK(v == -12);
+}
+
+TEST_CASE("il quaderno di bordo tiene l'avvio in corso e quello prima") {
+    const Cartella c("quaderno");
+    auto testo = [&](const char* n) { std::ifstream f(c.p / n); return std::string(std::istreambuf_iterator<char>(f), {}); };
+    { Registro r(c.s("officina.log")); r.nota("uno"), r.nota("uno"), r.nota("due"); }
+    const std::string a = testo("officina.log");
+    CHECK(std::count(a.begin(), a.end(), '\n') == 2); CHECK(a.find("due") != std::string::npos);
+    { Registro r(c.s("officina.log")); r.nota("tre"); }
+    CHECK(testo("officina-prima.log") == a); CHECK(testo("officina.log").find("uno") == std::string::npos);
+    Registro niente("");
+    niente.nota("non scrive da nessuna parte");
+}
+
+TEST_CASE("un guaio in un filo arriva a chi aveva diviso il lavoro") {
+    Squadra s(4);
+    std::atomic<int> fatti{0};
+    CHECK_THROWS_AS(s.dividi(64, [&](int k) { if (k % 9 == 3) throw std::runtime_error("no"); ++fatti; }), std::runtime_error);
+    CHECK(fatti == 64 - 7);                                 // gli altri pezzi si fanno lo stesso
+    fatti = 0;
+    s.dividi(32, [&](int) { ++fatti; });                     // e la squadra lavora ancora
+    CHECK(fatti == 32);
 }
 
 TEST_SUITE_END();

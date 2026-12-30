@@ -181,7 +181,7 @@ Comandi Pilota::decidi(const Mondo& m) {
     for (const Guardia& a : m.guardie) ignari |= a.viva() && !a.allertata && std::hypot(a.p.x - g.p.x, a.p.y - g.p.y) < 13.0f;
     if (--ripensa_ <= 0 || (!meta_.comando && io == meta_.nodo)) {
         Meta nuova = scegli(m);
-        if (nuova.nodo < 0 && !scartate_.empty()) scartate_.clear(), nuova = scegli(m);              // non resta altro: si torna su ciò che si era lasciato
+        if (nuova.nodo < 0 && !scartate_.empty() && chiuso_ == 0) scartate_.clear(), nuova = scegli(m);              // non resta altro: si torna su ciò che si era lasciato
         const bool stesso = nuova.nodo == meta_.nodo;       // due cose nella stessa cella contano come una
         if (!stesso) strada_.clear();
         meta_ = nuova, ripensa_ = 14;
@@ -287,7 +287,27 @@ Comandi Pilota::decidi(const Mondo& m) {
             }
         }
     }
-    if (!b && meta < 0 && buono_ >= 0 && buono_ != io) {     // infilato dietro una botte, dove le celle dicono che non si passa: si torna da dove si è venuti
+    // un arredo finito di traverso in uno scontro chiude il passaggio: se da un po' non c'è dove andare, lo si spacca
+    chiuso_ = !b && meta < 0 ? chiuso_ + 1 : 0;
+    if (chiuso_ > 8 * TIC && (chiuso_ - 1) % (12 * TIC) >= 8 * TIC) {
+        const auto resta = [&](int i) { return i >= 0 && m.cose[static_cast<std::size_t>(i)].presente && m.cose[static_cast<std::size_t>(i)].raggio > 0; };
+        if (!resta(sbarra_) || chiuso_ % (12 * TIC) == 8 * TIC + 1) {
+            float meglio = 5.0f;
+            sbarra_ = -1;
+            for (std::size_t i = 0; i < m.cose.size(); ++i)
+                if (const Cosa& k = m.cose[i]; k.tipo == Cosa::arredo && k.fatta && resta(static_cast<int>(i)) && !scartate_.contains(static_cast<int>(i)) && std::abs(k.p.z - g.p.z) < 0.6f)
+                    if (const float v = std::hypot(k.p.x - g.p.x, k.p.y - g.p.y); v < meglio && mappa.vede(g.occhio(), {k.p.x, k.p.y, k.p.z + 0.3f})) meglio = v, sbarra_ = static_cast<int>(i);
+        }
+        if (sbarra_ >= 0) {
+            const Punto q = m.cose[static_cast<std::size_t>(sbarra_)].p;
+            const float d = std::hypot(q.x - g.p.x, q.y - g.p.y), a = giro(std::atan2(q.y - g.p.y, q.x - g.p.x) - g.ang), h = (q.z + 0.25f - g.occhio().z) / std::max(0.4f, d) - g.alzo;
+            c.gira = std::clamp(a, -0.09f, 0.09f), c.alza = std::clamp(h, -0.04f, 0.04f);
+            if (d > 2.0f) verso(m, q, c, false);
+            c.spara = std::abs(a) < 0.08f && std::abs(h) < 0.10f && (scheda(g.arma()).automatica || ++grilletto_ % 2);
+            c.coltello = d < 1.1f && m.tempo % 30 == 0;
+            if (chiuso_ % (12 * TIC) == 0) scartate_.insert(sbarra_), sbarra_ = -1;       // non cede: si prova con un altro
+        }
+    } else if (!b && meta < 0 && buono_ >= 0 && buono_ != io) {     // infilato dietro una botte, dove le celle dicono che non si passa: si torna da dove si è venuti
         verso(m, m.centro(buono_), c, false);
         if (++intorno_ > 35) { const float s = intorno_ / 90 % 2 ? 1.0f : -1.0f, a = c.avanti, l = c.lato; c.avanti = a * 0.35f - l * s, c.lato = l * 0.35f + a * s; }
     }

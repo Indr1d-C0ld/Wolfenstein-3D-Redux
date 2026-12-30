@@ -32,6 +32,7 @@ enum class Conto : std::uint8_t {
     brecce, colonne, casse_rotte, divelte, ribaltati, lanci, centrati, sepolti, incendi, marchi,
     rientri, risparmi, riportate, lavori, contratti, giornaliere, serie_tiro,
     schiacciati, catena, lampadari, rialzati, smossi,
+    ascoltate, notizie, nel_sonno, occupati, falene, riaccese,
     QUANTI
 };
 const char* nome(Conto c);                                  // come si legge
@@ -73,6 +74,8 @@ struct Carriera {
     Arma compagna;                                          // quella con più nemici caduti, fra tutte quelle avute
     Modello preferita = Modello::niente;                    // quella con cui si comincia una notte
     bool addestrato = false;                                // ha finito la prima notte
+    std::vector<std::string> voci;                          // le conversazioni ascoltate, con la loro sigla, in ordine
+    bool sente(const std::string& sigla);                   // vero se è nuova
     int rigore_vinto = -1;                                  // il più duro portato a termine
     std::vector<Impresa> albo;
     Rifugio casa;                                           // il Mulino, e ciò che ci si tiene

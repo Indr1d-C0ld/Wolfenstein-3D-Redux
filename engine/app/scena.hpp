@@ -24,7 +24,7 @@ namespace officina {
 
 struct Aspetto { std::string nome, serie, palette; };           // palette: il file; vuoto se la dà una mod
 // Le serie che il gioco distribuisce, dalla prima all'ultima: chi viene dopo copre chi c'era
-inline constexpr const char* FILE_SERIE[] = {"originale.pak", "oggetti.pak", "soldati.pak", "capi.pak", "effetti.pak", "reperti.pak", "obiettivi.pak", "incarichi.pak", "arsenale.pak", "cisterne.pak", "scalo.pak", "rovine.pak", "fogge.pak", "rifugio.pak"};
+inline constexpr const char* FILE_SERIE[] = {"originale.pak", "oggetti.pak", "soldati.pak", "capi.pak", "effetti.pak", "reperti.pak", "obiettivi.pak", "incarichi.pak", "arsenale.pak", "cisterne.pak", "scalo.pak", "rovine.pak", "fogge.pak", "rifugio.pak", "vita.pak"};
 
 // Gli obiettivi appena raggiunti: si dicono uno alla volta, e aspettano se lo schermo non è quello giusto
 struct Annunci {
@@ -45,6 +45,7 @@ struct Annunci {
 // La serie classica usa i fotogrammi WL6 dove esistono da ogni lato, e quelli frontali solo se lo si ha davvero di fronte.
 struct Aspetto_nemico { std::string nome; bool vecchia = false; };
 Aspetto_nemico figura_nemico(const Guardia& a, std::size_t quale, bool classica, int vista16);
+std::string figura_faccenda(const Mondo& m, std::size_t i);     // ciò che fa quando nessuno lo disturba: vita.cpp; vuoto se è di guardia
 const char* in_mano(Modello m);                             // il nome delle sue immagini viste da chi la tiene
 std::string figura_lavoro(const std::string& nome, int tempo);              // l'immagine di un oggetto d'incarico, in questo istante
 int vista_di(float ang, const Punto& p, const Punto& occhio, int viste);      // 0 di fronte, poi in senso orario
@@ -73,7 +74,8 @@ public:
     // zaino.cpp: targhette, inventario, bottega
     void zaino(Tela& t, const Mondo& m, int voce) const;    // voce: 0-2 armi, 3-8 tasche, 9-12 ciò che si indossa (il secondo foglio)
     // fascicolo.cpp: la carriera a schermo intero, e la pagella di un piano
-    enum Foglio { fg_grado, fg_perizie, fg_armi, fg_raccolta, fg_registro, fg_obiettivi, fg_albo, FOGLI };
+    enum Foglio { fg_grado, fg_perizie, fg_armi, fg_raccolta, fg_registro, fg_voci, fg_obiettivi, fg_albo, FOGLI };
+    static std::vector<int> raccolte(const Carriera& c);     // i dialoghi già ascoltati, nell'ordine del copione
     void fascicolo(Tela& t, const Carriera& c, int foglio, int voce, bool conferma, const Fatti* finora = nullptr) const;       // finora: il piano e la notte in corso, per l'avanzamento
     void pagella(Tela& t, const Mondo& m, const Pagella& p, double da) const;       // da: secondi da quando si è aperta, per i numeri che corrono
     void quaderno(Tela& t, const Istruttore& i, int x, int y) const;               // lavori.cpp: le lezioni della prima notte, fatte e saltate
@@ -143,6 +145,9 @@ private:
     int largo_incarico(const Mondo& m) const;               // quanto spazio prende in alto a sinistra quando è aperto per intero; 0 se è chiuso
     void conto_alla_rovescia(Tela& t, const Mondo& m) const;
     void gesto_lungo(Tela& t, const Mondo& m) const;        // davanti a ciò su cui si lavora
+    void voci(Tela& t, const Carriera& c, int voce) const;  // la loro pagina nel fascicolo
+    void pianta_note(Tela& t, const Mondo& m, int x0, int y0, int q) const;       // ciò che si è saputo ascoltando: vita.cpp
+    void sottotitoli(Tela& t, const Mondo& m) const;
     void pianta_incarico(Tela& t, const Mondo& m, int x0, int y0, int q) const;
     void gesti(Tela& t, const Mondo& m) const;              // ricarica attiva, parti colpite, granate vicine
     const Immagine& im(const std::string& n) const { return ris_.prendi(n); }

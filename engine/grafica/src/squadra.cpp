@@ -1,5 +1,7 @@
 #include "grafica/squadra.hpp"
 
+#include <utility>
+
 namespace officina {
 
 Squadra::Squadra(int quanti) {
@@ -19,7 +21,12 @@ void Squadra::prendi(unsigned giro, int n, const std::function<void(int)>& f) {
     for (std::uint64_t s = stato_.load();;) {
         if (static_cast<unsigned>(s >> 32) != giro || static_cast<int>(s & 0xffffffffu) >= n) return;
         if (!stato_.compare_exchange_weak(s, s + 1)) continue;
-        f(static_cast<int>(s & 0xffffffffu));                 // f resta valida: questo giro non finisce senza questo pezzo
+        try {
+            f(static_cast<int>(s & 0xffffffffu));             // f resta valida: questo giro non finisce senza questo pezzo
+        } catch (...) {
+            const std::lock_guard<std::mutex> l(m_);
+            if (!guaio_) guaio_ = std::current_exception();
+        }
         if (fatti_.fetch_add(1) + 1 == n) {
             const std::lock_guard<std::mutex> l(m_);
             fatto_.notify_one();
@@ -54,6 +61,7 @@ void Squadra::dividi(int n, const std::function<void(int)>& f) {
     prendi(giro_, n, f);
     std::unique_lock<std::mutex> l(m_);
     fatto_.wait(l, [&] { return fatti_ == n; });
+    if (guaio_) std::rethrow_exception(std::exchange(guaio_, nullptr));
 }
 
 }  // namespace officina

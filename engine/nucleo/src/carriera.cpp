@@ -26,7 +26,8 @@ constexpr std::array<Nome, static_cast<std::size_t>(Conto::QUANTI)> CONTI{{
     {"travolti", "Finiti sotto un treno"}, {"segnalati", "Segnali mossi"}, {"coperti", "Coperti dal fragore"}, {"sfiorato", "Investimenti subiti"},
     {"brecce", "Muri sfondati"}, {"colonne", "Colonne abbattute"}, {"casse_rotte", "Casse sfasciate"}, {"divelte", "Porte divelte"}, {"ribaltati", "Tavoli rovesciati"}, {"lanci", "Cose scagliate"}, {"centrati", "Nemici centrati lanciando"}, {"sepolti", "Rimasti sotto un crollo"}, {"incendi", "Nafta data alle fiamme"}, {"marchi", "Danni fatti, in marchi"},
     {"rientri", "Rientri al Mulino"}, {"risparmi", "Marchi portati a casa"}, {"riportate", "Armi riportate"}, {"lavori", "Lavori al Mulino"}, {"contratti", "Contratti onorati"}, {"giornaliere", "Notti del giorno"}, {"serie_tiro", "Serie al poligono"},
-    {"schiacciati", "Travolti da qualcosa di pesante"}, {"catena", "Colonne abbattute da un'altra"}, {"lampadari", "Lampadari staccati"}, {"rialzati", "Tavoli rimessi in piedi"}, {"smossi", "Metri di mobili spinti"}}};
+    {"schiacciati", "Travolti da qualcosa di pesante"}, {"catena", "Colonne abbattute da un'altra"}, {"lampadari", "Lampadari staccati"}, {"rialzati", "Tavoli rimessi in piedi"}, {"smossi", "Metri di mobili spinti"},
+    {"ascoltate", "Conversazioni ascoltate"}, {"notizie", "Notizie andate a segno"}, {"nel_sonno", "Presi nel sonno"}, {"occupati", "Presi mentre facevano altro"}, {"falene", "Presi mentre riaccendevano"}, {"riaccese", "Lampade riaccese a mano"}}};
 constexpr const char* GRADO[] = {"Fuggiasco", "Staffetta", "Esploratore", "Incursore", "Sabotatore", "Cacciatore", "Ombra", "Fantasma", "Flagello", "Leggenda"};
 constexpr std::array<Rigore, Carriera::RIGORI> RIGORE{{
     {"Notte serena", "Le regole di sempre."},
@@ -101,14 +102,22 @@ Carriera::Conti Carriera::del_piano(const Mondo& m, int tic) {
     piu(Conto::travolti, g.travolti), piu(Conto::segnalati, g.segnalati), piu(Conto::coperti, g.coperti), piu(Conto::sfiorato, g.sfiorato);
     piu(Conto::brecce, g.brecce), piu(Conto::colonne, g.colonne), piu(Conto::casse_rotte, g.casse_rotte), piu(Conto::divelte, g.divelte), piu(Conto::ribaltati, g.ribaltati), piu(Conto::lanci, g.lanci), piu(Conto::centrati, g.centrati), piu(Conto::sepolti, m.sepolti), piu(Conto::incendi, g.incendi), piu(Conto::marchi, m.danni);
     piu(Conto::schiacciati, g.schiacciati), piu(Conto::catena, g.catena), piu(Conto::lampadari, g.lampadari), piu(Conto::rialzati, g.rialzati), piu(Conto::smossi, g.smossi);
+    piu(Conto::ascoltate, g.ascoltate), piu(Conto::notizie, g.notizie), piu(Conto::nel_sonno, g.nel_sonno), piu(Conto::occupati, g.occupati), piu(Conto::falene, g.falene), piu(Conto::riaccese, g.riaccese);
     if (m.compiuto()) piu(Conto::incarichi, 1), piu(static_cast<Conto>(static_cast<int>(Conto::incarichi) + static_cast<int>(m.impegno.quale)), 1);
     return v;
+}
+
+bool Carriera::sente(const std::string& sigla) {
+    const auto k = std::lower_bound(voci.begin(), voci.end(), sigla);
+    if (k != voci.end() && *k == sigla) return false;
+    return voci.insert(k, sigla), true;
 }
 
 Pagella Carriera::chiudi(const Mondo& m, int tic, int grandezza, int grado_, int rigore_, bool disegnata) {
     const Giocatore& g = m.g;
     Pagella p;
     p.superato = m.esito == Esito::vinta, p.disegnata = disegnata, p.prima = p.dopo = esperienza;
+    for (const std::string& v : m.udite) sente(v);
 
     // quattro parti: quanto si è guardato in giro, come si è lavorato, quanto è costato, quanto si è stati svelti
     auto quota = [](int a, int b) { return b > 0 ? std::min(1.0f, static_cast<float>(a) / static_cast<float>(b)) : 1.0f; };
@@ -250,6 +259,7 @@ std::string Carriera::scrivi() const {
     if (preferita != Modello::niente) s << "preferita " << immagine(preferita) << "\n";
     for (const Impresa& i : albo) s << "impresa " << i.seme << ' ' << i.punti << ' ' << i.rigore << ' ' << i.piani << ' ' << i.minuti << ' ' << i.cadute << ' ' << i.livello << ' ' << i.finita << "\n";
     if (addestrato) s << "addestrato 1\n";
+    for (const std::string& v : voci) s << "voce " << v << "\n";
     casa.scrivi(s);
     s << "fine\n";
     return s.str();
@@ -269,6 +279,7 @@ std::optional<Carriera> Carriera::leggi(const std::string& testo) {
         else if (parola == "esperienza") q >> c.esperienza;
         else if (parola == "rigore") q >> c.rigore_vinto;
         else if (parola == "addestrato") q >> c.addestrato;
+        else if (parola == "voce") { std::string v; std::getline(q >> std::ws, v); if (c.voci.size() < 2000 && !v.empty() && v.size() < 80) c.sente(v); }
         else if (parola == "perizie") {
             for (int k = 0, v = 0; k < PERIZIE && q >> v; ++k) c.addestramento.gradi[static_cast<std::size_t>(k)] = static_cast<std::uint8_t>(std::clamp(v, 0, perizia(k).gradi));
             q.clear();

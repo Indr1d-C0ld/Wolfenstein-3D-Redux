@@ -225,6 +225,8 @@ Mappa Mappa::leggi(const std::string& testo) {
                 m.acqua_ferma = r.forse() == "ferma";
             } else if (voce == "treni") {
                 m.treni = r.intero("ogni quanti secondi", 0, 600), m.linea_ferma = r.forse() == "fermi";
+            } else if (voce == "quieta") {
+                m.quieta = true;
             } else if (voce == "ambiente") {
                 for (float& v : m.ambiente) v = r.reale("il colore dell'ambiente", 0, QUOTA);
             } else if (voce == "luce") {
@@ -368,6 +370,7 @@ std::string Mappa::scrivi() const {
     riga({"ambiente", num(ambiente[0]), num(ambiente[1]), num(ambiente[2])});
     if (allagabile()) riga({"acqua", num(acqua_bassa), num(acqua_alta), acqua_ferma ? "ferma" : ""});
     if (treni || linea_ferma) riga({"treni", std::to_string(treni), linea_ferma ? "fermi" : ""});
+    if (quieta) riga({"quieta"});
     for (const Sala& q : sale) riga({"sala", q.nome, std::to_string(q.x), std::to_string(q.y), std::to_string(q.w), std::to_string(q.h)});
     for (const Luce& l : luci) riga({"luce", num(l.p.x), num(l.p.y), num(l.p.z), num(l.r), num(l.g), num(l.b), num(l.raggio), GRUPPI[static_cast<std::size_t>(l.gruppo)]});
     for (const Oggetto& o : oggetti) riga({"oggetto", o.tipo, num(o.p.x), num(o.p.y), num(o.p.z), num(std::round(o.ang / GRADI))});

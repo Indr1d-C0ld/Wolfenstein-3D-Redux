@@ -110,6 +110,7 @@ void Audio::musica(Brano b, int tensione) { const std::lock_guard<std::mutex> l(
 void Audio::zitto() { const std::lock_guard<std::mutex> l(m_); voci_.clear(); for (auto& [n, v] : anelli_) v.vs = v.vd = 0; }
 
 void Audio::suona(const std::string& nome, float volume, float lato, float ovatta, float tono) { aggiungi(nome, volume * l_.menu, lato, ovatta, tono, 0); }
+void Audio::voce(const std::string& nome, float volume, float lato, float ovatta, float tono) { aggiungi(nome, volume * l_.voci, lato * l_.larghezza, ovatta, tono, 1); }
 void Audio::nel_mondo(const std::string& nome, float volume, float lato, float ovatta, float tono) { aggiungi(nome, volume * l_.effetti, lato * l_.larghezza, ovatta, tono, 1); }
 void Audio::stanza(float durata, float quanto, float scura) { const std::lock_guard<std::mutex> l(m_); durata_ = std::clamp(durata, 0.05f, 4.0f), quanto_ = std::clamp(quanto, 0.0f, 1.0f), scura_ = std::clamp(scura, 0.0f, 0.95f); }
 

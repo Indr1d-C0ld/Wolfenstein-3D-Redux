@@ -1,0 +1,637 @@
+; Officina — ciò che i soldati si dicono quando credono di essere soli.
+;
+; [argomento sigla]     comincia un dialogo. La sigla è unica: è quella che resta nella raccolta di chi gioca.
+;   quartiere scalo     solo lì (castello, bunker, officine, cisterne, scalo; anche più d'uno)
+;   ore 22-2            solo fra quelle ore, dalle 22 alle 6
+;   con ufficiale       uno dei due comanda; «senza ufficiale» il contrario
+;   comandante fonditore    solo se quel piano è suo e lui è vivo
+;   abitudine silenzioso    solo se è questo che si dice di chi gioca (appostato, irruento, silenzioso, lontano, granate)
+; A: chi comincia
+; B: chi risponde
+; B* la riga che rivela la notizia: chi la sente la trova segnata sulla pianta
+;
+; Nelle notizie: {chi} chi porta la chiave, {colore} d'oro o d'argento, {dove} in che stanza, {capo} chi comanda il distretto,
+; {quale} il lavoro del piano, {ora} l'orologio.
+
+; ---------------------------------------------------------------- notizie: chi ha la chiave
+
+[chiave turno]
+A: Chi tiene la chiave {colore}, stanotte?
+B* {chi}. Il suo posto è {dove}.
+A: Poveretto. Io con quella in tasca non dormirei.
+
+[chiave cintura]
+A: Mi serve passare di là. È chiuso.
+B* E tu cerca {chi}, {dove}. La chiave {colore} ce l'ha alla cintura, bene in vista.
+A: E se mi chiede il lasciapassare?
+B: Digli che l'hai lasciato nell'altra giacca. A me funziona sempre.
+
+[chiave persa]
+A: Hai sentito? {chi} aveva perso la chiave {colore}.
+B: No!
+A: Due ore a quattro zampe. Era nello stivale.
+B* E adesso?
+A: Adesso sta {dove} e se la tocca ogni minuto.
+
+[chiave scommessa]
+A: Scommetto due sigarette che {chi} si addormenta prima di me.
+B* Con la chiave {colore} addosso? {dove} non dorme nessuno, credimi.
+A: Tre sigarette.
+
+; ---------------------------------------------------------------- notizie: le casse
+
+[cassa peso]
+A: Tu c'eri, quando hanno portato quella cassa?
+B: C'ero sotto, vorrai dire. La schiena me la sento ancora.
+A: E che c'è dentro?
+B* Non si chiede. Sta {dove}, e lì resta finché non la vengono a prendere.
+
+[cassa inventario]
+A: Mi manca una cassa nell'inventario.
+B* Hai guardato {dove}?
+A: ...
+B: Ecco.
+
+[cassa grasso]
+A: Senti che odore di grasso d'armi.
+B: Sono io. Ho aiutato con le casse nuove.
+A* Quelle {dove}?
+B: Una. Dentro c'è roba che a noi non daranno mai.
+
+[cassa chiodi]
+A: Per aprire quella cassa ci vuole la firma del comandante.
+B* Quella {dove}? Ma se il coperchio non è nemmeno inchiodato.
+A: E tu come lo sai?
+B: ...Non lo so.
+
+; ---------------------------------------------------------------- notizie: passaggi e comandi
+
+[segreto corrente]
+quartiere castello
+A: Lo senti questo spiffero?
+B* Viene dal muro, {dove}. Lì dietro c'è del vuoto, te lo dico io.
+A: Il muro di un castello non ha il vuoto dietro.
+B: Quello sì. Bussa, e senti come risponde.
+
+[segreto muratore]
+A: Prima della guerra facevo il muratore.
+B: E si vede?
+A* Si vede che {dove} una parete l'ha tirata su qualcuno che aveva fretta di nascondere qualcosa.
+B: Hai detto niente a nessuno?
+A: L'ho detto a te.
+
+[segreto sigari]
+A: Dove li tieni, i sigari?
+B* {dove}. C'è una parete che cede, se spingi.
+A: E se ti scoprono?
+B: Do la colpa a te.
+
+[segreto topi]
+A: I topi entrano nel muro e non escono più.
+B: Hanno trovato casa.
+A* {dove}, sempre nello stesso punto. Secondo me dietro c'è una stanza.
+B: Una stanza di topi. Bella roba.
+
+[leva cigola]
+A: Quella saracinesca cigola da far paura.
+B* E la leva? {dove}. Per tirarla ci vogliono due mani e una bestemmia.
+A: Io ne ho usate tre.
+B: Mani?
+
+[leva ordine]
+A: Se suona l'allarme, chi alza la saracinesca?
+B* Chi sta più vicino alla leva. {dove}, l'hanno scritto anche sul muro.
+A: Non leggo mai, sui muri.
+B: Lo so. Per questo te lo dico.
+
+[leva grasso]
+A: Hai messo il grasso alla leva?
+B* Quella {dove}? L'ho messo ieri. Adesso non cigola: urla.
+A: È un progresso.
+
+[leva turno]
+A: Chi resta alla leva, se viene il cambio?
+B* Nessuno. Sta lì, {dove}, e aspetta che qualcuno la tiri.
+A: E se la tira quello sbagliato?
+B: Allora si alza lo stesso. È una leva, mica una sentinella.
+
+[lavoro tecnico]
+A: Domani viene il tecnico.
+B: Un altro?
+A* Per {quale}. {dove}, e non vuole nessuno fra i piedi.
+B: Tranquillo, non ci vado neanche se mi pagano.
+
+[lavoro guardia]
+A: Perché il doppio della guardia, stanotte?
+B* {quale}. {dove}. Se succede qualcosa lì, ci mandano tutti al fronte.
+A: Allora non succede niente.
+B: Bravo.
+
+; ---------------------------------------------------------------- notizie: chi comanda
+
+[lavoro occhi]
+A: Il sergente vuole due occhi in più {dove}.
+B* Per forza. C'è {quale}, e domani c'è l'ispezione.
+A: Allora stanotte non si dorme.
+B: Stanotte si finge meglio del solito.
+
+[lavoro cartello]
+A: Hanno messo un cartello: vietato toccare.
+B* {dove}? Così adesso lo sanno tutti, dov'è {quale}.
+A: Lo dicevo anch'io, ma il cartello l'ha scritto il comandante.
+B: Bel cartello.
+
+[comando corazza]
+comandante castellano
+A: Hai visto come cammina il colonnello, con quella corazza?
+B: Davanti non lo passa niente. L'ho visto prendere una fucilata e ringraziare.
+A* E dietro?
+B: Dietro ha la chiusura che non tiene. Ma tu non me l'hai chiesto.
+
+[comando canne]
+comandante castellano
+A: Due rotanti. Due! E chi gliele carica?
+B* Nessuno. Le scarica finché fumano, poi deve fermarsi e aprire la corazza per respirare.
+A: E in quel momento?
+B: In quel momento io guardo da un'altra parte.
+
+[comando fiale]
+comandante primario
+A: Non bere niente che ti dà il dottore.
+B: Me l'ha già detto Lenz. Poi Lenz ha bevuto.
+A* Quelli in piedi lungo i muri, giù da lui, tu li hai visti muoversi?
+B: Dormono. Finché lui non li chiama, dormono.
+
+[comando martello]
+comandante fonditore
+A: Mastro Grell ha spaccato un'incudine.
+B: Un'incudine non si spacca.
+A* L'ha alzato sopra la testa e giù: il pavimento ha tremato per tre metri. Quelli che hanno saltato stanno bene.
+B: E gli altri?
+A: Gli altri zoppicano.
+
+[comando scossa]
+comandante palombaro
+A: Con il commodoro io nell'acqua non ci metto un piede.
+B: Fa così freddo?
+A* Fa corrente. Tocca l'acqua con quell'affare e frigge tutto. All'asciutto invece non può farti niente.
+B: Allora viva le pompe.
+
+[comando fischio]
+comandante capostazione
+A: Lo sai che Kehr si è fatto investire dal suo treno?
+B: No!
+A* Fischia, il treno arriva, e lui stava in mezzo ai binari a rincorrere uno. L'ha preso in pieno.
+B: E che ha detto?
+A: Che era in orario.
+
+[comando voce]
+A: {capo} oggi ha urlato per un'ora.
+B: Per cosa?
+A* Perché il montacarichi non parte se non lo dice lui. Finché sta in piedi, da qui non esce nessuno.
+B: Nemmeno noi?
+A: Soprattutto noi.
+
+; ---------------------------------------------------------------- notizie: chi gioca, per come si comporta
+
+[fama ombra]
+abitudine silenzioso
+A: Gira la testa, ogni tanto.
+B: Perché?
+A: Perché quello non lo senti arrivare. A Falk l'hanno trovato seduto, con la zuppa ancora calda.
+B: ...Mettiti con la schiena al muro. Anch'io.
+
+[fama corsa]
+abitudine irruento
+A: Dicono che corra. Dritto addosso, come se avesse fretta.
+B: E tu che fai, se arriva?
+A: Aspetto dietro l'angolo e tengo il dito fermo.
+B: Io tengo le gambe pronte.
+
+[fama angolo]
+abitudine appostato
+A: Sta dietro un angolo e aspetta. Ore, se serve.
+B: E noi?
+A: Noi gli giriamo attorno. E se non viene fuori, una granata.
+B: Ne ho una sola.
+A: Allora lanciala bene.
+
+[fama lontano]
+abitudine lontano
+A: Ti spara che ancora non l'hai visto.
+B: E come faccio a ripararmi da uno che non vedo?
+A: Stai dove non passa la luce lunga. Niente corridoi dritti.
+B: Questo posto è fatto di corridoi dritti.
+
+[fama botti]
+abitudine granate
+A: Quello tira granate come fossero sassi.
+B: Allora stiamo larghi.
+A: Larghi quanto?
+B: Più larghi.
+
+; ---------------------------------------------------------------- dopo che è successo qualcosa
+
+[caduti sedia]
+A: {chi} non è tornato dal giro.
+B: Si sarà fermato a fumare.
+A: {chi} non fuma.
+B: ...
+
+[caduti conta]
+A: Eravamo di più, all'inizio del turno.
+B: Non contare. Porta male.
+A: Conto lo stesso. Ne manca uno.
+
+[caduti silenzio]
+A: Non ti sembra che ci sia troppo silenzio?
+B: Di solito mi lamento del contrario.
+A: Appunto.
+
+[caduti lettera]
+A: Se domani manco io, la lettera è sotto il materasso.
+B: Non dire sciocchezze.
+A: L'hanno trovato per terra, capisci? A due stanze da qui.
+B: ...Sotto il materasso, hai detto.
+
+; ---------------------------------------------------------------- una lampada spenta: parla da solo chi la va a riaccendere
+
+[buio corrente]
+A: E questa, chi l'ha spenta?
+
+[buio olio]
+A: Sempre a me tocca. Sempre.
+
+[buio vento]
+A: Il vento. Sì, il vento. In un sotterraneo.
+
+[buio conto]
+A: Una lampada si spegne. Due, è qualcuno.
+
+[buio mano]
+A: È ancora calda...
+
+; ---------------------------------------------------------------- un ufficiale trova qualcuno che dorme
+
+[sveglia orologio]
+A: In piedi!
+B: Signorsì! Riposavo gli occhi, signore.
+A: Li hai riposati per un'ora e venti.
+
+[sveglia casa]
+A: Comodo?
+B: Mamma, ancora cinque min... Signore!
+A: Mamma ti aspetta al posto di guardia.
+
+[sveglia nome]
+A: Nome e reparto.
+B: Li sa già, signore.
+A: Li so. Voglio sentire se te li ricordi tu.
+
+[sveglia freddo]
+A: Se lo trovo ancora a letto, finisce la notte in cortile.
+B: Fa freddo, in cortile.
+A: Vedo che ci siamo capiti.
+
+; ---------------------------------------------------------------- un ufficiale in giro d'ispezione
+
+[ispezione bottone]
+con ufficiale
+A: Il bottone.
+B: Quale, signore?
+A: Quello che manca.
+
+[ispezione rapporto]
+con ufficiale
+A: Rapporto.
+B: Tutto tranquillo, signore.
+A: Lo dicevano anche al piano di sotto.
+
+[ispezione stivali]
+con ufficiale
+A: Quegli stivali li hai puliti con che cosa?
+B: Con buona volontà, signore.
+A: La prossima volta usa il lucido.
+
+[ispezione occhi]
+con ufficiale
+A: Che cosa guardavi?
+B: La porta, signore.
+A: La porta è dall'altra parte.
+
+[ispezione conta]
+con ufficiale
+A: Quanti siete, in questa sala?
+B: Due, signore. Con lei tre.
+A: Io non conto. Io vi conto.
+
+; ---------------------------------------------------------------- il cambio della guardia
+
+[cambio piedi]
+A: Cambio. Vai tu, che io non mi sento più i piedi.
+B: Novità?
+A: Una porta che sbatte. Non sono andato a vedere.
+
+[cambio ritardo]
+A: Sei in ritardo.
+B: Sono in anticipo sul prossimo turno.
+A: Cammina, va'.
+
+[cambio parola]
+A: Parola d'ordine?
+B: Sono io, Dio santo.
+A: Va bene lo stesso.
+
+[cambio giro]
+A: Il giro è sempre quello: corridoio, sala, corridoio.
+B: E se cambiassi verso?
+A: Chi cambia verso poi deve spiegarlo.
+
+[cambio minuto]
+A: Tieni caldo il posto.
+B: È il posto che dovrebbe tenere caldo me.
+
+; ---------------------------------------------------------------- chiacchiere
+
+[ozio lettera]
+A: Mi ha scritto mia sorella.
+B: Che dice?
+A: Che il cane sta bene. Tre pagine sul cane.
+B: E il resto?
+A: Il resto l'hanno cancellato con l'inchiostro.
+
+[ozio carte]
+A: Mi devi ancora undici marchi.
+B: Nove.
+A: Undici. Ieri hai rilanciato con una coppia di sette.
+B: Era una strategia.
+A: Era una coppia di sette.
+
+[ozio zuppa]
+A: Che c'era stasera?
+B: Zuppa.
+A: Di che cosa?
+B: Non ho fatto domande, e lei non ha risposto.
+
+[ozio pane]
+A: Il pane di ieri lo uso per tenere aperta la porta.
+B: E quello di oggi?
+A: È quello di ieri.
+
+[ozio mappa]
+A: In sei mesi non ho ancora capito dove finisce questo posto.
+B: Finisce dove trovi il muro di un altro colore.
+A: E dopo?
+B: Dopo ricomincia.
+
+[ozio colori]
+A: Perché ogni corridoio ha un muro diverso?
+B: Per non perdersi.
+A: Io mi perdo lo stesso, ma almeno so di che colore.
+
+[ozio stipendio]
+A: Con la paga di quest'anno mi compro una bicicletta.
+B: Con la paga di quest'anno ti compri il campanello.
+
+[ozio violino]
+A: Prima suonavo il violino.
+B: E poi?
+A: Poi hanno cominciato a cadere cose dal cielo, e nessuno sentiva più il violino.
+
+[ozio bambini]
+A: Il mio ha imparato a camminare.
+B: L'hai visto?
+A: Ho visto la fotografia. Sta in piedi. Suppongo che poi cammini.
+
+[ozio ginocchio]
+A: Quando mi fa male il ginocchio, piove.
+B: Siamo sotto terra.
+A: E infatti non lo sapeva nessuno, che piove.
+
+[ozio dottore]
+A: Il dottore dice che devo riposare.
+B: E tu?
+A: Io gli ho chiesto un biglietto. Mi ha dato un'aspirina.
+
+[ozio ronda]
+A: Quanti passi hai fatto, stanotte?
+B: Ottomila e qualcosa.
+A: Li conti?
+B: Se non li conto mi sento il cervello.
+
+[ozio gavetta]
+A: Quella è la mia gavetta.
+B: C'è scritto Rode.
+A: L'ho vinta a Rode.
+
+[ozio radio]
+A: Alla radio dicono che va tutto bene.
+B: Allora perché bisbigliamo?
+
+[ozio paura]
+A: Tu hai paura, di notte?
+B: No.
+A: Nemmeno io.
+B: ...Lasci accesa la lampada?
+A: Certo.
+
+[ozio dente]
+A: Mi fa male un dente.
+B: Vai in infermeria.
+A: Ci sono stato. Ora mi fa male quello accanto.
+
+[ozio capelli]
+A: Mi hanno tagliato i capelli con le forbici da giardino.
+B: Si vede.
+A: Grazie.
+B: Il giardino è venuto bene.
+
+[ozio libro]
+A: Leggi ancora quel libro?
+B: Mancano le ultime venti pagine.
+A: E allora perché lo leggi?
+B: Perché così non finisce male.
+
+[ozio elmetto]
+A: L'elmetto mi sta largo.
+B: Mettici dentro un calzino.
+A: Il calzino mi serve al piede.
+B: La guerra è fatta di scelte.
+
+[ozio turno]
+A: Che ore saranno?
+B: Le {ora}.
+A: Erano le {ora} anche prima.
+B: Prima ho mentito.
+
+[ozio gatto]
+A: Hai dato da mangiare al gatto?
+B: Non abbiamo un gatto.
+A: ...Allora a chi ho dato la mia salsiccia?
+
+[ozio polvere]
+A: Tre settimane e non si è mossa una foglia.
+B: Qui non ci sono foglie.
+A: Vedi? Tranquillissimo.
+
+[ozio promozione]
+senza ufficiale
+A: Mi hanno promosso.
+B: A che cosa?
+A: A quello che facevo prima, ma con più carte da firmare.
+
+[ozio sigaretta]
+A: Ce l'hai, una?
+B: L'ultima.
+A: Facciamo metà.
+B: Fai metà di quello che mi devi, e ne parliamo.
+
+[ozio sogno]
+ore 1-5
+A: Ho sognato che ero a casa e bussavano.
+B: E chi era?
+A: Tu. Che venivi a dirmi che toccava a me.
+
+[ozio alba]
+ore 4-6
+A: Ancora un poco e si fa giorno.
+B: E che cambia, qua sotto?
+A: Niente. Però lo so.
+
+[ozio cena]
+ore 22-0
+A: Hanno finito il burro.
+B: Non c'è mai stato il burro.
+A: Appunto. Hanno finito di dire che arrivava.
+
+[ozio freddo]
+A: Le mani non me le sento.
+B: Vai alla stufa.
+A: Ci sono stato. C'era la fila.
+
+[ozio stufa]
+quartiere castello bunker
+A: Chi carica la stufa, stanotte?
+B: Chi ha freddo.
+A: Allora tutti.
+B: Allora nessuno, vedrai.
+
+[ozio scale]
+quartiere castello
+A: Chi ha costruito questo castello odiava la gente.
+B: Perché?
+A: Ho contato gli scalini.
+
+[ozio armature]
+quartiere castello
+A: Quella armatura si è mossa.
+B: È vuota da quattrocento anni.
+A: Allora ha avuto tutto il tempo per decidersi.
+
+[ozio cripta]
+quartiere castello
+A: Giù in cripta non ci vado da solo.
+B: Sono morti, che ti fanno?
+A: Niente. È quello che mi preoccupa.
+
+[ozio corsia]
+quartiere bunker
+A: La notte, dalla corsia, si sente camminare.
+B: Sono i malati.
+A: I malati sono legati.
+
+[ozio vetro]
+quartiere bunker
+A: Che ci mettono, in quelle vasche verdi?
+B: Io pulisco il pavimento.
+A: E il pavimento che dice?
+B: Che è meglio pulirlo in fretta.
+
+[ozio cemento]
+quartiere bunker
+A: Quanto cemento avremo sulla testa?
+B: Sei metri.
+A: E se viene giù?
+B: Allora non sarà più un problema nostro.
+
+[ozio colata]
+quartiere officine
+A: Ieri è caduto un guanto nella colata.
+B: Solo il guanto?
+A: Solo il guanto. Ma per un attimo ci siamo guardati tutti le mani.
+
+[ozio sirena]
+quartiere officine
+A: Senza il rumore delle macchine non riesco più a dormire.
+B: Io con il rumore non riesco a stare sveglio.
+A: Dovremmo fare cambio di branda.
+
+[ozio bulloni]
+quartiere officine
+A: Mille e duecento bulloni al giorno.
+B: E dove vanno?
+A: In altre macchine. Che fanno bulloni.
+
+[ozio umido]
+quartiere cisterne
+A: Mi è cresciuto il muschio sullo zaino.
+B: Annaffialo, magari fiorisce.
+
+[ozio pompe]
+quartiere cisterne
+A: Quando le pompe si fermano, trattengo il fiato.
+B: Tanto l'acqua ci mette mezzo minuto a salire.
+A: Mezzo minuto lo trattengo.
+
+[ozio pesce]
+quartiere cisterne
+A: Ho visto un pesce, nella vasca grande.
+B: Un pesce come?
+A: Grosso. Mi ha guardato.
+B: Era il commodoro.
+
+[ozio orario]
+quartiere scalo
+A: A che ora passa il prossimo?
+B: Quando senti la campana hai tre secondi.
+A: Io ne ho bisogno di quattro.
+B: Allora comincia ad andare.
+
+[ozio valigia]
+quartiere scalo
+A: C'è una valigia che nessuno ritira da maggio.
+B: Aprila.
+A: È quello che ha detto Moser. Poi hanno trasferito Moser.
+
+[ozio binario]
+quartiere scalo
+A: Se dormissi in un vagone, domattina sarei lontano.
+B: Quei vagoni vanno solo in un posto peggiore di questo.
+A: Esiste?
+
+[ozio bestie]
+A: I mutanti mi mettono i brividi.
+B: Basta non incrociarne lo sguardo.
+A: Quale dei tanti?
+
+[ozio cane]
+A: Il cane non ha voluto la carne.
+B: Allora non mangiarla nemmeno tu.
+A: ...
+
+[ozio comando]
+con ufficiale
+A: Posso parlare liberamente, signore?
+B: No.
+A: Allora va tutto benissimo, signore.
+
+[ozio medaglia]
+con ufficiale
+A: Bella medaglia, signore. Per che cosa?
+B: Per non averne parlato.
+
+[ozio licenza]
+con ufficiale
+A: Signore, per quella licenza...
+B: Quale licenza?
+A: Appunto, signore.

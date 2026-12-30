@@ -44,7 +44,7 @@ std::vector<std::string> inventario(Tipo t, int zona, Caso& c) {
 }
 
 const char* nome(Merito::Tipo t) {
-    constexpr const char* n[] = {"A terra", "Colpo alla testa", "In silenzio", "Colto di sorpresa", "Tiro lungo", "Scoppio", "Per mano loro", "Disarmato", "Di fila", "Carattere capito", "Segreto", "Cassa", "Tesoro", "Reperto", "Chi ti cercava", "Comandante", "Incarico", "Con quel che c'era", "Breccia"};
+    constexpr const char* n[] = {"A terra", "Colpo alla testa", "In silenzio", "Colto di sorpresa", "Tiro lungo", "Scoppio", "Per mano loro", "Disarmato", "Di fila", "Carattere capito", "Segreto", "Cassa", "Tesoro", "Reperto", "Chi ti cercava", "Comandante", "Incarico", "Con quel che c'era", "Breccia", "Orecchio teso"};
     return n[t];
 }
 void Mondo::merita(Merito::Tipo t, int punti) { meriti.push_back({t, punti}), ++g.meriti[t], g.esperienza += punti; }

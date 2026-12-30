@@ -31,8 +31,9 @@ public:
     // volume 0..1, lato da -1 (sinistra) a 1 (destra), ovatta 0..1 per ciò che sta dietro un muro
     void suona(const std::string& nome, float volume, float lato = 0, float ovatta = 0, float tono = 1);
     void nel_mondo(const std::string& nome, float volume, float lato = 0, float ovatta = 0, float tono = 1);       // lo stesso, ma è un effetto: `suona` è per i menu
+    void voce(const std::string& nome, float volume, float lato = 0, float ovatta = 0, float tono = 1);           // e questo è qualcuno che parla
     void continuo(const std::string& nome, float volume, float lato = 0);     // un anello per nome, da aggiornare a ogni immagine
-    struct Livelli { float tutto = 0.8f, musica = 0.45f, effetti = 1, ambiente = 1, menu = 1, larghezza = 1, eco = 1; };     // larghezza: 0 mono, 1 di sempre
+    struct Livelli { float tutto = 0.8f, musica = 0.45f, effetti = 1, ambiente = 1, voci = 1, menu = 1, larghezza = 1, eco = 1; };     // larghezza: 0 mono, 1 di sempre
     void livelli(const Livelli& l);
     void sordina(bool si);                                                    // la finestra non è più davanti
     // Dove ci si trova: quanto dura l'eco, in secondi, quanto se ne sente e quanto è scura, da 0 a 1. Vale per gli effetti nel mondo

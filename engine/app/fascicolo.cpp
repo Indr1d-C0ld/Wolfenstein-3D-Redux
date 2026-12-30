@@ -57,7 +57,7 @@ void Scena::insegna(Tela& t, int grado, int cx, int cy, int alto) const {
 }
 
 void Scena::fascicolo(Tela& t, const Carriera& c, int foglio, int voce, bool conferma, const Fatti* finora) const {
-    static constexpr const char* NOMI[FOGLI] = {"Grado", "Perizie", "Armi", "Raccolta", "Registro", "Obiettivi", "Albo"};
+    static constexpr const char* NOMI[FOGLI] = {"Grado", "Perizie", "Armi", "Raccolta", "Registro", "Voci", "Obiettivi", "Albo"};
     t.riempi(ui_[inchiostro]);
     grande.disegna(t, 32, 18, "FASCICOLO", ui_[bianco], Allinea::sinistra, ui_[nero]);
     int x = 214;
@@ -174,6 +174,9 @@ void Scena::fascicolo(Tela& t, const Carriera& c, int foglio, int voce, bool con
         const std::int64_t s = c.conto(Conto::sparati);
         std::snprintf(r, sizeof r, "Mira di una vita: %lld%%", static_cast<long long>(s ? 100 * c.conto(Conto::a_segno) / s : 0));
         medio.disegna(t, 32, 474, r, ui_[ambra], Allinea::sinistra, ui_[nero]);
+    } else if (foglio == fg_voci) {
+        voci(t, c, voce);
+        tasti = "SU GIÙ  conversazione   " + tasti;
     } else if (foglio == fg_obiettivi) {
         obiettivi(t, c, voce, finora ? *finora : Fatti{c});
         tasti = "SU GIÙ  capitolo   " + tasti;

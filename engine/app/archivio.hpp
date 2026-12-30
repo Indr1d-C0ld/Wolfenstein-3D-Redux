@@ -11,6 +11,21 @@ namespace officina {
 // Prima accanto, poi al suo posto: chi stacca la spina a metà non perde niente. Restituisce il guaio, o niente
 std::string scrivi_sicuro(const std::string& file, const std::string& testo);
 
+// Un file di righe «nome valore». Una riga storta si salta da sola: le altre valgono
+void leggi_righe(const std::string& testo, const std::function<void(const std::string& nome, const std::string& valore)>& f);
+bool numero(const std::string& s, int& v);                  // vero se è un intero e basta; fuori misura si ferma al limite
+
+// Il quaderno di bordo: che versione, su che sistema, che cosa si stava preparando, che cosa è andato storto. Ogni riga arriva
+// subito sul disco, così se il gioco cade si vede dov'era. L'avvio prima resta accanto, in officina-prima.log
+class Registro {
+public:
+    explicit Registro(std::string file);                    // file vuoto: non scrive niente
+    void nota(const std::string& s);
+    static std::string prima(const std::string& file);      // come si chiama quello di prima
+private:
+    std::string file_, ultima_;
+};
+
 class Archivio {
 public:
     enum class Esito {

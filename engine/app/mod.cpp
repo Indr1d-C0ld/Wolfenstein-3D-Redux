@@ -13,6 +13,7 @@
 #include <stdexcept>
 #include <unordered_map>
 
+#include "archivio.hpp"
 #include "grafica/png.hpp"
 #include "nucleo/mappa.hpp"
 #include "scena.hpp"
@@ -169,6 +170,11 @@ Mod Officina_mod::leggi(const std::string& cartella, bool del_gioco) const {
         const Esito_regole r = applica(prova, lettere_di(c / "regole.txt"));
         m.regole = r.cambiate > 0 || !r.guai.empty();
     } catch (const std::exception& q) { m.guai.push_back(std::string("regole.txt: ") + q.what()); }
+    if (fs::exists(c / "voci.txt", e)) try {
+        Copione prova;
+        const auto guai = leggi_voci(lettere_di(c / "voci.txt"), prova);
+        m.voci = static_cast<int>(prova.dialoghi.size() + !guai.empty());      // anche se è tutto sbagliato va letto, per dirlo
+    } catch (const std::exception& q) { m.guai.push_back(std::string("voci.txt: ") + q.what()); }
     if (!m.gioco.empty() && prima_di(versione_, m.gioco)) m.rotta = true, m.guai.push_back("vuole Officina " + m.gioco + " o successiva: questa è la " + versione_);
     return m;
 }
@@ -243,9 +249,9 @@ void Officina_mod::rapporto() const {
 }
 bool Officina_mod::scrivi() const {
     if (scelte_.empty()) return false;
-    std::ofstream f(scelte_, std::ios::binary);
-    for (const Mod& m : v_) f << (m.accesa ? "+ " : "- ") << m.id << "\n";
-    return static_cast<bool>(f.flush());
+    std::string s;
+    for (const Mod& m : v_) s += (m.accesa ? "+ " : "- ") + m.id + "\n";
+    return scrivi_sicuro(scelte_, s).empty();
 }
 std::string Officina_mod::accese(bool solo_regole) const {
     std::string s;
@@ -299,8 +305,21 @@ std::shared_ptr<const Coperte> Officina_mod::prepara(const std::function<void(co
             for (const std::string& s : r.guai) guaio(k, s);
             c->cambia_regole |= r.cambiate > 0;
         } catch (const std::exception& q) { guaio(k, std::string("regole.txt: ") + q.what()); }
+        if (m.voci) try {
+            for (const std::string& s : leggi_voci(lettere_di(d / "voci.txt"), c->voci)) guaio(k, s);
+        } catch (const std::exception& q) { guaio(k, std::string("voci.txt: ") + q.what()); }
     }
     return c;
+}
+std::vector<std::string> usa_voci(const std::string& dati, const Coperte& c) {
+    Copione tutto;
+    std::vector<std::string> guai;
+    try { guai = leggi_voci(lettere_di(fs::path(dati) / "voci.txt"), tutto); } catch (const std::exception& q) { guai.push_back(std::string("voci.txt: ") + q.what()); }
+    for (const Dialogo& d : c.voci.dialoghi)
+        if (const int k = tutto.quale(d.sigla); k >= 0) tutto.dialoghi[static_cast<std::size_t>(k)] = d;
+        else tutto.dialoghi.push_back(d);
+    copione(std::move(tutto));
+    return guai;
 }
 
 // Tabelle e strati di lavoro, che nessuna mod può coprire: non si offrono e non si copiano
@@ -339,6 +358,7 @@ std::vector<Raccolta_m> materiali(const std::string& dati) {
         for (const fs::path& p : elenco(fs::path(dati) / che, {est})) g.voci.push_back(testo_di(p.stem()));
         if (!g.voci.empty()) v.push_back(std::move(g));
     }
+    if (std::error_code e; fs::exists(fs::path(dati) / "voci.txt", e)) v.push_back({"voci", {"voci"}, false});
     Risorse r;
     for (const char* s : FILE_SERIE) r.leggi(dati + "/serie/" + s);
     std::map<std::string, std::vector<std::string>> m;
@@ -353,6 +373,7 @@ std::vector<Raccolta_m> materiali(const std::string& dati) {
 int copia(const std::string& dati, const Raccolta_m& g, const std::string& cartella) {
     if (g.immagini) return estrai(dati, g.nome, cartella, true);
     fs::create_directories(cartella);
+    if (g.nome == "voci") return fs::copy_file(fs::path(dati) / "voci.txt", fs::path(cartella) / "voci.txt", fs::copy_options::overwrite_existing);
     const std::string est = g.nome == "suoni" ? ".wav" : g.nome == "palette" ? ".pal" : ".map";
     int n = 0;
     for (const std::string& s : g.voci) n += fs::copy_file(fs::path(dati) / g.nome / (s + est), fs::path(cartella) / (s + est), fs::copy_options::overwrite_existing);
@@ -378,7 +399,8 @@ std::string Officina_mod::nuova() {
          "suoni/       WAV a 16 bit col nome del suono che coprono, per esempio leva.wav\n"
          "palette/     .pal di 768 byte o .gpl di GIMP, per esempio castello.gpl\n"
          "mappe/       le mappe fatte con l'editor: compaiono in Un livello solo\n"
-         "regole.txt   le misure di armi, nemici, ambiente e fisica\n\n"
+         "regole.txt   le misure di armi, nemici, ambiente e fisica\n"
+         "voci.txt     quello che i soldati si dicono, scritto come il voci.txt del gioco\n\n"
          "I materiali del gioco da cui partire si guardano e si copiano dalla pagina Mod, tasto C:\n"
          "finiscono nella cartella «materiali», accanto a quella delle mod, col nome giusto e le ancore.\n"
          "Da terminale fa lo stesso  officina --estrai arma.fucile\n\n"
@@ -465,7 +487,7 @@ void Scena::mod(Tela& t, const std::vector<Mod>& v, int voce, int scorre, const 
         int y = a_capo(t, m.descrizione.empty() ? "Nessuna descrizione." : m.descrizione, X, 126, L, ui_[osso]) + 8;
         std::string che;
         auto voci = [&](int quanti, const char* una, const char* tante) { if (quanti) che += (che.empty() ? "" : ", ") + quante(quanti, una, tante); };
-        voci(m.immagini, "immagine", "immagini"), voci(m.suoni, "suono", "suoni"), voci(m.palette, "palette", "palette"), voci(m.mappe, "mappa", "mappe");
+        voci(m.immagini, "immagine", "immagini"), voci(m.suoni, "suono", "suoni"), voci(m.palette, "palette", "palette"), voci(m.mappe, "mappa", "mappe"), voci(m.voci, "dialogo", "dialoghi");
         if (m.regole) che += che.empty() ? "regole" : " e regole";
         t.linea_orizzontale(X, X + L - 1, y, ui_[fumo]);
         y = a_capo(t, che.empty() ? "La cartella è ancora vuota." : "Contiene " + che + ".", X, y + 10, L, ui_[bianco]) + 4;

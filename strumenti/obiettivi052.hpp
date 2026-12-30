@@ -1,4 +1,4 @@
-// Centosessanta emblemi, uno per obiettivo, nell'ordine della tavola di nucleo/obiettivi.cpp: otto per capitolo, numeri da 200 a 359; 360 e' quello
+// Centosessantotto emblemi, uno per obiettivo, nell'ordine della tavola di nucleo/obiettivi.cpp: otto per capitolo, numeri da 200 a 367; 368 e' quello
 // degli obiettivi ancora nascosti. Ogni scena sta fra -10 e 10 in larghezza e fra 0 e 18 in altezza; dove serve si riusano gli oggetti del gioco.
 #pragma once
 #include "fisica064.hpp"
@@ -56,7 +56,7 @@ static void cupola(S& s, V c, float r, float alta) {                            
 static void emblema(int n, S& s) {
     const V p = s.p;
     // l'editor resta l'ultimo capitolo anche quando se ne aggiunge uno prima: qui i disegni tengono il numero con cui sono nati
-    if (n >= 136) n = n < 152 ? n + 9 : n - 16;
+    if (n >= 136) n = n < 160 ? n + 9 : n - 24;
     switch (n) {
     // --- la notte
     case 0: {                                                                       // il montacarichi, e la freccia che sale
@@ -652,6 +652,44 @@ static void emblema(int n, S& s) {
         mini(s, {2.0f, 1.0f, 0}, 0.40f, 0.2f, -0.30f, [](S& q) { S w; w.p = q.p - V{0, 1.0f, 0}; pezzi_fisica(600, w); q.u(w.d, w.m); });
         for (int i = 0; i < 12; ++i) { const float a = 0.55f + 0.20f * static_cast<float>(i), b = a + 0.20f; const V c{0.4f, 8.2f, 4.6f}; s.u(s.asta(c + V{8.6f * std::cos(a), 7.6f * std::sin(a), 0}, c + V{8.6f * std::cos(b), 7.6f * std::sin(b), 0}, 0.66f), GEMMAR); }
         freccia(s, {-7.8f, 6.6f, 4.6f}, 0.85f, PI, GEMMAR); s.u(s.cassa({0, 0.2f, 0}, {9.0f, 0.45f, 4.0f}, 0.2f), PIETRA); break; }
+    // --- vita di guarnigione
+    case 161: {                                                                      // un orecchio, e la voce che ci arriva
+        { S q; q.p = {(p.x - 3.2f), (p.y - 9.6f) * 0.74f, p.z}; const float a = std::atan2(q.p.x, q.p.y); q.u(q.anelloz({0, 0.6f, 0}, 4.3f, 1.15f + 0.25f * std::cos(a - 0.5f)), PELLE); q.u(q.uovo({0.3f, 0.2f, -0.7f}, {4.2f, 4.6f, 0.8f}), CARNE);
+          q.u(q.uovo({-0.9f, -4.7f, 0.1f}, {1.9f, 2.0f, 1.2f}), PELLE); q.u(q.asta({-3.0f, -0.6f, 0.5f}, {-2.0f, -2.2f, 0.7f}, 1.2f, 0.9f), PELLE); q.u(std::max(q.anelloz({0.5f, 0.0f, 0.3f}, 2.4f, 0.75f), -(q.p.x + 0.9f)), PELLE); q.u(q.uovo({-0.6f, -0.4f, 0.1f}, {1.3f, 1.8f, 0.5f}), NERO); s.u(q.d, q.m); }
+        for (int i = 0; i < 3; ++i) { const float r = 3.0f + 2.5f * static_cast<float>(i); s.u(std::max(s.anelloz({-10.6f, 9.6f, 1.2f}, r, 0.52f), std::max(-(p.x + 10.2f), std::abs(p.y - 9.6f) - (p.x + 10.6f) * 0.95f) * 0.7f), GEMMAV); } break; }
+    case 162: {                                                                      // due che parlano: due nuvolette, una sull'altra
+        auto nuvola = [&](V c, float x, float y, float coda, Mat m) { s.u(s.cassa(c, {x, y, 0.8f}, 1.9f), m); S q; q.p = p; s.u(q.asta(c + V{coda, -y + 0.6f, 0}, c + V{coda * 1.35f, -y - 2.8f, 0}, 1.25f, 0.18f), m); };
+        nuvola({-2.4f, 12.4f, -0.6f}, 6.8f, 3.9f, -3.2f, CERAMICA), nuvola({2.8f, 5.8f, 1.6f}, 6.2f, 3.2f, 3.0f, BLU);
+        for (int i = 0; i < 3; ++i) s.u(s.cilz({-5.8f + 3.3f * static_cast<float>(i), 12.8f, 0.5f}, 0.25f, 0.95f, 0.1f), SCUROX), s.u(s.cilz({-0.2f + 3.0f * static_cast<float>(i), 5.8f, 2.7f}, 0.25f, 0.85f, 0.1f), LUCE); break; }
+    case 163: {                                                                      // la nuvoletta con dentro la chiave d'oro
+        s.u(s.cassa({0, 10.4f, 0}, {9.0f, 5.8f, 0.8f}, 2.6f), CERAMICA); { S q; q.p = p; s.u(q.asta({-3.6f, 5.2f, 0}, {-6.4f, 0.9f, 0}, 1.7f, 0.2f), CERAMICA); }
+        s.u(s.anelloz({-4.2f, 10.6f, 1.4f}, 2.3f, 0.80f), ORO), s.u(s.asta({-1.8f, 10.6f, 1.4f}, {6.2f, 10.6f, 1.4f}, 0.80f), ORO); for (const auto& [x, h] : {std::pair{3.2f, 1.5f}, std::pair{5.6f, 2.1f}}) s.u(s.cassa({x, 10.2f - h, 1.4f}, {0.62f, h, 0.55f}, 0.15f), ORO); break; }
+    case 164: {                                                                      // il cuscino, la luna, il coltello
+        { S q; q.p = p; s.u((q.uovo({-0.6f, 3.6f, 0}, {8.8f, 3.2f, 4.2f}) + 0.35f * std::sin(p.x * 0.9f + 0.5f * p.y)) * 0.85f, CERAMICA); } for (float x : {-8.2f, 7.0f}) s.u(s.uovo({x, 3.0f, 0.6f}, {1.3f, 1.0f, 1.0f}), CERAMICA);
+        s.u(std::max(s.cilz({-3.6f, 13.0f, -0.6f}, 0.7f, 4.6f, 0.2f), -(std::hypot(p.x + 1.4f, p.y - 13.9f) - 3.9f)), ORO);
+        mini(s, {4.4f, 10.4f, 4.6f}, 1.05f, 0, 0.42f, [](S& q) { q.u(std::max(q.cassa({0, -3.6f, 0}, {1.35f, 4.0f, 0.4f}, 0.2f), (-q.p.y - 7.4f + std::abs(q.p.x) * 1.5f) * 0.6f), ACCIAIO), q.u(q.cassa({0, 0.6f, 0}, {2.5f, 0.5f, 0.7f}, 0.2f), OTTONE), q.u(q.asta({0, 1.2f, 0}, {0, 5.0f, 0}, 1.0f), SCUROY), q.u(q.palla({0, 5.8f, 0}, 1.1f), OTTONE); });
+        break; }
+    case 165: {                                                                      // la gavetta che fuma, e il cucchiaio lasciato dentro
+        s.u(s.cassa({0, 0.7f, 0}, {9.4f, 0.7f, 4.6f}, 0.2f), LEGNOX); s.u(s.tornio(dolce({{0, 1.4f}, {4.6f, 1.4f}, {5.8f, 3.2f}, {6.3f, 7.4f}, {5.5f, 7.6f}, {0, 7.0f}})), FELDGRAU), s.u(s.anello({0, 7.5f, 0}, 6.0f, 0.55f), ACCIAIO), s.u(s.cily({0, 7.1f, 0}, 0.3f, 5.4f, 0.1f) + 0.3f * rumore(p * 1.1f), COTTO);
+        s.u(s.asta({1.6f, 7.0f, 1.6f}, {7.2f, 14.8f, 1.6f}, 0.5f, 0.62f), ACCIAIO), s.u(s.uovo({7.6f, 15.3f, 1.6f}, {1.0f, 1.3f, 0.5f}), ACCIAIO);
+        for (float x : {-3.6f, -0.8f}) { S q; q.p = p; q.p.x += 0.9f * std::sin(p.y * 0.85f + x); s.u(q.asta({x, 9.4f, 0}, {x, 16.0f, 0}, 0.62f, 0.25f), CERAMICA); } break; }
+    case 166: {                                                                      // la falena e la lampadina
+        s.u(s.uovo({-3.4f, 8.0f, -0.4f}, {4.0f, 4.4f, 4.0f}), LUCE), s.u(s.cily({-3.4f, 13.2f, -0.4f}, 1.7f, 2.0f, 0.3f), OTTONE), s.u(s.cily({-3.4f, 15.6f, -0.4f}, 0.8f, 2.6f, 0.2f), NERO), s.u(s.asta({-3.4f, 16.0f, -0.4f}, {-3.4f, 19.0f, -0.4f}, 0.4f), NERO);
+        mini(s, {4.6f, 6.6f, 3.4f}, 1.0f, 0, 0.45f, [](S& q) { const V o = q.p; const float x = std::abs(o.x);
+            auto ala = [&](V a, V b, float ra, float rb) { const V u = b - a; const float t = std::max(0.0f, std::min(1.0f, ((x - a.x) * u.x + (o.y - a.y) * u.y) / (u.x * u.x + u.y * u.y))); return std::max((std::hypot(x - a.x - u.x * t, o.y - a.y - u.y * t) - ra - (rb - ra) * t) * 0.85f, std::abs(o.z + 0.3f) - 0.35f); };
+            const float su = ala({0.6f, 0.6f, 0}, {5.0f, 3.4f, 0}, 0.8f, 2.0f), giu = ala({0.6f, -0.4f, 0}, {3.4f, -2.8f, 0}, 0.8f, 1.7f); q.u(giu, PAGLIA), q.u(su, x > 5.6f ? LEGNOX : CERAMICA); q.u(q.cilz({x == o.x ? 4.4f : -4.4f, 3.1f, 0.1f}, 0.2f, 0.75f, 0.05f), SCUROX);
+            q.u(q.uovo({0, -0.2f, 0.3f}, {1.0f, 3.0f, 0.9f}), SCUROY); for (float l : {-1.0f, 1.0f}) q.u(q.asta({l * 0.3f, 2.4f, 0.3f}, {l * 1.6f, 4.8f, 0.4f}, 0.30f, 0.18f), SCUROY); });
+        break; }
+    case 167: {                                                                      // il copione: il quaderno aperto, il nastro, la nuvoletta sopra
+        for (float x : {-1.0f, 1.0f}) { S q; q.p = piega(p, {0, 3.0f, 0}, 0); q.p.z -= 0.10f * std::abs(q.p.x); s.u(q.cassa({x * 4.7f, 5.4f, -0.5f}, {4.9f, 5.0f, 0.5f}, 0.2f), SCUROX), s.u(q.cassa({x * 4.4f, 5.6f, 0.2f}, {4.2f, 4.5f, 0.4f}, 0.2f), CERAMICA);
+            for (int i = 0; i < 4; ++i) s.u(q.cassa({x * 4.4f - (i == 3 ? 0.9f : 0.0f), 8.6f - 1.9f * static_cast<float>(i), 0.7f}, {i == 3 ? 2.0f : 2.9f, 0.34f, 0.15f}, 0.05f), i % 2 ? BLU : NERO); }
+        s.u(s.cassa({0.4f, 3.4f, 1.0f}, {0.62f, 4.2f, 0.2f}, 0.1f), ROSSO); { S q; q.p = p; s.u(q.cassa({0, 14.6f, 0.6f}, {5.4f, 2.6f, 0.7f}, 1.5f), ORO), s.u(q.asta({-1.6f, 12.4f, 0.6f}, {-2.8f, 10.4f, 0.8f}, 0.95f, 0.15f), ORO); }
+        for (int i = 0; i < 3; ++i) s.u(s.cilz({-2.6f + 2.6f * static_cast<float>(i), 14.6f, 1.5f}, 0.2f, 0.7f, 0.1f), NERO); break; }
+    case 168: {                                                                      // il cartellino appeso alla maniglia
+        s.u(s.cassa({0, 9.0f, -1.6f}, {8.6f, 9.0f, 0.6f}, 0.2f), LEGNOY); for (float x : {-4.4f, 4.4f}) s.u(s.cassa({x, 9.0f, -0.9f}, {3.2f, 7.4f, 0.3f}, 0.2f), LEGNOY);
+        s.u(s.cilz({0, 14.6f, -0.4f}, 0.4f, 1.9f, 0.2f), OTTONE), s.u(s.palla({0, 14.6f, 1.2f}, 1.7f), ORO);
+        for (float x : {-1.0f, 1.0f}) s.u(s.asta({x * 0.9f, 14.0f, 1.8f}, {x * 3.0f, 10.0f, 1.0f}, 0.28f), PAGLIA); s.u(s.cassa({0, 6.2f, 1.0f}, {5.2f, 3.8f, 0.45f}, 0.6f), BLU);
+        for (const auto& [x, y, k] : {std::tuple{-2.4f, 4.6f, 0.75f}, std::tuple{0.2f, 6.2f, 1.0f}, std::tuple{3.0f, 7.9f, 0.6f}}) s.u(riga2(p, x - 1.1f * k, y + 1.1f * k, x + 1.1f * k, y + 1.1f * k, 0.34f, 1.5f), LUCE), s.u(riga2(p, x + 1.1f * k, y + 1.1f * k, x - 1.1f * k, y - 1.1f * k, 0.34f, 1.5f), LUCE), s.u(riga2(p, x - 1.1f * k, y - 1.1f * k, x + 1.1f * k, y - 1.1f * k, 0.34f, 1.5f), LUCE); break; }
     default: s.d = 50; break;
     }
 }

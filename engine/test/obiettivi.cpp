@@ -200,6 +200,9 @@ const std::map<std::string, Strada>& strade() {
         {"natura_morta", [](Banco& b, bool si) { b.vita.casa.angoli.fill(4), b.vita.casa.angoli[5] = si, b.chi.carriera(); }},
         // pesi e cadute
         {"di_peso", conto(Conto::smossi, 50)}, {"contrordine", conto(Conto::rialzati, 10)}, {"luce_piena", conto(Conto::lampadari, 10)}, {"domino", conto(Conto::catena, 1)}, {"peso_massimo", conto(Conto::schiacciati, 15)},
+        {"a_portata", conto(Conto::ascoltate, 1)}, {"pettegolo", conto(Conto::ascoltate, 25)}, {"soffiata", conto(Conto::notizie, 5)}, {"buonanotte", conto(Conto::nel_sonno, 3)}, {"bocca_piena", conto(Conto::occupati, 15)}, {"falena", conto(Conto::falene, 3)},
+        {"copione", [](Banco& b, bool si) { for (int k = 0; k < 59 + si; ++k) b.vita.sente("ozio " + std::to_string(k)); b.chi.carriera(); }},
+        {"non_disturbare", [](Banco& b, bool si) { b.m.notato = !si, b.m.esito = Esito::vinta, b.m.guardie[0].turno.fa = Faccenda::dorme; b.esce(); }},
         {"birilli", [](Banco& b, bool si) { b.m.g.birilli = 2 + si, b.passo(); }}, {"ritorno", [](Banco& b, bool si) { b.m.g.autogol = si, b.esce(); }},
         {"catasta", [](Banco& b, bool si) { b.m.g.lanci = 1; for (int k = 0; k < 2 + si; ++k) { Cosa c; c.tipo = Cosa::arredo, c.nome = "cassetta", c.p = {2.5f, 2.5f, 0.36f * static_cast<float>(k)}, c.fermo = true, b.m.cose.push_back(c); } b.passo(); }},
         // editor
@@ -256,10 +259,10 @@ TEST_SUITE("obiettivi") {
             const Carriera vuota;
             CHECK_MESSAGE(avanzamento(k, Fatti{vuota}) < o.quanto, o.sigla);       // chi comincia non ne ha nessuno
         }
-        CHECK(sigle.size() == 160);
-        CHECK(nomi.size() == 160);
-        CHECK(testi.size() == 160);
-        CHECK(capitoli.size() == 20);
+        CHECK(sigle.size() == 168);
+        CHECK(nomi.size() == 168);
+        CHECK(testi.size() == 168);
+        CHECK(capitoli.size() == 21);
         CHECK(obiettivo_di("inventato") == -1);
         for (const int n : metalli) CHECK(n >= 8);
         CHECK(nascosti >= 10);

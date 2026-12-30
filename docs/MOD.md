@@ -2,7 +2,7 @@
 
 [English version](MODDING.md)
 
-Una mod è una cartella. Dentro ci sono immagini, suoni, palette, mappe e regole che coprono quelle del gioco, senza toccarne i file. Non serve compilare niente e non si scrive codice: bastano un programma di disegno e un editor di testo.
+Una mod è una cartella. Dentro ci sono immagini, suoni, palette, mappe, regole e dialoghi che coprono quelle del gioco, senza toccarne i file. Non serve compilare niente e non si scrive codice: bastano un programma di disegno e un editor di testo.
 
 ![La pagina delle mod](images/059-mod.png)
 
@@ -31,7 +31,8 @@ Le mod stanno in `~/.local/share/Officina/stanza042/mod` su Linux e in `%APPDATA
 ~~~text
 mia-mod-1/
   mod.txt              nome, autore, versione, descrizione
-  regole.txt           le misure di armi, nemici, ambiente e fisica
+  regole.txt           le misure di armi, nemici, ambiente, fisica e vita del complesso
+  voci.txt             ciò che i soldati si dicono
   immagini/            PNG, più ancore.txt
   suoni/               WAV
   palette/             .pal o .gpl
@@ -95,6 +96,8 @@ Sono file di testo e si possono scrivere anche a mano. Il gioco li controlla pri
 | `chi`, il grado | da 0 a 20 |
 | raggio di una luce | da 0 a 64 |
 | oggetti, nemici | al massimo 10000 e 2000 |
+
+Con la riga `quieta`, da sola, in quella mappa nessuno lascia il suo posto per mangiare, dormire o parlare.
 
 I decimali si scrivono col punto. I fine riga di Windows vanno bene.
 
@@ -188,6 +191,41 @@ fisica
   spinte 200
 ~~~
 
+Vita del complesso: si scrive `vita` da solo. Con un numero accanto, sotto un nemico, `vita` sono invece i suoi punti vita.
+
+| Voce | Che cos’è | Da, a |
+|---|---|---|
+| `pause` | quanti, su cento, possono fare altro nello stesso momento; 0, nessuno lascia il suo posto. Di serie 45 | 0, 90 |
+| `parole` | quanto hanno voglia di parlare, in percento | 0, 400 |
+| `sonno` | quanto hanno sonno, in percento | 0, 400 |
+
+~~~text
+vita
+  pause 70
+  sonno 200
+~~~
+
+### voci.txt
+
+I dialoghi. Quelli del gioco si copiano dalla pagina dei materiali, gruppo `voci`: il file spiega in testa come si scrive.
+
+~~~text
+[ozio caffe]
+A: Questo caffè è di ghiande.
+B: Le ghiande sono finite a marzo.
+
+[chiave tasca]
+A: Chi ha la chiave {colore}?
+B* {chi}, {dove}. E ci dorme sopra.
+~~~
+
+- Fra parentesi quadre l’**argomento** e una sigla tua. Con una sigla del gioco il tuo dialogo prende il posto di quello.
+- `A` comincia, `B` risponde. Una riga sola è uno che parla da sé.
+- L’asterisco segna la riga che rivela la notizia. Serve negli argomenti `chiave` `cassa` `segreto` `leva` `lavoro` `comando`; gli altri sono `fama` `caduti` `buio` `sveglia` `ispezione` `cambio` `ozio`.
+- `{chi}` `{colore}` `{dove}` `{capo}` `{quale}` `{ora}` diventano ciò che è vero in quel momento.
+
+I dialoghi non toccano la carriera. Quelli ascoltati restano nella pagina «Voci» finché la mod è accesa.
+
 ## Quando qualcosa non va
 
 Un file sbagliato si salta, il resto della mod funziona. La pagina dice quale file e perché, e l’elenco intero è in `mod/avvisi.txt`:
@@ -206,7 +244,7 @@ Da terminale `officina --senza-mod` parte con le mod spente.
 
 ## Mod e carriera
 
-Immagini, suoni, palette e mappe non toccano la carriera. Con le **regole** cambiate si gioca invece su una copia: esperienza, obiettivi e notte in corso vanno in `profilo-mod.txt` e `notte-mod.txt`, e i tuoi restano dov’erano. Spente le regole, li ritrovi. Il riepilogo della notte nomina le mod accese.
+Immagini, suoni, palette, mappe e dialoghi non toccano la carriera. Con le **regole** cambiate si gioca invece su una copia: esperienza, obiettivi e notte in corso vanno in `profilo-mod.txt` e `notte-mod.txt`, e i tuoi restano dov’erano. Spente le regole, li ritrovi. Il riepilogo della notte nomina le mod accese.
 
 ## Le tre mod d’esempio
 

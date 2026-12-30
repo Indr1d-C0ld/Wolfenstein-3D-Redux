@@ -188,7 +188,7 @@ void Spedizione::entra(int colonna) {
 void Spedizione::prepara(Mondo& m) const {
     if (ferite > 0) m.gia_ferito(ferite);
     if (!nemesi.nome.empty()) m.riconosci(nemesi.nome, nemesi.tempra);
-    m.impara(fama), m.frutta(dono());
+    m.impara(fama), m.frutta(dono()), m.orario = minuti % ALBA;
 }
 void Spedizione::annota(const Mondo& m, int tic) {
     if (diario.size() >= DIARIO) return;

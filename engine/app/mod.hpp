@@ -2,7 +2,7 @@
 // Le mod: cartelle con immagini, suoni, palette, mappe e regole, che coprono quelle del gioco senza toccarne i file.
 //   mod/<nome>/mod.txt        nome, autore, versione, gioco, richiede, descrizione
 //   mod/<nome>/immagini/*.png  col nome dell'immagine che coprono; ancore.txt per il punto d'appoggio
-//   mod/<nome>/suoni/*.wav     mod/<nome>/palette/*.pal o *.gpl     mod/<nome>/mappe/*.map     mod/<nome>/regole.txt
+//   mod/<nome>/suoni/*.wav     mod/<nome>/palette/*.pal o *.gpl     mod/<nome>/mappe/*.map     mod/<nome>/regole.txt     mod/<nome>/voci.txt
 // Un file sbagliato si salta e si dice qual è: una mod guasta non ferma mai il gioco.
 #include <functional>
 #include <map>
@@ -24,10 +24,10 @@ struct Mod {
     std::vector<std::string> richiede;
     bool del_gioco = false;                                 // viene con il gioco: sta nella cartella dei dati
     bool accesa = false, rotta = false;                     // rotta: non si può accendere
-    int immagini = 0, suoni = 0, palette = 0, mappe = 0;
+    int immagini = 0, suoni = 0, palette = 0, mappe = 0, voci = 0;
     bool regole = false;
     std::vector<std::string> guai;                          // detti a chi l'ha scritta: file e motivo
-    bool vuota() const { return !immagini && !suoni && !palette && !mappe && !regole; }
+    bool vuota() const { return !immagini && !suoni && !palette && !mappe && !voci && !regole; }
 };
 
 // Ciò che le mod accese mettono sopra al gioco, già letto e controllato
@@ -39,8 +39,10 @@ struct Coperte {
     std::vector<std::pair<std::string, std::string>> mappe; // file, titolo da mostrare
     Regole regole = di_serie();
     bool cambia_regole = false;
+    Copione voci;                                           // i dialoghi in più, o al posto di quelli del gioco
 };
 std::shared_ptr<const Coperte> coperte();                   // quelle in uso; mai nullo
+std::vector<std::string> usa_voci(const std::string& dati, const Coperte& c);        // il copione del gioco con sopra quello delle mod; restituisce ciò che non va nel primo
 void coperte(std::shared_ptr<const Coperte> c);             // le mette in uso, regole comprese: solo a partita chiusa
 
 class Officina_mod {

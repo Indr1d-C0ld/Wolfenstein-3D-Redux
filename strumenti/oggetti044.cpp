@@ -31,6 +31,14 @@ static void sedia(S& s, float x, float verso) {
     for (float y : {19.5f, 24.0f, 28.5f}) s.u(s.cassa({x + verso * 6.6f, y, 0}, {0.5f, y > 28 ? 1.5f : 0.9f, 6.0f}, 0.3f), LEGNOZ);
     s.u(s.cassa({x, 5.0f, 6.0f}, {6.0f, 0.5f, 0.5f}), LEGNOX), s.u(s.cassa({x, 5.0f, -6.0f}, {6.0f, 0.5f, 0.5f}), LEGNOX);
 }
+static void tavola(S& s) {                                                          // tonda, apparecchiata per due
+    s.u(s.cily({0, 24.4f, 0}, 1.0f, 17.5f, 0.6f), LEGNOX), s.u(s.anello({0, 22.8f, 0}, 15.5f, 0.6f), LEGNOX);
+    s.u(s.tornio({{0, 3}, {2.2f, 3}, {2.8f, 6}, {1.6f, 9}, {2.6f, 13}, {1.5f, 17}, {2.4f, 21}, {5, 23}, {0, 23}}), LEGNOY);
+    for (int i = 0; i < 4; ++i) { const float a = PI / 4 + PI / 2 * static_cast<float>(i), c = std::cos(a), z = std::sin(a); s.u(s.asta({c, 5.5f, z}, {c * 6, 3.4f, z * 6}, 1.2f, 1.0f), LEGNOX), s.u(s.asta({c * 6, 3.4f, z * 6}, {c * 10, 0.9f, z * 10}, 1.0f, 0.9f), LEGNOX); }
+    s.u(s.tornio({{0, 25.3f}, {2.4f, 25.3f}, {3.0f, 27.6f}, {2.2f, 28.4f}, {0, 28.4f}}), CERAMICA);
+    for (float x : {-1.2f, 0.9f}) { s.u(s.asta({x, 28, 0}, {x * 1.2f, 32.5f, 0}, 0.55f), ROSSO), s.u(s.uovo({x * 1.2f, 33.9f, 0}, {0.42f, 1.0f, 0.42f}), LUCE); }
+    s.u(s.cily({-9, 25.6f, 5}, 0.25f, 3.4f, 0.1f), CERAMICA), s.u(s.cily({9, 25.6f, 4}, 0.25f, 3.4f, 0.1f), CERAMICA), s.u(s.tornio({{0, 0}, {1.0f, 0}, {0.3f, 0.5f}, {0.3f, 2}, {1.2f, 3}, {1.1f, 4.6f}, {0, 4.6f}}, {8, 25.4f, -4}), GEMMAB);
+}
 static void gabbia(S& s) {
     const float a = std::remainder(s.ang(), PI / 5), r = s.rho();
     const V b{r * std::sin(a), s.p.y, r * std::cos(a)};
@@ -194,13 +202,7 @@ static void modello(int k, S& s) {
         s.u(s.cily({5.0f, 30.9f, 3.0f}, 0.7f, 1.9f), FERRO), s.u(s.cily({-5.5f, 30.8f, -2.0f}, 0.5f, 1.1f), FERRO);
         break; }
     case 4: {                                                                       // tavola apparecchiata con due sedie
-        s.u(s.cily({0, 24.4f, 0}, 1.0f, 17.5f, 0.6f), LEGNOX), s.u(s.anello({0, 22.8f, 0}, 15.5f, 0.6f), LEGNOX);
-        s.u(s.tornio({{0, 3}, {2.2f, 3}, {2.8f, 6}, {1.6f, 9}, {2.6f, 13}, {1.5f, 17}, {2.4f, 21}, {5, 23}, {0, 23}}), LEGNOY);
-        for (int i = 0; i < 4; ++i) { const float a = PI / 4 + PI / 2 * static_cast<float>(i), c = std::cos(a), z = std::sin(a); s.u(s.asta({c, 5.5f, z}, {c * 6, 3.4f, z * 6}, 1.2f, 1.0f), LEGNOX), s.u(s.asta({c * 6, 3.4f, z * 6}, {c * 10, 0.9f, z * 10}, 1.0f, 0.9f), LEGNOX); }
-        sedia(s, -19.0f, -1), sedia(s, 19.0f, 1);
-        s.u(s.tornio({{0, 25.3f}, {2.4f, 25.3f}, {3.0f, 27.6f}, {2.2f, 28.4f}, {0, 28.4f}}), CERAMICA);
-        for (float x : {-1.2f, 0.9f}) { s.u(s.asta({x, 28, 0}, {x * 1.2f, 32.5f, 0}, 0.55f), ROSSO), s.u(s.uovo({x * 1.2f, 33.9f, 0}, {0.42f, 1.0f, 0.42f}), LUCE); }
-        s.u(s.cily({-9, 25.6f, 5}, 0.25f, 3.4f, 0.1f), CERAMICA), s.u(s.cily({9, 25.6f, 4}, 0.25f, 3.4f, 0.1f), CERAMICA), s.u(s.tornio({{0, 0}, {1.0f, 0}, {0.3f, 0.5f}, {0.3f, 2}, {1.2f, 3}, {1.1f, 4.6f}, {0, 4.6f}}, {8, 25.4f, -4}), GEMMAB);
+        tavola(s), sedia(s, -19.0f, -1), sedia(s, 19.0f, 1);
         break; }
     case 5: {                                                                       // piantana
         s.u(s.tornio({{0, 0}, {8.6f, 0}, {8.8f, 0.9f}, {4, 1.9f}, {1.7f, 3.0f}, {1.5f, 5}, {0, 5}}), ORO), s.u(s.cily({0, 19, 0}, 16.5f, 0.85f), ORO);
@@ -523,13 +525,24 @@ static void modello(int k, S& s) {
 #ifdef TERRA
         if (k >= 400) { arsenale(k, s); break; }
 #endif
+#ifdef TAVOLE
+        if (k >= 710) {                                                             // il cane accucciato: il ventre a terra, il muso sulle zampe. 711: respira
+            Cane q; q.su = -13.6f + 0.35f * static_cast<float>(k - 710), q.arco = 0.6f + 0.5f * static_cast<float>(k - 710), q.china = -0.10f; q.zampe = {{{-3.9f, 0, 19.0f}, {3.7f, 0, 20.5f}, {-6.4f, 0, -7.0f}, {6.2f, 0, -5.4f}}};
+            q.collo = {1.2f, -1.6f, 8.6f}, q.muso = 0.02f, q.gira = 0.35f, q.orecchie = 0.55f, q.coda = {6.5f, -8.8f, -5.0f}; cane(s, q); break;
+        }
+        if (k >= 700) {                                                             // la tavola del 4, con le sole sedie che restano libere
+            S t; t.p = p; tavola(t); if (t.d < s.d) s.d = t.d, s.m = t.m;
+            if (k == 701) sedia(s, -19.0f, -1); if (k == 702) sedia(s, 19.0f, 1);
+            break;
+        }
+#endif
         if (k >= 60 && k <= 73) cane(s, posa(k));
         break;
     }
 }
 struct Voce { int n, viste; };
 #ifdef OBIETTIVI
-static const std::vector<Voce> VOCI = [] { std::vector<Voce> v; for (int k = 200; k < 361; ++k) v.push_back({k, 1}); return v; }();
+static const std::vector<Voce> VOCI = [] { std::vector<Voce> v; for (int k = 200; k < 369; ++k) v.push_back({k, 1}); return v; }();
 #elif defined INCARICHI
 static const std::vector<Voce> VOCI = [] { std::vector<Voce> v; for (int k = 300; k < 321; ++k) v.push_back({k, 16}); return v; }();
 #elif defined CISTERNE
@@ -542,6 +555,8 @@ static const std::vector<Voce> VOCI = [] { std::vector<Voce> v; for (int k = 540
 static const std::vector<Voce> VOCI = [] { std::vector<Voce> v; for (int k = 520; k < 535; ++k) v.push_back({k, 16}); return v; }();
 #elif defined TERRA
 static const std::vector<Voce> VOCI = [] { std::vector<Voce> v; for (int k = 400; k < 409; ++k) v.push_back({k, 16}); return v; }();
+#elif defined TAVOLE
+constexpr Voce VOCI[] = {{700, 16}, {701, 16}, {702, 16}, {710, 16}, {711, 16}};
 #elif defined REPERTI
 static const std::vector<Voce> VOCI = [] { std::vector<Voce> v; for (int k = 100; k < 146; ++k) v.push_back({k, 16}); return v; }();
 #else

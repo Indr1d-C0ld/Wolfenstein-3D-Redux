@@ -14,13 +14,13 @@ Una notte, nove piani, tre comandanti. Si entra alle 22 in un complesso che camb
 
 ## Scaricare
 
-I pacchetti pronti stanno fra le [release](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases). Il più recente è [Officina 0.64.1](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases/tag/v0.64.1).
+I pacchetti pronti stanno fra le [release](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases). Il più recente è [Officina 0.65.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases/tag/v0.65.0).
 
 | Sistema | File | Come si avvia |
 |---|---|---|
-| Debian 13 a 64 bit | `officina_0.64.1_amd64.deb` | `sudo apt install ./officina_0.64.1_amd64.deb`, poi «Officina» nel menu dei giochi |
-| Linux a 64 bit, altre distribuzioni (glibc 2.38 o successiva: Ubuntu 24.04, Fedora 39, Arch) | `Officina-0.64.1-linux-x86_64.tar.gz` | si estrae e si avvia `./officina`; SDL3 è dentro |
-| Windows 10 (1903 o successiva) e 11 a 64 bit | `Officina-0.64.1-windows-x64.zip` | si estrae tutto e si apre `officina.exe` |
+| Debian 13 a 64 bit | `officina_0.65.0_amd64.deb` | `sudo apt install ./officina_0.65.0_amd64.deb`, poi «Officina» nel menu dei giochi |
+| Linux a 64 bit, altre distribuzioni (glibc 2.38 o successiva: Ubuntu 24.04, Fedora 39, Arch) | `Officina-0.65.0-linux-x86_64.tar.gz` | si estrae e si avvia `./officina`; SDL3 è dentro |
+| Windows 10 (1903 o successiva) e 11 a 64 bit | `Officina-0.65.0-windows-x64.zip` | si estrae tutto e si apre `officina.exe` |
 
 Accanto a ogni file c’è la sua impronta SHA-256. Serve un processore dal 2009 in poi. Il programma per Windows non è firmato: se SmartScreen avvisa, «Ulteriori informazioni» e poi «Esegui comunque». Finora è stato provato solo sotto Wine.
 
@@ -44,16 +44,16 @@ engine/build/officina data
 Le prove e le misure si lanciano dalla stessa cartella.
 
 ~~~sh
-engine/build/prove                 # 246 prove, più `ascolto` per il suono: file guasti, fisica, regole, il Mulino, mod, rovine, armi per pezzi, impostazioni, armi, generatore, cisterne, treni, partite simulate, incarichi, addestramento, editor, obiettivi, 256 colori
+engine/build/prove                 # 261 prove, più `ascolto` per il suono: vita del complesso, file guasti, fisica, regole, il Mulino, mod, rovine, armi per pezzi, impostazioni, armi, generatore, cisterne, treni, partite simulate, incarichi, addestramento, editor, obiettivi, 256 colori
 engine/build/officina-banco data tempi 8
 ~~~
 
 I pacchetti si rifanno da un’esportazione pulita di git. Per Windows servono [llvm-mingw](https://github.com/mstorsjo/llvm-mingw/releases) e l’archivio MinGW di [SDL3](https://github.com/libsdl-org/SDL/releases).
 
 ~~~sh
-strumenti/pacchetti/prepara.sh deb v0.64.1
-strumenti/pacchetti/prepara.sh linux v0.64.1
-LLVM_MINGW=… SDL3_MINGW=…/x86_64-w64-mingw32 strumenti/pacchetti/prepara.sh windows v0.64.1
+strumenti/pacchetti/prepara.sh deb v0.65.0
+strumenti/pacchetti/prepara.sh linux v0.65.0
+LLVM_MINGW=… SDL3_MINGW=…/x86_64-w64-mingw32 strumenti/pacchetti/prepara.sh windows v0.65.0
 ~~~
 
 ## Il gioco
@@ -70,13 +70,14 @@ Officina gira su un motore scritto da zero in **C++20 e SDL3**, a **960 × 540**
 - **Bottino.** Cinque livelli di rarità, pezzi da montare, sei tasche e una bottega fra un livello e l’altro.
 - **Combattimento.** Colpi alla testa, al braccio e alla gamba, ricarica attiva, granate, coltello, corpi da nascondere. Ogni materiale risponde ai colpi a modo suo.
 - **Nemici.** Ognuno ha un nome e un carattere. L’ufficiale divide i compiti fra i suoi, il cane segue l’odore, e il presidio impara come giochi. Ogni gesto è disegnato da tutti i lati: si vede a chi stanno sparando.
+- **Vita del complesso.** Quando nessuno li disturba, i soldati mangiano, dormono, fumano, scrivono e parlano fra loro. Chi ascolta senza farsi vedere impara dov’è una chiave, una cassa, un passaggio.
 - **Carriera.** Quaranta livelli, venticinque perizie, trenta reperti da collezione, statistiche e albo delle notti migliori.
 - **Incarichi.** Su ogni piano un lavoro diverso, facoltativo: dal forziere da aprire a orecchio al deposito da far saltare. Chi lo fa trova cambiato il piano dopo.
 - **Rovine.** I muri si sfondano, le colonne si abbattono, i tavoli diventano ripari e quasi tutto si può scagliare.
 - **Fisica.** Ogni mobile ha un peso: si spinge, rotola, si impila, cade addosso a chi c’è sotto e ne trascina altri.
 - **Il Mulino.** Una casa fra una notte e l’altra: stanze da ricostruire, armi da conservare, poligono, contratti e chi hai liberato.
-- **Obiettivi.** Centosessanta, ognuno con la sua icona in pixel art e un avviso in gioco.
-- **Mod.** Immagini, suoni, palette, mappe e regole tue in una cartella, da accendere e ordinare dentro il gioco.
+- **Obiettivi.** Centosessantotto, ognuno con la sua icona in pixel art e un avviso in gioco.
+- **Mod.** Immagini, suoni, palette, mappe, regole e dialoghi tuoi in una cartella, da accendere e ordinare dentro il gioco.
 - **Suoni delle armi.** Spari registrati dal vero, con più riprese per arma, l’eco della stanza e ricariche gesto per gesto.
 - **Musica.** Nove brani suonati da un sintetizzatore FM scritto per il gioco, più tesi quando scatta l’allarme.
 
@@ -90,8 +91,8 @@ Si aprono dal titolo e dalla pausa, e ogni cambiamento vale subito. Sette pagine
 
 - **Schermo.** L’immagine riempie la finestra a qualunque misura. Si sceglie se mantenere il 16:9, stirarla su tutto lo schermo o usare solo multipli interi. I pixel possono restare uniformi, netti o morbidi; ci sono righe da tubo catodico, limite di immagini al secondo, luminosità, contrasto, colore e ombre.
 - **Immagine.** Campo visivo, dondolio del passo, scossa e lampi delle esplosioni, quantità di detriti e di macerie disegnate, graffi e tacche sulle armi.
-- **Interfaccia.** Quadro completo, essenziale o nascosto; forma, colore e grandezza del mirino; inviti, messaggi e carattere dei nemici si spengono uno per uno.
-- **Audio.** Volumi separati per musica, effetti, ambiente e menu, larghezza dello stereo ed eco delle stanze.
+- **Interfaccia.** Quadro completo, essenziale o nascosto; forma, colore e grandezza del mirino; inviti, messaggi e carattere dei nemici si spengono uno per uno. I sottotitoli di chi parla sono grandi, piccoli o spenti.
+- **Audio.** Volumi separati per musica, effetti, ambiente, voci e menu, larghezza dello stereo ed eco delle stanze.
 - **Gioco.** Velocità di tutta la partita dal 50 al 200%, senza toccare quella del mouse; andatura, mira da tenere o da alternare, ricarica automatica, pausa in secondo piano.
 - **Comandi.** Venticinque azioni, ognuna con due tasti di tastiera o mouse e un pulsante del gamepad. Un tasto fa una cosa sola: se era già preso passa alla voce nuova, e il gioco dice quale è rimasta senza. Inviti e lezioni mostrano i tasti scelti.
 
@@ -101,7 +102,7 @@ Si aprono dal titolo e dalla pausa, e ogni cambiamento vale subito. Sette pagine
 
 ![La Fonderia con la mod Edera, i muri di mattoni coperti dai rampicanti](docs/images/059-edera.png)
 
-Una mod è una cartella con immagini PNG, suoni WAV, palette, mappe dell’editor e un file di testo con le misure di armi, nemici, ambiente e fisica. Non si compila niente e non contiene codice.
+Una mod è una cartella con immagini PNG, suoni WAV, palette, mappe dell’editor e due file di testo: uno con le misure di armi, nemici, ambiente, fisica e vita del complesso, uno con i dialoghi dei soldati. Non si compila niente e non contiene codice.
 
 - **Dalla pagina Mod**, nel titolo, si accendono, si ordinano, se ne crea una da cui partire e si guardano e copiano i materiali del gioco.
 - **Un file sbagliato non ferma niente.** Si salta, e la pagina dice quale e perché, con la riga.
@@ -234,6 +235,32 @@ Ogni nemico nasce dal seme con una **tempra** e sette doti: coraggio, furia, pru
 
 - **Si capiscono guardandoli.** Tieni qualcuno nel mirino per un momento e ne leggi nome e tempra. Riconoscerla rende esperienza.
 - **Il presidio impara.** Chi si apposta sempre dietro lo stesso angolo viene aggirato e riceve granate. Chi corre addosso trova qualcuno ad aspettarlo. La fama passa da un piano all’altro e si legge sulla mappa, alla voce «Di te si dice».
+
+### La vita del complesso
+
+![Due soldati seduti alla stessa tavola, e altri due più in là](docs/images/065-mensa.png)
+
+Il presidio ha una notte da passare. Ognuno ha fame, sonno, freddo, voglia di fumare e di compagnia, e il suo carattere decide quanto ci mette a cedere: lo svogliato si siede spesso, il ligio resta al suo posto. All’arrivo circa metà di loro sta già facendo altro.
+
+- **Dodici faccende.** Mangiano e riposano dove c’è una tavola, dormono dove c’è una branda, si scaldano alla stufa, bevono, si lavano, scrivono, riparano valvole, fumano contro un muro, parlano. Gli ufficiali passano a ispezionare e svegliano chi dorme; chi ha finito il giro cerca qualcuno che gli dia il cambio.
+- **Chi è occupato vede e sente meno**, e ci mette un momento ad alzarsi. Chi dorme non vede niente, ma si sveglia col rumore.
+- **Le lampade.** Una lampada spenta a mano non passa inosservata: qualcuno viene a riaccenderla, da solo. Alla seconda volta capisce che non è stato il vento.
+
+| A letto | Fra le carte |
+|---|---|
+| ![Un soldato addormentato sulla branda, con gli stivali a terra](docs/images/065-branda.png) | ![Un ufficiale chino su un tavolo](docs/images/065-carte.png) |
+
+**Le voci.** Quando non sanno che ci sei, parlano. Da lontano è un brusio; entro nove passi, porte e muri compresi, si capiscono le parole e compaiono i sottotitoli.
+
+![Due guardie si parlano davanti a un tavolo, con i sottotitoli](docs/images/065-voci.png)
+
+- **Centoquattro conversazioni.** Quasi metà sono chiacchiere. Le altre dipendono da ciò che succede: chi manca all’appello, la luce che non torna, come giochi tu.
+- **Alcune dicono qualcosa di vero**: chi ha la chiave e dove sta, dov’è una cassa, un passaggio, la leva, il lavoro del piano, il punto debole di chi comanda. La notizia si segna sulla pianta e resta finché non serve più.
+- **La pagina «Voci» del fascicolo** conserva quelle sentite fino in fondo. Prima vengono dette quelle che non conosci.
+
+![La pagina Voci del fascicolo, con le conversazioni divise per argomento](docs/images/065-fascicolo.png)
+
+Quanti si distraggono, quanto parlano e quanto dormono si regola con una mod, e con un’altra si aggiungono dialoghi. In 60 piani simulati, con gli stessi semi, il giocatore automatico ne vince 49 con la vita del complesso e 45 senza: una differenza che può essere solo caso.
 
 ### Che cosa lascia un colpo
 
@@ -411,7 +438,7 @@ Ogni piano si chiude con un voto da D a S, che pesa scoperta, mestiere, pelle e 
 - **Abiti.** Giubba, stivali, cintura e portafortuna: sedici capi e otto pezzi unici, con pregi che crescono con la rarità. Durano una notte.
 - **Trenta reperti in sei serie.** Restano nella raccolta per sempre. Una serie completa dà un vantaggio stabile.
 - **Sette rigori.** Vincere una notte apre il successivo: presidio più forte, cure che rendono meno, cadute che costano un’ora.
-- **Fascicolo.** Grado, perizie, armi, raccolta, 88 statistiche, obiettivi e l’albo delle dieci notti migliori si consultano dal titolo e fra un piano e l’altro.
+- **Fascicolo.** Grado, perizie, armi, raccolta, 94 statistiche, conversazioni ascoltate, obiettivi e l’albo delle dieci notti migliori si consultano dal titolo e fra un piano e l’altro.
 
 | Perizie | Raccolta |
 |---|---|
@@ -449,10 +476,10 @@ Il Mulino dà scelte, non potenza: niente vita né danno in più. Sei carriere s
 
 ![Il foglio degli obiettivi: due di otto raggiunti nel capitolo Pesi e cadute](docs/images/052-obiettivi.png)
 
-Centosessanta obiettivi in venti capitoli: la notte, i comandanti, ombra, assalto, armi, materia, segreti e tesori, raccolta, guardaroba, rigori, mestiere, incarichi, arsenale, cisterne, scalo, rovine, armaioli, il Mulino, pesi e cadute, editor. Si può finire un piano senza sparare un colpo, far saltare quattro barili, trascinare un caduto dove è buio o vestirsi solo di Cimeli.
+Centosessantotto obiettivi in ventuno capitoli: la notte, i comandanti, ombra, assalto, armi, materia, segreti e tesori, raccolta, guardaroba, rigori, mestiere, incarichi, arsenale, cisterne, scalo, rovine, armaioli, il Mulino, pesi e cadute, voci e turni, editor. Si può finire un piano senza sparare un colpo, far saltare quattro barili, trascinare un caduto dove è buio o vestirsi solo di Cimeli.
 
-- **Quattro metalli.** Ferro, bronzo, argento e oro dicono quanto costa arrivarci, e ognuno ha la sua cornice. Diciotto sono di ferro e si prendono quasi subito, ventisei d’oro.
-- **Ventuno sono nascosti.** Sul foglio c’è un lucchetto finché non li raggiungi.
+- **Quattro metalli.** Ferro, bronzo, argento e oro dicono quanto costa arrivarci, e ognuno ha la sua cornice. Diciannove sono di ferro e si prendono quasi subito, ventisette d’oro.
+- **Ventidue sono nascosti.** Sul foglio c’è un lucchetto finché non li raggiungi.
 - **Avviso.** Entra di lato, lontano dal mirino e dai messaggi, con un suono suo; quello d’oro è più lungo. Se arrivano insieme, passano uno alla volta.
 - **Foglio.** Si apre dal fascicolo, alla voce «Obiettivi»: su e giù scelgono il capitolo. Mostra data, metallo e a che punto sei.
 - **Che cosa conta.** Valgono la notte e i livelli generati con le dosi normali. Non contano le prove lanciate dall’editor, i livelli con le dosi ritoccate, la Fonderia e i Quartieri. Una mappa disegnata da te, giocata da «Un livello solo», vale soltanto per il capitolo dell’editor.
@@ -460,7 +487,7 @@ Centosessanta obiettivi in venti capitoli: la notte, i comandanti, ombra, assalt
 
 ![L’avviso di un obiettivo durante uno scontro](docs/images/052-avviso.png)
 
-![Le icone dei centotrentanove obiettivi in vista e il lucchetto di quelli nascosti](docs/images/052-icone.png)
+![Le icone dei centoquarantasei obiettivi in vista e il lucchetto di quelli nascosti](docs/images/052-icone.png)
 
 Nove carriere del giocatore simulato, nove notti ciascuna: da 28 a 42 obiettivi dopo la prima notte, da 74 a 81 dopo la nona, 95 diversi in tutto. Gli altri chiedono silenzio, segreti, rigori o l’editor, che lui non usa: per ognuno una prova automatica costruisce la situazione giusta e quella mancata per un soffio.
 
@@ -562,7 +589,9 @@ Lo stesso giocatore affronta gli stessi livelli in due modi. Medie delle partite
 
 **Il Mulino.** Dieci superfici disegnate per la casa (calce, graticcio, tavole, sasso, cotto, tappezzeria, assito, ammattonato, solaio, uscio) stanno in `strumenti/pareti062.py`; abitanti, macina, scaffali e bersagli in `strumenti/rifugio062.hpp`. `python3 strumenti/rifugio062.py` riscrive `data/serie/rifugio.pak`. Le superfici si usano anche nell’editor. `engine/build/officina <cartella> --mostra casa --dove 20.6,12.6,205` apre la casa in un punto preciso: x, y e gradi.
 
-**Icone degli obiettivi.** Centosessanta emblemi e un lucchetto, modellati in `strumenti/obiettivi052.hpp` e resi due volte: a 48 punti per l’avviso, a 96 per il foglio. `python3 strumenti/obiettivi052.py` riscrive `data/serie/obiettivi.pak`; `python3 strumenti/obiettivi052.py foglio prova.png 96 0 1 2` disegna solo le icone indicate. `python3 strumenti/suoni042.py obiettivi` rifà i due suoni dell’avviso; con `riposo` si rifà quello della sosta sulla mappa della notte.
+**Vita del complesso.** Le 27 pose nuove di guardia, SS e ufficiale, la branda occupata, le tavole con una sedia sola e il cane acciambellato stanno in `strumenti/vita065.cpp`, `.hpp` e `vita065_arredi.cpp`. `python3 strumenti/vita065.py` riscrive `data/serie/vita.pak`; con `foglio prova.png guardia mangia0 fuma0` disegna solo le pose indicate. I dialoghi sono in `data/voci.txt`. `python3 strumenti/suoni042.py vita` rifà il parlottio, chi russa, la tosse, le posate, il cerino e la pagina.
+
+**Icone degli obiettivi.** Centosessantotto emblemi e un lucchetto, modellati in `strumenti/obiettivi052.hpp` e resi due volte: a 48 punti per l’avviso, a 96 per il foglio. `python3 strumenti/obiettivi052.py` riscrive `data/serie/obiettivi.pak`; `python3 strumenti/obiettivi052.py foglio prova.png 96 0 1 2` disegna solo le icone indicate. `python3 strumenti/suoni042.py obiettivi` rifà i due suoni dell’avviso; con `riposo` si rifà quello della sosta sulla mappa della notte.
 
 `python3 strumenti/serie042.py soldati` rende di nuovo i soldati: circa 23 minuti di processore, divisi fra i core. `python3 strumenti/soldati049.py foglio prova.png guardia mira fuoco0` disegna solo le pose indicate.
 
@@ -742,7 +771,7 @@ Le prove usano percorsi prestabiliti e posizioni di controllo. La sensazione del
 
 Per segnalare un problema indica la versione, il seme, il piano e i passi per riprodurlo; per la 041 anche la lingua e le modalità grafiche e di combattimento. Per le modifiche artistiche mantieni i bordi netti, la leggibilità delle sagome e i gruppi di pixel coerenti con il materiale. Evita segni decorativi simili a caratteri. Non allegare file WL6, pacchetti contenenti risorse estratte o salvataggi personali.
 
-Il tag [v0.54.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/v0.54.0) è la prima release del nuovo motore. Il più recente è [v0.64.1](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/v0.64.1). I tag [generator-005](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/generator-005) e [v0.41.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/v0.41.0) identificano rispettivamente il generatore autonomo e la prima pubblicazione di Officina 041.
+Il tag [v0.54.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/v0.54.0) è la prima release del nuovo motore. Il più recente è [v0.65.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/v0.65.0). I tag [generator-005](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/generator-005) e [v0.41.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/tree/v0.41.0) identificano rispettivamente il generatore autonomo e la prima pubblicazione di Officina 041.
 
 ## Licenza e riconoscimenti
 

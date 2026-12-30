@@ -51,6 +51,7 @@ cella R muro lato=pietra alto=pietra_alta pelle_n=mattone_misto,mattone_rosso
 cella S muro lato=pietra alto=pietra_alta pelle_n=legno,legno
 cella T muro lato=pietra alto=pietra_alta pelle_n=acciaio,acciaio
 partenza 2.2 4.2 0
+quieta
 ambiente 0.075 0.075 0.095
 sala cantina 1 1 6 6
 sala poligono 8 1 9 6

@@ -12,13 +12,13 @@ It is an independent, unofficial tribute to VGA games for DOS, and to Wolfenstei
 
 ## Download
 
-Ready-made packages are on the [releases page](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases). The latest is [Officina 0.64.1](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases/tag/v0.64.1).
+Ready-made packages are on the [releases page](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases). The latest is [Officina 0.65.0](https://github.com/Indr1d-C0ld/Wolfenstein-3D-Redux/releases/tag/v0.65.0).
 
 | System | File | How to start |
 |---|---|---|
-| 64-bit Debian 13 | `officina_0.64.1_amd64.deb` | `sudo apt install ./officina_0.64.1_amd64.deb`, then "Officina" in the games menu |
-| 64-bit Linux, other distributions (glibc 2.38 or newer: Ubuntu 24.04, Fedora 39, Arch) | `Officina-0.64.1-linux-x86_64.tar.gz` | extract it and run `./officina`; SDL3 is included |
-| 64-bit Windows 10 (1903 or later) and 11 | `Officina-0.64.1-windows-x64.zip` | extract everything and open `officina.exe` |
+| 64-bit Debian 13 | `officina_0.65.0_amd64.deb` | `sudo apt install ./officina_0.65.0_amd64.deb`, then "Officina" in the games menu |
+| 64-bit Linux, other distributions (glibc 2.38 or newer: Ubuntu 24.04, Fedora 39, Arch) | `Officina-0.65.0-linux-x86_64.tar.gz` | extract it and run `./officina`; SDL3 is included |
+| 64-bit Windows 10 (1903 or later) and 11 | `Officina-0.65.0-windows-x64.zip` | extract everything and open `officina.exe` |
 
 Each file comes with its SHA-256 checksum. You need a processor from 2009 or later. The Windows program is not signed: if SmartScreen warns you, choose "More info", then "Run anyway". So far it has only been tested under Wine.
 
@@ -42,16 +42,16 @@ engine/build/officina data
 Tests and timings run from the same folder.
 
 ~~~sh
-engine/build/prove                 # 246 tests, plus `ascolto` for sound: broken files, physics, rules, the Mill, mods, ruins, weapon sections, settings, weapons, generator, cisterns, trains, simulated games, tasks, training, editor, achievements, 256 colours
+engine/build/prove                 # 261 tests, plus `ascolto` for sound: life in the complex, broken files, physics, rules, the Mill, mods, ruins, weapon sections, settings, weapons, generator, cisterns, trains, simulated games, tasks, training, editor, achievements, 256 colours
 engine/build/officina-banco data tempi 8
 ~~~
 
 The packages are rebuilt from a clean git export. For Windows you need [llvm-mingw](https://github.com/mstorsjo/llvm-mingw/releases) and the MinGW archive of [SDL3](https://github.com/libsdl-org/SDL/releases).
 
 ~~~sh
-strumenti/pacchetti/prepara.sh deb v0.64.1
-strumenti/pacchetti/prepara.sh linux v0.64.1
-LLVM_MINGW=… SDL3_MINGW=…/x86_64-w64-mingw32 strumenti/pacchetti/prepara.sh windows v0.64.1
+strumenti/pacchetti/prepara.sh deb v0.65.0
+strumenti/pacchetti/prepara.sh linux v0.65.0
+LLVM_MINGW=… SDL3_MINGW=…/x86_64-w64-mingw32 strumenti/pacchetti/prepara.sh windows v0.65.0
 ~~~
 
 ## The game
@@ -70,8 +70,8 @@ They open from the title and from the pause menu, and every change applies at on
 
 - **Screen.** The picture fills the window at any size. Keep 16:9, stretch it over the whole screen, or use whole multiples only. Pixels can be even, sharp or soft; there are scanlines, a frame limit, brightness, contrast, colour and shadows.
 - **Picture.** Field of view, walking sway, explosion shake and flashes, amount of debris.
-- **Interface.** Full, minimal or hidden display; shape, colour and size of the crosshair; prompts, messages and enemy traits switch off one by one.
-- **Audio.** Separate volumes for music, effects, ambience and menus, stereo width and room echo.
+- **Interface.** Full, minimal or hidden display; shape, colour and size of the crosshair; prompts, messages and enemy traits switch off one by one. Subtitles are large, small or off.
+- **Audio.** Separate volumes for music, effects, ambience, voices and menus, stereo width and room echo.
 - **Game.** Speed of the whole game from 50 to 200%, leaving the mouse untouched; walk or run by default, hold or toggle aim, automatic reload, pause in the background.
 - **Controls.** Twenty-five actions, each with two keyboard or mouse keys and one gamepad button. A key does one thing only: if it was taken it moves to the new action, and the game says which one was left without. Prompts and lessons show the keys you chose.
 
@@ -81,7 +81,7 @@ They open from the title and from the pause menu, and every change applies at on
 
 ![The Foundry with the Edera mod, its brick walls overgrown](images/059-edera.png)
 
-A mod is a folder with PNG images, WAV sounds, palettes, editor maps and a text file with weapon, enemy and environment values. Nothing to compile, and it contains no code.
+A mod is a folder with PNG images, WAV sounds, palettes, editor maps and two text files: one with weapon, enemy, environment, physics and garrison life values, one with the soldiers' dialogue. Nothing to compile, and it contains no code.
 
 - **The Mod page**, from the title, turns them on, orders them, creates a starter one, and shows and copies the game's materials.
 - **A faulty file stops nothing.** It is skipped, and the page says which one and why, with the line number.
@@ -214,6 +214,32 @@ Every enemy gets a **temperament** and seven traits from the seed: courage, fury
 
 - **Watch and learn.** Keep someone in your sights for a moment and you read his name and temperament. Recognising it earns experience.
 - **The garrison learns too.** Camp behind the same corner and you get flanked and shelled with grenades. Rush in and someone will be waiting. Your reputation carries over between floors and appears on the map under «Di te si dice».
+
+### Life in the complex
+
+![Two soldiers sitting at the same table, and two more further back](images/065-mensa.png)
+
+The garrison has a night to get through. Everyone gets hungry, sleepy and cold, wants a smoke or some company, and temperament decides how soon he gives in: the idle one sits down often, the dutiful one stays at his post. When you arrive, about half of them are already busy with something else.
+
+- **Twelve activities.** They eat and rest where there is a table, sleep where there is a bunk, warm up at the stove, drink, wash, write, mend valves, smoke against a wall, talk. Officers make inspections and wake sleepers; whoever has finished his rounds looks for someone to relieve him.
+- **A busy man sees and hears less**, and needs a moment to get up. A sleeper sees nothing, but noise wakes him.
+- **Lamps.** A lamp switched off by hand does not go unnoticed: someone comes to light it again, alone. The second time he realises it was not the wind.
+
+| Asleep | At the papers |
+|---|---|
+| ![A soldier asleep in his bunk, boots on the floor](images/065-branda.png) | ![An officer bent over a table](images/065-carte.png) |
+
+**Voices.** When they do not know you are there, they talk. From afar it is a murmur; within nine steps, counting doors and walls, you make out the words and the subtitles appear. The dialogue is in Italian.
+
+![Two guards talking by a table, with subtitles](images/065-voci.png)
+
+- **One hundred and four conversations.** Almost half are small talk. The rest depend on what is going on: who is missing, the light that went out, the way you play.
+- **Some say something true**: who carries the key and where he is, where to find a crate, a passage, the lever, the floor's task, the commander's weak spot. The news is marked on your floor plan until it is no longer needed.
+- **The «Voci» page of the dossier** keeps the ones you heard to the end. Those you do not know yet come up first.
+
+![The Voci page of the dossier, with conversations sorted by subject](images/065-fascicolo.png)
+
+A mod can set how many get distracted, how much they talk and how much they sleep, and another can add dialogue. Over 60 simulated floors with the same seeds, the automatic player wins 49 with garrison life and 45 without: a gap that may be mere chance.
 
 ### What a shot leaves behind
 
@@ -429,10 +455,10 @@ The Mill gives choices, not power: no extra health or damage. Six simulated twen
 
 ![The achievements page: two of eight reached in the Pesi e cadute (weights and falls) chapter](images/052-obiettivi.png)
 
-One hundred and sixty achievements in twenty chapters: the night, the commanders, shadow, assault, weapons, materials, secrets and treasure, collection, wardrobe, rigour, craft, tasks, arsenal, cisterns, rail yard, ruins, gunsmiths, the Mill, weights and falls, and editor. You can finish a floor without firing a shot, blow up four barrels, drag a body into the dark or dress in nothing but heirlooms.
+One hundred and sixty-eight achievements in twenty-one chapters: the night, the commanders, shadow, assault, weapons, materials, secrets and treasure, collection, wardrobe, rigour, craft, tasks, arsenal, cisterns, rail yard, ruins, gunsmiths, the Mill, weights and falls, voices and shifts, and editor. You can finish a floor without firing a shot, blow up four barrels, drag a body into the dark or dress in nothing but heirlooms.
 
-- **Four metals.** Iron, bronze, silver and gold show how hard each one is, and each metal has its own frame. Eighteen are iron and come almost at once, twenty-six are gold.
-- **Twenty-one are hidden.** The page shows a padlock until you reach them.
+- **Four metals.** Iron, bronze, silver and gold show how hard each one is, and each metal has its own frame. Nineteen are iron and come almost at once, twenty-seven are gold.
+- **Twenty-two are hidden.** The page shows a padlock until you reach them.
 - **Notice.** It slides in from the side, away from the crosshair and the messages, with its own sound; the gold one is longer. When several arrive together they appear one at a time.
 - **Page.** Open the dossier and go to «Obiettivi»; up and down choose the chapter. It shows date, metal and progress.
 - **What counts.** The night and generated levels with normal doses. Tests started from the editor, levels with altered doses, the Foundry and the Districts do not count. A map you drew, played from «Un livello solo», counts only towards the editor chapter.
@@ -440,7 +466,7 @@ One hundred and sixty achievements in twenty chapters: the night, the commanders
 
 ![The notice of an achievement during a fight](images/052-avviso.png)
 
-![The icons of the one hundred and thirty-nine visible achievements and the padlock of the hidden ones](images/052-icone.png)
+![The icons of the one hundred and forty-six visible achievements and the padlock of the hidden ones](images/052-icone.png)
 
 Nine careers of the simulated player, nine nights each: 28 to 42 achievements after the first night, 74 to 81 after the ninth, 95 different ones in all. The others ask for stealth, secrets, rigours or the editor, which it does not use: for each of them an automatic test builds the situation that earns it and the one that just misses.
 
@@ -542,7 +568,9 @@ If you own Wolfenstein 3D, `cast` and `pareti` do for the other enemies and for 
 
 **The Mill.** Ten surfaces drawn for the house (limewash, timber frame, boards, fieldstone, brick, wallpaper, plank floor, brick floor, loft ceiling, house door) are in `strumenti/pareti062.py`; residents, millstone, shelves and targets in `strumenti/rifugio062.hpp`. `python3 strumenti/rifugio062.py` rewrites `data/serie/rifugio.pak`. The map editor offers the surfaces too. `engine/build/officina <folder> --mostra casa --dove 20.6,12.6,205` opens the house at an exact spot: x, y and degrees.
 
-**Achievement icons.** One hundred and sixty emblems and a padlock, modelled in `strumenti/obiettivi052.hpp` and rendered twice: at 48 pixels for the notice and at 96 for the page. `python3 strumenti/obiettivi052.py` rewrites `data/serie/obiettivi.pak`; `python3 strumenti/obiettivi052.py foglio test.png 96 0 1 2` draws only the listed icons. `python3 strumenti/suoni042.py obiettivi` rebuilds the two notice sounds; `riposo` rebuilds the one for resting on the night map.
+**Life in the complex.** The 27 new poses for guard, SS and officer, the occupied bunk, the tables with a single chair and the curled-up dog are in `strumenti/vita065.cpp`, `.hpp` and `vita065_arredi.cpp`. `python3 strumenti/vita065.py` rewrites `data/serie/vita.pak`; with `foglio test.png guardia mangia0 fuma0` it draws only the listed poses. Dialogue is in `data/voci.txt`. `python3 strumenti/suoni042.py vita` rebuilds the murmur, snoring, coughs, cutlery, match and page.
+
+**Achievement icons.** One hundred and sixty-eight emblems and a padlock, modelled in `strumenti/obiettivi052.hpp` and rendered twice: at 48 pixels for the notice and at 96 for the page. `python3 strumenti/obiettivi052.py` rewrites `data/serie/obiettivi.pak`; `python3 strumenti/obiettivi052.py foglio test.png 96 0 1 2` draws only the listed icons. `python3 strumenti/suoni042.py obiettivi` rebuilds the two notice sounds; `riposo` rebuilds the one for resting on the night map.
 
 The first four weapons, the knife and the grenade are original models rendered by `strumenti/arma043.cpp`. The four new ones, and the attachments on all eight, live in `strumenti/arsenale054.hpp`, the objects on the floor in `terra054.hpp`, flashes, flames and finishes in `fuoco054.py`. `python3 strumenti/arsenale054.py` renders whatever has changed and rewrites `data/serie/arsenale.pak`; `python3 strumenti/suoni042.py arsenale` rebuilds the bolt impact and the fire sounds. The 104 weapon sections, and the layer that says where scratches, paint and notches fall, live in `strumenti/fogge061.hpp`, material colours in `fogge061.py`: `python3 strumenti/fogge061.py` renders whatever is missing (about 20 minutes the first time) and rewrites `data/serie/fogge.pak`. The engine assembles each picture at run time; `engine/build/officina-banco data fogge <folder> [seed]` photographs eight specimens of each weapon. A full rebuild of the weapons takes several minutes. If you own Wolfenstein 3D, `python3 strumenti/serie042.py classica` redraws the 1992 guard at four times the resolution from your own `VSWAP.WL6` (in `pre_assets/Wolf3D/WOLF3D/WOLF3D/`) and writes it to `data/locale/`, which is never committed. It needs Python with NumPy, SciPy and Pillow, plus the game palette in `.re/run/lab/gamepal.dac`.
 

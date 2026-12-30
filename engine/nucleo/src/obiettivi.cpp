@@ -110,7 +110,7 @@ constexpr std::array<Obiettivo, OBIETTIVI> TAVOLA{{
     // --- materia
     {"pressione", "Sotto pressione", "Fai sfiatare un tubo con un colpo.", FERRO, IN_VISTA, 1, [](const F& f) -> N { return f.note && f.note->vapore; }},
     {"inquilino", "Cattivo inquilino", "Cento fra arredi e lampade fatti a pezzi.", BRONZO, IN_VISTA, 100, somma<Conto::rotti>},
-    {"spento", "Chi ha spento?", "Rompi cinque luci in un piano solo.", BRONZO, IN_VISTA, 5, [](const F& f) -> N { return f.mondo ? static_cast<N>(f.mondo->buie.size()) : 0; }},
+    {"spento", "Chi ha spento?", "Rompi cinque luci in un piano solo.", BRONZO, IN_VISTA, 5, [](const F& f) -> N { return f.mondo ? static_cast<N>(f.mondo->al_buio()) : 0; }},
     {"campionario", "Campionario", "In un piano solo, lascia il segno su dieci materiali diversi.", BRONZO, IN_VISTA, 10, [](const F& f) -> N { return f.note ? std::popcount(f.note->materie) : 0; }},
     {"catena", "Reazione a catena", "Fai saltare quattro barili in un piano solo.", ARGENTO, IN_VISTA, 4, [](const F& f) { return rotte(f, [](const Cosa& c) { return c.tipo == Cosa::barile; }); }},
     {"da_rifare", "Tutto da rifare", "Settecento fra arredi e lampade fatti a pezzi.", ORO, IN_VISTA, 700, somma<Conto::rotti>},
@@ -268,6 +268,16 @@ constexpr std::array<Obiettivo, OBIETTIVI> TAVOLA{{
     {"peso_massimo", "Peso massimo", "Quindici nemici uccisi da qualcosa di pesante che cade o rotola.", ARGENTO, IN_VISTA, 15, somma<Conto::schiacciati>},
     {"birilli", "Birilli", "Prendi tre nemici con lo stesso oggetto, prima che si fermi.", ORO, IN_VISTA, 3, [](const F& f) -> N { return f.mondo ? f.mondo->g.birilli : 0; }},
     {"ritorno", "Ritorno al mittente", "Esci da un piano dopo esserti preso addosso qualcosa che hai mosso tu.", BRONZO, NASCOSTO, 1, [](const F& f) -> N { return f.superato() && f.mondo->g.autogol > 0; }},
+    // --- voci e turni
+    {"a_portata", "A portata d'orecchio", "Ascolta una conversazione dall'inizio alla fine.", FERRO, IN_VISTA, 1, somma<Conto::ascoltate>},
+    {"pettegolo", "Radio fante", "Ascolta venticinque conversazioni.", BRONZO, IN_VISTA, 25, somma<Conto::ascoltate>},
+    {"soffiata", "La soffiata", "Arriva cinque volte a ciò che hai saputo ascoltando.", ARGENTO, IN_VISTA, 5, somma<Conto::notizie>},
+    {"buonanotte", "Buonanotte", "Tre nemici nel sonno.", BRONZO, IN_VISTA, 3, somma<Conto::nel_sonno>},
+    {"bocca_piena", "Con la bocca piena", "Sorprendi quindici nemici mentre fanno altro.", BRONZO, IN_VISTA, 15, somma<Conto::occupati>},
+    {"falena", "La falena", "Spegni una lampada e abbatti tre volte chi viene a riaccenderla.", ARGENTO, IN_VISTA, 3, somma<Conto::falene>},
+    {"copione", "Tutto il copione", "Ascolta sessanta conversazioni diverse.", ORO, IN_VISTA, 60, [](const F& f) -> N { return static_cast<N>(f.carriera.voci.size()); }},
+    {"non_disturbare", "Non disturbare", "Esci da un piano senza essere visto, mentre qualcuno dorme ancora.", BRONZO, NASCOSTO, 1, [](const F& f) -> N {
+        return f.superato() && !f.mondo->notato && std::any_of(f.mondo->guardie.begin(), f.mondo->guardie.end(), [](const Guardia& a) { return a.viva() && a.turno.fa == Faccenda::dorme; }); }},
     // --- editor
     {"geometra", "Geometra", "Salva nell'editor una mappa che si può finire.", FERRO, IN_VISTA, 1, [](const F& f) -> N { return disegnata_bene(f); }},
     {"fabbro", "Fabbro", "Disegna una mappa con tre tipi di serratura.", BRONZO, IN_VISTA, 3, [](const F& f) -> N { return disegnata_bene(f) ? f.bozza->serrature : 0; }},
@@ -279,9 +289,9 @@ constexpr std::array<Obiettivo, OBIETTIVI> TAVOLA{{
     {"collana", "La collana", "Cinque mappe tue nella cartella.", ARGENTO, IN_VISTA, 5, [](const F& f) -> N { return f.mappe; }},
     {"assemblea", "Assemblea generale", "Disegna una mappa con tre comandanti, e che si possa finire lo stesso.", BRONZO, NASCOSTO, 3, [](const F& f) -> N { return disegnata_bene(f) ? f.bozza->capi : 0; }},
 }};
-constexpr const char* CAPITOLI[] = {"La notte", "I comandanti", "Ombra", "Assalto", "Armi", "Materia", "Segreti e tesori", "Raccolta", "Guardaroba", "Rigori", "Mestiere", "Incarichi", "Arsenale", "Cisterne", "Scalo", "Rovine", "Armaioli", "Il Mulino", "Pesi e cadute", "Editor"};
+constexpr const char* CAPITOLI[] = {"La notte", "I comandanti", "Ombra", "Assalto", "Armi", "Materia", "Segreti e tesori", "Raccolta", "Guardaroba", "Rigori", "Mestiere", "Incarichi", "Arsenale", "Cisterne", "Scalo", "Rovine", "Armaioli", "Il Mulino", "Pesi e cadute", "Voci e turni", "Editor"};
 constexpr const char* METALLI[] = {"Ferro", "Bronzo", "Argento", "Oro"};
-static_assert(static_cast<std::size_t>(Conto::QUANTI) <= 96);
+static_assert(static_cast<std::size_t>(Conto::QUANTI) <= 104);
 }  // namespace
 
 const char* nome(Capitolo c) { return CAPITOLI[static_cast<std::size_t>(c)]; }

@@ -16,7 +16,7 @@ struct Spedizione;
 struct Corredo;
 enum class Conto : std::uint8_t;
 
-enum class Capitolo : std::uint8_t { notte, comandanti, ombra, assalto, armi, materia, segreti, raccolta, guardaroba, rigori, mestiere, incarichi, arsenale, cisterne, scalo, rovine, armaioli, mulino, fisica, editor, QUANTI };
+enum class Capitolo : std::uint8_t { notte, comandanti, ombra, assalto, armi, materia, segreti, raccolta, guardaroba, rigori, mestiere, incarichi, arsenale, cisterne, scalo, rovine, armaioli, mulino, fisica, vita, editor, QUANTI };
 enum class Metallo : std::uint8_t { ferro, bronzo, argento, oro, QUANTI };       // quanto costa arrivarci
 const char* nome(Capitolo c);
 const char* nome(Metallo m);
@@ -46,7 +46,7 @@ struct Fatti {
     const Rapporto* bozza = nullptr;                        // l'esame di una mappa appena salvata nell'editor
     int mappe = 0;                                          // quante mappe proprie ci sono
     bool comprato = false;                                  // si è appena preso qualcosa in bottega
-    std::array<std::int64_t, 96> vivi{};                    // le statistiche del piano in corso, non ancora in carriera
+    std::array<std::int64_t, 104> vivi{};                    // le statistiche del piano in corso, non ancora in carriera
 
     std::int64_t di(Conto c) const;                         // in tutto, senza le mappe fatte in casa
     bool superato() const;                                  // si è appena usciti vivi da un piano che conta

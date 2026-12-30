@@ -144,6 +144,7 @@ public:
     // Lo Scalo: ogni quanti secondi passa un treno (0: il solito), e se si comincia con la linea bloccata
     int treni = 0;
     bool linea_ferma = false;
+    bool quieta = false;                                  // ognuno resta al suo posto: niente faccende, cambi e chiacchiere
     struct Vista { std::string nome; Punto p; float ang = 0, alzo = 0; bool corrente = true; };
     std::vector<Vista> viste;                             // punti di ripresa per il banco
 

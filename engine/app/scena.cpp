@@ -271,6 +271,7 @@ void Scena::pianta(Tela& t, const Mondo& m) const {
             for (int r = 0; r < 4; ++r) t.pixel(cx - r, cy - 3 + r, k), t.pixel(cx + r, cy - 3 + r, k), t.pixel(cx - r, cy + 3 - r, k), t.pixel(cx + r, cy + 3 - r, k);
         }
     pianta_incarico(t, m, x0, y0, q);
+    pianta_note(t, m, x0, y0, q);
     // il giocatore: una freccia piena
     const float px = static_cast<float>(x0) + m.g.p.x * static_cast<float>(q), py = static_cast<float>(y0) + m.g.p.y * static_cast<float>(q), cs = std::cos(m.g.ang), sn = std::sin(m.g.ang);
     for (float l = -5; l <= 7; l += 0.5f)
@@ -455,7 +456,14 @@ void Scena::disegna(Tela& t, const Mondo& m, float fra, bool in_mano) {
                     else if (m.corrente && !arriva) alone(lume, 5, 0.45f, 0.05f);
                     break;
                 }
+                if (c.nome == "branda" && std::any_of(m.guardie.begin(), m.guardie.end(), [&](const Guardia& a) { return m.a_letto(a) && a.turno.cosa == static_cast<int>(n); })) break;      // la disegna chi ci dorme
                 {
+                    std::string come = c.nome;
+                    if (c.nome == "tavola") {               // chi si è seduto porta con sé la sua sedia
+                        bool una = false, altra = false;
+                        for (const Guardia& a : m.guardie) if (a.viva() && a.turno.seduto() && a.turno.cosa == static_cast<int>(n)) (std::cos(c.ang) * (a.p.y - c.p.y) - std::sin(c.ang) * (a.p.x - c.p.x) > 0 ? una : altra) = true;
+                        if (una || altra) come = una && altra ? "tavola0" : una ? "tavola2" : "tavola1";
+                    }
                     const int regge = c.fatta ? tiene(*c.fatta) : 0, stadio = c.danno <= 0 || regge <= 0 ? 0 : 3 * c.danno >= 2 * regge ? 2 : 4 * c.danno >= regge ? 1 : 0;
                     const int luce = c.rotta ? -12 : static_cast<int>(n) == sotto_mano ? 5 : 0;
                     if (c.nome == "lampadario") if (const Corpo* b = m.corpo_di(c); b && (!b->dorme || c.rotta)) {      // dondola, o sta cadendo
@@ -464,7 +472,7 @@ void Scena::disegna(Tela& t, const Mondo& m, float fra, bool in_mano) {
                         break;
                     }
                     if (const Immagine* q = girato(c, static_cast<int>(n), stadio, false)) { figure_.push_back({q, posto, FIGURA, Figura::piena, 0, 0, 0, luce, c.rotta}); break; }
-                    figure_.push_back({stadio ? &rovinato(c.nome, c.p, c.ang, stadio, static_cast<int>(n)) : &arredo(c.nome, c.p, c.ang), posto, FIGURA, Figura::piena, 0, 0, 0, luce, c.rotta}); break;
+                    figure_.push_back({stadio ? &rovinato(come, c.p, c.ang, stadio, static_cast<int>(n)) : &arredo(come, c.p, c.ang), posto, FIGURA, Figura::piena, 0, 0, 0, luce, c.rotta}); break;
                 }
         }
     }
@@ -492,12 +500,24 @@ void Scena::disegna(Tela& t, const Mondo& m, float fra, bool in_mano) {
         const Guardia& a = m.guardie[i];
         const Punto dove = media(i + 1, a.p);
         const int v = vista_di(a.ang, dove, cam.p, 16);
-        const Aspetto_nemico f = figura_nemico(a, i, classica, v);
+        const std::string gesto = figura_faccenda(m, i);
+        const Aspetto_nemico f = gesto.empty() ? figura_nemico(a, i, classica, v) : Aspetto_nemico{gesto};
         const Immagine* quadro = nullptr;
         if (f.vecchia) quadro = ris_.trova(f.nome + "." + std::to_string(vista_di(a.ang, dove, cam.p, 8)));      // le viste del 1992 sono otto; i gesti frontali non hanno numero
         else quadro = ris_.trova(f.nome + "." + std::to_string(v));
         if (!quadro) quadro = &im(f.vecchia ? f.nome : f.nome + "." + std::to_string(vista_di(a.ang, dove, cam.p, 8) * 2));       // i gesti brevi hanno un angolo sì e uno no
-        figure_.push_back({quadro, dove, FIGURA * (f.vecchia ? 1.0f : STATURA[static_cast<std::size_t>(a.tipo)]), Figura::piena, 0, 0, 0, a.arso ? -20 : a.brucia > 0 ? 14 : a.da_sparo < 5 ? 12 : 0});
+        figure_.push_back({quadro, dove, FIGURA * (f.vecchia || m.a_letto(a) ? 1.0f : STATURA[static_cast<std::size_t>(a.tipo)]), Figura::piena, 0, 0, 0, a.arso ? -20 : a.brucia > 0 ? 14 : a.da_sparo < 5 ? 12 : 0});
+        if (a.viva() && !gesto.empty() && (a.turno.fa == Faccenda::fuma || a.turno.fa == Faccenda::riaccende)) {      // la brace che si ravviva, il fumo che sale; il cerino
+            const bool cerino = a.turno.fa == Faccenda::riaccende, tira = gesto.ends_with("1");
+            const float k = STATURA[static_cast<std::size_t>(a.tipo)], w = a.ang + (cerino ? 0.25f : tira ? 0.30f : 0.80f), l = cerino ? 0.24f : tira ? 0.17f : 0.19f;
+            const Punto b{dove.x + std::cos(w) * l, dove.y + std::sin(w) * l, dove.z + (cerino ? 0.80f : tira ? 0.74f : 0.46f) * k};
+            alone(b, cerino ? 0 : 8, cerino ? 0.9f : tira ? 0.34f : 0.16f, 0.05f);
+            if (cerino) lampi_.push_back({b, 2.4f, 14 + m.tempo % 4});
+            else for (int j = 0; j < 3; ++j) {
+                const float u = std::fmod(static_cast<float>(m.tempo + static_cast<int>(i) * 37) * 0.007f + static_cast<float>(j) * 0.333f, 1.0f);
+                figure_.push_back({&im("nube." + std::to_string(j % 2) + "." + std::to_string(std::min(7, 2 + static_cast<int>(u * 6)))), {b.x + 0.03f * std::sin(u * 7 + static_cast<float>(j)), b.y, b.z + 0.03f + 0.42f * u}, 0.0008f + 0.0016f * u, Figura::meta});
+            }
+        }
         if (a.brucia > 0) {                                 // le fiamme addosso: basse, alte, e davanti a chi guarda
             const float dx = cam.p.x - dove.x, dy = cam.p.y - dove.y, d = std::max(0.3f, std::hypot(dx, dy));
             for (int j = 0; j < 3; ++j) {
@@ -520,12 +540,15 @@ void Scena::disegna(Tela& t, const Mondo& m, float fra, bool in_mano) {
             const Punto q = media(i + 1, a.p);
             // alla cintura, girata verso chi guarda: si deve riconoscere anche da lontano
             const float dx = cam.p.x - q.x, dy = cam.p.y - q.y, d = std::max(0.2f, std::hypot(dx, dy));
+            // di profilo i fianchi sono stretti; da seduto la cintura è più in basso; di chi dorme pende dalla sponda della branda
+            const bool letto = m.a_letto(a);
+            const float fianco = letto ? 0.12f : 0.15f * (0.40f + 0.60f * std::abs(std::cos(std::atan2(dy, dx) - a.ang))), fuori = letto ? 0.24f : 0.14f, giu = letto ? 0.27f : a.turno.seduto() ? 0.12f : 0.0f;
             int lato = 0;
             for (const std::string& che : a.addosso) {
                 const bool chiave = che.starts_with("chiave");
                 if (!chiave && che != "mappa" && che != "modulo" && che != "siero" && che != "granata" && che != "dispaccio" && che != "combinazione") continue;
-                const float l = lato++ % 2 ? -0.15f : 0.15f;
-                const Punto h{q.x + dx / d * 0.14f - dy / d * l, q.y + dy / d * 0.14f + dx / d * l, q.z + (chiave ? 0.38f : 0.40f)};
+                const float l = lato++ % 2 ? -fianco : fianco;
+                const Punto h{q.x + dx / d * fuori - dy / d * l, q.y + dy / d * fuori + dx / d * l, q.z + (chiave ? 0.38f : 0.40f) - giu};
                 figure_.push_back({&arredo(che == "chiave_argento" ? "chiave_arg" : che, h, std::atan2(dy, dx)), h, FIGURA * (chiave ? 0.72f : 0.55f), Figura::piena, 0, 0, 0, 14});
                 if (che != "granata") alone({h.x, h.y, h.z + 0.05f}, chiave ? (che == "chiave_oro" ? 7 : 6) : che == "dispaccio" || che == "combinazione" ? 7 : 5, chiave ? 0.42f : 0.30f, -0.03f);
             }
@@ -1008,6 +1031,7 @@ void Scena::interfaccia(Tela& t, const Mondo& m, bool mirino) {
         (stretto ? piccolo : medio).disegna(t, cx, stretto ? 44 : 41, primo, ui_[osso], Allinea::centro, ui_[nero]);
         if (!resto.empty()) piccolo.disegna(t, cx, 61, resto, ui_[grigio], Allinea::centro, ui_[nero]);
     }
+    sottotitoli(t, m);
     if (m.allarme > 0 && m.tempo / 18 % 2 == 0) grande.disegna(t, W - 24, fine > W - 160 ? 82 : 24, "ALLARME", ui_[rosso], Allinea::destra, ui_[nero]);
 }
 
